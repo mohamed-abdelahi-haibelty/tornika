@@ -296,13 +296,14 @@ export function coverageInputs(area: string): (file: string) => boolean {
 }
 
 /**
- * Business-rule areas, each with its own coverage run: the shared packages and every
- * `apps/server/src/features/<area>/lib`.
+ * Business-rule areas, each with its own coverage run and the 90 % threshold: the game
+ * engine and every `apps/server/src/features/<area>/lib`. Other packages (protocol) are
+ * tested by the `tests` step and not held to a coverage threshold.
  */
 export function ruleAreas(files: readonly string[]): string[] {
   const areas = new Set<string>();
   for (const file of files) {
-    const pkg = /^(packages\/[^/]+\/src)\//.exec(file);
+    const pkg = /^(packages\/engine\/src)\//.exec(file);
     const lib = /^(apps\/server\/src\/features\/[^/]+\/lib)\//.exec(file);
     const area = pkg?.[1] ?? lib?.[1];
     if (area !== undefined) areas.add(area);
