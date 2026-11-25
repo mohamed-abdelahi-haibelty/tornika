@@ -115,7 +115,7 @@ function run(step: Step): Promise<{ ok: boolean; ms: number }> {
     const child = spawn(program, args, {
       detached: true,
       stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env, FORCE_COLOR: "0", ...step.env },
+      env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1", ...step.env },
     });
     children.add(child);
     child.stdout.pipe(log, { end: false });
@@ -364,7 +364,11 @@ async function related(): Promise<boolean> {
   return stage("related", steps, `${String(sources.length)} changed file(s)`);
 }
 
-async function heavy(level: "verify" | "full", withLighthouse: boolean): Promise<boolean> {
+/**
+ * L2 and L3. The lock is held for the whole run, L1 included: two gates in one checkout
+ * share `.verify/`, and two gates on one machine must never run heavy steps together.
+ */
+async function gate(level: "verify" | "full", withLighthouse: boolean): Promise<boolean> {
   const info: LockInfo = {
     pid: process.pid,
     project: basename(process.cwd()),
@@ -383,6 +387,7 @@ async function heavy(level: "verify" | "full", withLighthouse: boolean): Promise
     },
   });
   try {
+    if (!(await stage("check", CHECK_STEPS))) return false;
     if (!(await build())) return false;
     if (level === "verify") {
       const changed = changedFiles();
@@ -448,9 +453,10 @@ async function main(): Promise<number> {
   let ok: boolean;
   if (level === "related") {
     ok = await related();
-  } else {
+  } else if (level === "check") {
     ok = await stage("check", CHECK_STEPS);
-    if (ok && level !== "check") ok = await heavy(level, flags.includes("--lighthouse"));
+  } else {
+    ok = await gate(level, flags.includes("--lighthouse"));
   }
   writeSummary(level, ok);
   return ok ? 0 : 1;
