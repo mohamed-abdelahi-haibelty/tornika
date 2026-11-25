@@ -45,7 +45,7 @@ export default defineConfig({
       provider: "v8",
       include: ["packages/*/src/**/*.ts", "apps/server/src/features/*/lib/**/*.ts"],
       exclude: ["**/*.test.ts"],
-      reporter: ["text"],
+      reporter: ["text-summary", "json-summary"],
       reportsDirectory: ".verify/coverage",
       thresholds: {
         // Business-rule paths: enforced. Other packages are reported only.

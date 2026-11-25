@@ -20,11 +20,13 @@
     "verify": "node scripts/gate.ts verify",
     "verify:full": "node scripts/gate.ts full",
     "smoke:production": "node scripts/smoke-production.ts",
-    "test:unit": "vitest run --project unit --project component --coverage",
+    "test:unit": "vitest run --project unit --project component",
     "test:integration": "vitest run --project integration",
     "i18n:parity": "node scripts/i18n-parity.ts",
     "types:check": "pnpm --filter @tornika/server types:check",
-    "deps:audit": "pnpm audit --audit-level high"
+    "deps:audit": "pnpm audit --audit-level high",
+    "test:coverage": "vitest run --project unit --coverage",
+    "gate:stats": "node scripts/gate.ts stats"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

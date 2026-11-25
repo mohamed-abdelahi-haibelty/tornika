@@ -103,6 +103,29 @@ describe("acquireLock", () => {
   });
 });
 
+describe("two gates at once", () => {
+  it("never hold the lock at the same time", async () => {
+    const events: string[] = [];
+    const gate = async (info: LockInfo) => {
+      await acquireLock(lockPath, info, {
+        isAlive: () => true,
+        sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+        onWait: () => undefined,
+        pollMs: 5,
+      });
+      events.push(`start ${String(info.pid)}`);
+      await new Promise((resolve) => setTimeout(resolve, 30)); // the heavy step
+      events.push(`end ${String(info.pid)}`);
+      releaseLock(lockPath, info.pid);
+    };
+    await Promise.all([gate(me), gate(other)]);
+    expect(events).toHaveLength(4);
+    expect(events[0]?.startsWith("start")).toBe(true);
+    // Whoever starts first ends before the other starts.
+    expect(events[1]).toBe(events[0]?.replace("start", "end"));
+  });
+});
+
 describe("releaseLock", () => {
   it("removes only a lock held by the given process", async () => {
     await acquireLock(lockPath, other, {
