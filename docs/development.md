@@ -10,12 +10,12 @@ Miniflare; no database container is needed.
 
 ## Quality gate
 
-| Level | Command | When |
-| ----- | ------- | ---- |
-| L0 | `pnpm test:related` | While coding |
-| L1 | `pnpm check` | Before pushing, at checkpoints |
-| L2 | `pnpm verify` | Before opening a PR |
-| L3 | `pnpm verify:full` | Risky changes, milestones, releases |
+| Level | Command             | When                                |
+| ----- | ------------------- | ----------------------------------- |
+| L0    | `pnpm test:related` | While coding                        |
+| L1    | `pnpm check`        | Before pushing, at checkpoints      |
+| L2    | `pnpm verify`       | Before opening a PR                 |
+| L3    | `pnpm verify:full`  | Risky changes, milestones, releases |
 
 Rerun only failures: `pnpm exec playwright test --last-failed`, or a single test file.
 Logs are in `.verify/`, and the summary is in `.verify/summary.txt`.

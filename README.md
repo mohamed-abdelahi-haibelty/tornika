@@ -31,13 +31,13 @@ pnpm dev
 
 ## Scripts
 
-| Command | Does |
-| ------- | ---- |
-| `pnpm dev` | Development server |
-| `pnpm test:related` | Unit tests related to changed files |
-| `pnpm check` | Static checks, unit and integration tests, audit |
-| `pnpm verify` | `check` + build + affected and smoke browser tests |
-| `pnpm verify:full` | Everything, on every browser engine |
+| Command             | Does                                               |
+| ------------------- | -------------------------------------------------- |
+| `pnpm dev`          | Development server                                 |
+| `pnpm test:related` | Unit tests related to changed files                |
+| `pnpm check`        | Static checks, unit and integration tests, audit   |
+| `pnpm verify`       | `check` + build + affected and smoke browser tests |
+| `pnpm verify:full`  | Everything, on every browser engine                |
 
 ## Documentation
 
