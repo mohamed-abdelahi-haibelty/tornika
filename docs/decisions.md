@@ -3,6 +3,59 @@
 Notable technical and product choices, newest first. One entry per decision: the date,
 the decision, the alternatives considered, and why.
 
+## 2026-11-25 — Gate tooling: Vitest 5 with the Workers Vitest plugin
+
+- **Chosen**: Vitest 5 with `@cloudflare/vitest-plugin`; integration tests call the
+  Worker through `exports.default.fetch()` from `cloudflare:workers`.
+- **Alternatives**: `@cloudflare/vitest-pool-workers` with Vitest 4, and its `SELF`
+  helper.
+- **Why**: the pool package is deprecated and renamed to the plugin, which supports
+  Vitest 5 and ships the same workerd release as Wrangler; `SELF` is deprecated.
+
+## 2026-11-25 — The gate caches passes and selects tests by the change
+
+- **Chosen**: each check's pass is cached under a hash of its inputs and skipped until
+  they change; tests are selected by Vitest's import graph, a folder convention plus an
+  import scan for integration tests, and the e2e map; anything unclear selects
+  everything. Business-rule coverage runs each rule area's complete suite, cached per
+  area. L3 ignores the cache.
+- **Alternatives**: running every suite on every gate; computing coverage from the
+  related tests only; a build tool with its own task cache (Turborepo, Nx).
+- **Why**: task gates should cost in proportion to the change as the suite grows to
+  thousands of tests, without coverage measured from a subset; a small cache in the gate
+  script avoids a new tool for one workspace.
+
+## 2026-11-25 — One gate per checkout; the machine-wide lock only for heavy steps
+
+- **Chosen**: `.verify/gate.lock` serialises gates in one checkout; build, browsers and
+  Lighthouse also take `~/.cache/dev-gate.lock`. Memory-hungry static checks run at most
+  two at a time.
+- **Alternatives**: holding the machine-wide lock for the whole gate; unbounded
+  parallelism.
+- **Why**: two gates in one checkout share `.verify/` and collided on coverage output;
+  light checks need not wait for another project's browser run; two tsc/ESLint/Vitest
+  processes at once stay within an 8 GB machine running other work.
+
+## 2026-11-25 — No CI runner for L3
+
+- **Chosen**: L3 runs locally at phase ends; it is CI-ready (non-interactive, exit code,
+  summary file) but no CI service is configured.
+- **Alternatives**: GitHub Actions for L3 and authoritative Lighthouse numbers.
+- **Why**: the owner's Actions minutes are used up and paid CI is out of budget. Local
+  Lighthouse uses simulated throttling, which is stable enough on this machine.
+
+## 2026-11-25 — E2E and Lighthouse on port 8790; Worker types from the example variables
+
+- **Chosen**: the gate's Worker server listens on 8790 (`WORKER_PORT`), not 8787;
+  `wrangler types` reads `apps/server/.dev.vars.example`, not the local `.dev.vars`.
+  Lighthouse runs once per page in L2 and three times (median) in L3, with simulated
+  slow 4G.
+- **Alternatives**: sharing port 8787 with `pnpm dev`; generating types from whatever
+  `.dev.vars` exists; three Lighthouse runs per page every time.
+- **Why**: the gate must not collide with a running dev server; the types check must
+  give the same answer on every machine; one run is enough feedback during a task, and
+  phase ends take the median of three.
+
 ## 2026-11-25 — Invite links reach the app through the single-page fallback
 
 - **Chosen**: the static export renders `/r/[code]` once with a placeholder parameter;
