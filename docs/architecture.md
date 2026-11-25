@@ -14,7 +14,7 @@
 - Better Auth: anonymous guests, Google, passkeys, username and password
 - Cloudflare Realtime SFU for voice, behind a `VoiceTransport` interface
 - Serwist service worker; Web Push with VAPID sent directly from the Worker
-- Vitest, fast-check, `@cloudflare/vitest-pool-workers`, Playwright, Lighthouse CI, axe
+- Vitest, fast-check, `@cloudflare/vitest-plugin`, Testing Library, Playwright, Lighthouse CI, axe
 
 ## Installed versions
 
@@ -28,6 +28,9 @@
 | Wrangler         | 4.168.0 (workerd 1.20261123.1), compatibility date 2026-11-23       |
 | ESLint           | 9.39.5, with typescript-eslint 8.74.0 and eslint-config-next 16.4.6 |
 | Prettier         | 3.10.1                                                              |
+| Vitest           | 5.1.2, with `@cloudflare/vitest-plugin` 1.9.2 and fast-check 4.11.0 |
+| Playwright       | 1.65.1, with `@axe-core/playwright` 4.14.1                          |
+| Lighthouse CI    | `@lhci/cli` 0.16.1                                                  |
 
 ## Built so far
 
@@ -44,6 +47,11 @@
   `/api/*` paths answer 404 with `{ "error": "NOT_FOUND" }`.
 - **Shared values**: `packages/protocol/src/config.ts` holds the product name;
   `apps/web/src/lib/config.ts` and `apps/server/src/lib/config.ts` re-export it.
+
+- **Quality gate**: `scripts/gate.ts` runs four levels locally (`pnpm test:related`,
+  `pnpm check`, `pnpm verify`, `pnpm verify:full`) with Vitest projects for unit,
+  component and Workers-runtime integration tests, Playwright e2e against the built app,
+  Lighthouse CI and axe. See [Development](development.md#quality-gate).
 
 ## Planned
 

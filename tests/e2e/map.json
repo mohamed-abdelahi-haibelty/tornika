@@ -1,0 +1,4 @@
+{
+  "tests/e2e/a11y.spec.ts": [],
+  "tests/e2e/entry.spec.ts": ["apps/web/src/app", "apps/server/src"]
+}

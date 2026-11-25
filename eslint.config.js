@@ -11,6 +11,8 @@ export default defineConfig([
     "**/dist/",
     "**/.wrangler/",
     "**/coverage/",
+    ".verify/",
+    ".lighthouseci/",
     "**/next-env.d.ts",
     "apps/server/worker-configuration.d.ts",
   ]),

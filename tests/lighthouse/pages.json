@@ -1,0 +1,4 @@
+[
+  { "path": "/", "folders": ["apps/web", "packages/protocol/src"] },
+  { "path": "/r/TESTCD", "folders": ["apps/web", "packages/protocol/src"] }
+]

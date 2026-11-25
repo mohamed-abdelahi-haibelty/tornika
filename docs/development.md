@@ -58,22 +58,150 @@ in staging or production.
 
 ## Quality gate
 
-Planned; until it exists, run `pnpm typecheck`, `pnpm lint` and `pnpm format:check`.
+Every check runs on the laptop; there is no hosted CI. `scripts/gate.ts` runs four
+levels. Its rule: **a check that passed is not run again until one of its inputs
+changes**, and the tests that run are the ones the change can affect.
 
-| Level | Command             | When                                |
-| ----- | ------------------- | ----------------------------------- |
-| L0    | `pnpm test:related` | While coding                        |
-| L1    | `pnpm check`        | Before pushing, at checkpoints      |
-| L2    | `pnpm verify`       | Before opening a PR                 |
-| L3    | `pnpm verify:full`  | Risky changes, milestones, releases |
+| Level | Command             | Runs                                                                                                                                      | When                                                              |
+| ----- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| L0    | `pnpm test:related` | Typecheck, and the unit and component tests related to the change. No cache, no coverage, no browser.                                     | While coding                                                      |
+| L1    | `pnpm check`        | Static checks, related unit and component tests, affected integration tests. Cached.                                                      | At checkpoints                                                    |
+| L2    | `pnpm verify`       | L1, plus business-rule coverage, the build, affected and `@smoke` e2e specs, and Lighthouse on touched pages with `--lighthouse`. Cached. | Once per task, on the final tree, before the PR                   |
+| L3    | `pnpm verify:full`  | Everything, ignoring the cache: every test, every coverage area, every e2e project, Lighthouse ×3 on every page, the axe sweep.           | Tasks marked `Gate: full`, every phase end before the tag, launch |
 
-Rerun only failures: `pnpm exec playwright test --last-failed`, or a single test file.
-Logs are in `.verify/`, and the summary is in `.verify/summary.txt`.
+Measured on this machine with today's small suite: L0 about 3 s; L1 9 s cold and 0.1 s
+when nothing changed; L2 23 s cold (with a build), 13 s after a test-only change, 0.1 s
+when nothing changed; L3 about 1m40s, of which Lighthouse's three runs per page take
+about 70 s. `pnpm gate:stats` shows the trend from `.verify/history.jsonl`.
 
-The gate runs locally; there is no hosted CI. It is sized for a laptop with 8 GB of
-memory: one browser-test worker, run under `nice`, and a machine-wide lock so only one
-gate runs at a time. WebKit is the primary browser engine; L3 adds Chromium, and voice
-tests (`@voice`) run on Chromium with a fake microphone against staging.
+### What runs in each check
+
+| Step         | Command                                    | Inputs that invalidate a cached pass                                          |
+| ------------ | ------------------------------------------ | ----------------------------------------------------------------------------- |
+| typecheck    | `tsc -b`                                   | every file except documentation                                               |
+| lint         | `eslint --max-warnings 0 .`                | every file except documentation                                               |
+| format       | `pnpm format:check`                        | every file                                                                    |
+| i18n         | `pnpm i18n:parity`                         | `apps/web/src/i18n/`, the parity script                                       |
+| worker-types | `pnpm types:check`                         | `apps/server/` source and configuration                                       |
+| audit        | `pnpm deps:audit` (high and critical)      | every `package.json`, the workspace file, and the date (a pass lasts one day) |
+| tests        | `vitest related` (or `vitest run`)         | every file except documentation, and the selection                            |
+| coverage-…   | one per rule area, complete suite          | the area, `packages/`, `apps/server/src/lib/`, test configuration             |
+| integration  | `vitest run --project integration <files>` | `apps/server/`, `packages/`, `tests/integration/`, test configuration         |
+| build        | `pnpm build`                               | everything under `apps/` and `packages/` except tests, root manifests         |
+| e2e, axe     | `playwright test …`                        | the build inputs, `tests/e2e/`, `playwright.config.ts`                        |
+| lighthouse   | `node scripts/lighthouse.ts`               | the build inputs, `tests/lighthouse/`, `lighthouserc.json`                    |
+
+Every step's inputs also include `package.json`, `pnpm-lock.yaml`, `.nvmrc`, the gate's
+own code, the Node version and the exact command. Steps run with bounded parallelism:
+light steps together, at most two memory-hungry ones (tsc, ESLint, Vitest) at a time,
+and heavy ones (build, browsers, Lighthouse) one after another.
+
+### How tests are selected
+
+The change set is every file that differs from the branch's merge base with `main`:
+committed, staged, unstaged and untracked, deleted files included. If no `main` (or
+`origin/main`) exists, the change set is unknown and **everything** is selected.
+
+- **Unit and component tests**: Vitest's import graph (`vitest related`) picks the tests
+  that import a changed file, directly or not. A change to test setup (Vitest or
+  TypeScript configuration, manifests, the lockfile, `tests/component-setup.ts`) or a
+  deleted code file runs every test.
+- **Business-rule coverage**: each rule area (`packages/<name>/src`,
+  `apps/server/src/features/<area>/lib`) has its own step that runs the area's
+  **complete** suite with coverage, so the 90 % lines-and-branches threshold is never
+  computed from a subset. An area reruns when its code or tests change, and every area
+  reruns when shared code (`packages/`, `apps/server/src/lib/`) or test setup changes.
+  At L2 and L3, the `tests` step leaves the rule suites to these steps.
+- **Integration tests** call the Worker through `fetch`, so the import graph cannot see
+  their dependencies. The rule: a change in `apps/server/src/features/<area>/` runs
+  `tests/integration/<area>/` plus the folders of every feature that imports that area
+  (found by scanning import statements, transitively). Top-level files in
+  `tests/integration/` are the core set and run on any Worker change. Shared Worker code
+  (`index.ts`, `lib/`, `durable/`, `migrations/`, `packages/`) or an import the scan
+  cannot resolve (a computed `import()`) runs every integration test. Put new
+  integration tests in the folder of the feature they exercise.
+- **End-to-end** (L2): changed specs, specs whose folders in `tests/e2e/map.json` contain
+  a changed file, and every `@smoke` spec. Every spec runs when shared or high-impact code
+  changes: `packages/`, `apps/web/src/app`, `apps/web/src/lib`, `apps/server/src/index.ts`,
+  `apps/server/src/lib`, `apps/server/src/durable`, the auth and voice features, or any
+  build or test configuration. The map must list every spec, and its folders must exist;
+  a broken map stops the gate instead of selecting less. L2 refuses to run without an
+  `@smoke` spec.
+- **`@smoke` is small on purpose**: only the critical journeys (a friendly match, a 2v2
+  match, reconnect, sign-up with the daily bonus, a staked match). Feature specs are
+  selected through the map, never by tagging them `@smoke`.
+- **Lighthouse** (L2 with `--lighthouse`): the pages in `tests/lighthouse/pages.json`
+  whose folders contain a changed source file, one run each.
+
+### Browser projects
+
+`playwright.config.ts`: `webkit-iphone` (iPhone 15) and `webkit-narrow` (360 × 780) in L2
+and L3; `chromium-pixel` (Pixel 7) in L3; `chromium-voice` (fake microphone) for specs
+tagged `@voice`; `a11y` for the axe sweep over `tests/e2e/a11y-pages.json`. The server
+is the built app served by `wrangler dev` on port 8790 with `E2E=1`, started fresh for
+each run; one worker; no retries; traces kept on failure in `.verify/e2e-results`.
+Lighthouse uses Chromium, the default mobile profile and slow 4G, and asserts the
+thresholds in `lighthouserc.json` (performance score, LCP, CLS, TBT).
+
+### Reading the output
+
+On success the gate prints one line, for example
+`✓ L2 verify PASS — 7.2s (6 passed, 6 cached; 86 tests run)`. On failure it prints, for
+each failed step, the last 40 lines of its log (the failing test, the error, the source
+location), the command to rerun it, and the log's path. Everything is in `.verify/`:
+
+- `summary.txt`: the first line is the verdict (paste it in the PR); one line per step
+  with its status (`pass`, `cached`, `FAIL`, `not run`), duration, test count and what
+  was selected. While a gate runs it says `RUNNING (incomplete)`; an interrupted run says
+  `INTERRUPTED`. Only `PASS` is a passing gate.
+- `<step>.log`: the full output of each step. Read the excerpt first; open the log only
+  when the excerpt is not enough.
+- `history.jsonl`: one line per run (level, verdict, duration, steps cached and run,
+  tests run, per-step outcome); `pnpm gate:stats` summarises it.
+- `cache.json`, `last-run.json`: the cache and the record used by `--last-failed`.
+
+### When something fails
+
+1. Read the excerpt, fix the cause.
+2. Rerun only what failed: `pnpm verify --last-failed` (or `pnpm check --last-failed`).
+   It reruns the failed steps and the steps that never ran; a failed e2e step reruns only
+   its failed tests (Playwright's `--last-failed`). Its verdict is `RERUN PASS`: useful
+   feedback, **not** a gate result. For a single test: `pnpm vitest run <file>`.
+3. Run the level again: `pnpm verify`. Passes whose inputs the fix did not touch are
+   reused; everything the fix could affect runs again. This run's `PASS` is the result.
+
+A failure is never cached, and a step's earlier pass is dropped when it fails.
+
+### Cache troubleshooting
+
+- The cache key of a step is a hash of its input files' contents and the facts listed
+  above; a cached pass is reused only when the key is identical.
+- Force a clean run of a level: `pnpm verify --fresh` (ignores the cache, still records
+  new passes). L3 always runs fresh.
+- Start from nothing: `rm -rf .verify` (also removes logs and history).
+- If a cached pass looks wrong, the step is missing an input: add it to that step's
+  inputs in `scripts/gate.ts`, which invalidates the cache for that step.
+
+### Locks and resources
+
+- One gate per checkout at a time (`.verify/gate.lock`); a second one waits.
+- Build, e2e, Lighthouse and axe also hold the machine-wide lock
+  `~/.cache/dev-gate.lock`, shared with other projects, and run under `nice -n 10`. A
+  gate that needs it waits and prints the holder. A lock whose process has died is
+  cleared; a lock the gate cannot read is never removed automatically. Locks are
+  released on errors and on Ctrl-C.
+- E2E uses one worker. `E2E_WORKERS` can lower that number but never raise it, and no
+  environment variable skips a check.
+- Peak memory measured on this machine: about 1.3 GB above idle for L1, L2 and L3.
+
+### Scaling and CI
+
+Normal runs grow with the size of the change, not of the project: the import graph,
+the integration convention and the e2e map select the tests, and the cache skips
+unchanged checks. The costs that grow with the project are L3 (on purpose), a coverage
+area's suite when that area changes, and every-test runs after shared or configuration
+changes. L3 is a non-interactive command with an exit code and a summary file, so it
+can run on any CI runner; this project has none today (see Decisions).
 
 ## Workflow
 
