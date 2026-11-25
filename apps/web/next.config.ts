@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   output: "export",
   images: { unoptimized: true },
   transpilePackages: ["@tornika/engine", "@tornika/protocol"],
+  // Do not write generated instruction files into the working tree during `next dev`.
+  agentRules: false,
 };
 
 export default nextConfig;
