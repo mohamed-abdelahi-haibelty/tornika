@@ -8,6 +8,6 @@
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     // API requests reach the Worker; everything else is a static asset or the app shell.
-    "run_worker_first": ["/api/*"]
-  }
+    "run_worker_first": ["/api/*"],
+  },
 }
