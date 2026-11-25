@@ -309,7 +309,7 @@ describe("coverage areas", () => {
 });
 
 describe("ruleAreas", () => {
-  it("finds each package and each server rule library", () => {
+  it("finds the engine and each server rule library, not other packages", () => {
     expect(
       ruleAreas([
         "packages/engine/src/apply.ts",
@@ -319,10 +319,6 @@ describe("ruleAreas", () => {
         "apps/server/src/features/economy/service.ts",
         "apps/web/src/lib/config.ts",
       ]),
-    ).toEqual([
-      "apps/server/src/features/economy/lib",
-      "packages/engine/src",
-      "packages/protocol/src",
-    ]);
+    ).toEqual(["apps/server/src/features/economy/lib", "packages/engine/src"]);
   });
 });

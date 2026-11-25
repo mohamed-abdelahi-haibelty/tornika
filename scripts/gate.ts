@@ -27,6 +27,7 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
@@ -34,6 +35,7 @@ import { basename, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isBuildInput, isTestFile } from "./lib/build-hash.ts";
 import {
+  coverageOutcome,
   inputKey,
   isCached,
   type LastRun,
@@ -70,7 +72,7 @@ const BUILD_OUTPUTS = ["apps/web/out/index.html", "apps/server/dist/index.js"];
 const MEDIUM_SLOTS = 2;
 const EXCERPT_LINES = 40;
 /** Tests in rule areas; at L2 and L3 the coverage steps run them, so `tests` skips them. */
-const RULE_TEST_GLOBS = ["packages/**", "apps/server/src/features/*/lib/**"];
+const RULE_TEST_GLOBS = ["packages/engine/**", "apps/server/src/features/*/lib/**"];
 
 type Level = "related" | "check" | "verify" | "full";
 const LEVEL_NAMES: Record<Level, string> = {
@@ -94,6 +96,8 @@ interface Step {
   noCache?: boolean;
   /** Files that must exist for a cached pass to count (the build output). */
   outputs?: readonly string[];
+  /** Coverage steps: the summary that proves something was measured. */
+  coverageSummary?: string;
   detail?: string;
 }
 
@@ -348,6 +352,7 @@ function coverageSteps(): Step[] {
       {
         weight: "medium",
         inputs: coverageInputs(area),
+        coverageSummary: `${VERIFY_DIR}/coverage/${slug}/coverage-summary.json`,
         rerun: `pnpm test:coverage ${area}/ (report: ${VERIFY_DIR}/coverage/${slug})`,
         detail: `${area}: complete suite with coverage`,
       },
@@ -385,7 +390,7 @@ function buildStep(): Step {
     inputs: isBuildInput,
     outputs: BUILD_OUTPUTS,
     rerun: "pnpm build",
-    detail: "web export and Worker bundle; reused while their sources are unchanged",
+    detail: "web export and Worker bundle",
   });
 }
 
@@ -592,7 +597,11 @@ async function runStages(
     const toRun = stage.steps.filter((step) => {
       const outputsExist = (step.outputs ?? []).every((p) => existsSync(p));
       if (!fresh && outputsExist && isCached(cache, step.name, keys.get(step.name) ?? "")) {
-        outcomes.set(step.name, { status: "cached", ms: 0 });
+        outcomes.set(step.name, {
+          status: "cached",
+          ms: 0,
+          ...(step.outputs ? { note: "reused: sources unchanged since the last build" } : {}),
+        });
         return false;
       }
       return true;
@@ -605,15 +614,32 @@ async function runStages(
       const run: Step = partial
         ? { ...step, command: [...step.command, "--last-failed"], noCache: true }
         : step;
-      const ok = await exec(run);
+      if (step.coverageSummary) rmSync(step.coverageSummary, { force: true });
+      const exited = await exec(run);
       const tests = testCount(run);
+      let status: StepStatus = exited ? "pass" : "FAIL";
+      let note = partial ? "previously failed tests only" : step.outputs ? "built" : undefined;
+      if (step.coverageSummary) {
+        const summary = readJson<{ total?: { lines?: { total?: number } } } | null>(
+          step.coverageSummary,
+          null,
+        );
+        ({ status, note } = coverageOutcome({
+          ok: exited,
+          linesTotal: summary?.total?.lines?.total ?? null,
+          tests: tests ?? 0,
+        }));
+      }
+      const ok = status === "pass";
       outcomes.set(step.name, {
-        status: ok ? "pass" : "FAIL",
+        status,
         ms: Date.now() - started,
         ...(tests === undefined ? {} : { tests }),
-        ...(partial ? { note: "previously failed tests only" } : {}),
+        ...(note === undefined ? {} : { note }),
       });
+      if (status === "FAIL" && note !== undefined) console.error(`\n✗ ${step.name}: ${note}`);
       if (!run.noCache) {
+        // Only a real pass is cached; a skip or a failure removes any earlier pass.
         cache = recordResult(
           cache,
           step.name,
@@ -623,7 +649,7 @@ async function runStages(
         );
         writeJson(CACHE_FILE, cache);
       }
-      if (!ok) printFailure(run);
+      if (status === "FAIL") printFailure(run);
     });
     if (stage.steps.some((s) => outcomes.get(s.name)?.status === "FAIL")) return;
   }

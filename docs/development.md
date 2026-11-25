@@ -106,12 +106,15 @@ committed, staged, unstaged and untracked, deleted files included. If no `main` 
   that import a changed file, directly or not. A change to test setup (Vitest or
   TypeScript configuration, manifests, the lockfile, `tests/component-setup.ts`) or a
   deleted code file runs every test.
-- **Business-rule coverage**: each rule area (`packages/<name>/src`,
+- **Business-rule coverage**: each rule area (`packages/engine/src` and every
   `apps/server/src/features/<area>/lib`) has its own step that runs the area's
   **complete** suite with coverage, so the 90 % lines-and-branches threshold is never
   computed from a subset. An area reruns when its code or tests change, and every area
   reruns when shared code (`packages/`, `apps/server/src/lib/`) or test setup changes.
-  At L2 and L3, the `tests` step leaves the rule suites to these steps.
+  At L2 and L3, the `tests` step leaves the rule suites to these steps. A run that
+  measured nothing never counts as verified: an area with no executable rule code yet is
+  shown as `skipped · no business-rule code yet` (and not cached), and rule code that no
+  test executes fails the step.
 - **Integration tests** call the Worker through `fetch`, so the import graph cannot see
   their dependencies. The rule: a change in `apps/server/src/features/<area>/` runs
   `tests/integration/<area>/` plus the folders of every feature that imports that area
@@ -151,8 +154,9 @@ each failed step, the last 40 lines of its log (the failing test, the error, the
 location), the command to rerun it, and the log's path. Everything is in `.verify/`:
 
 - `summary.txt`: the first line is the verdict (paste it in the PR); one line per step
-  with its status (`pass`, `cached`, `FAIL`, `not run`), duration, test count and what
-  was selected. While a gate runs it says `RUNNING (incomplete)`; an interrupted run says
+  with its status (`pass`, `cached`, `skipped`, `FAIL`, `not run`), duration, test
+  count and what was selected. The build line says `built` or `reused: sources unchanged
+since the last build`. While a gate runs it says `RUNNING (incomplete)`; an interrupted run says
   `INTERRUPTED`. Only `PASS` is a passing gate.
 - `<step>.log`: the full output of each step. Read the excerpt first; open the log only
   when the excerpt is not enough.

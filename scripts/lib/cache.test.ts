@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  coverageOutcome,
   inputKey,
   isCached,
   planLastFailed,
@@ -111,5 +112,27 @@ describe("verdict", () => {
     expect(verdict({ statuses: ["pass"], interrupted: false, diagnostic: true })).toBe(
       "RERUN PASS",
     );
+  });
+});
+
+describe("coverageOutcome", () => {
+  it("reports an area with no business-rule code as skipped, not as verified", () => {
+    expect(coverageOutcome({ ok: true, linesTotal: 0, tests: 0 })).toEqual({
+      status: "skipped",
+      note: "no business-rule code yet",
+    });
+  });
+
+  it("fails an area whose rule code no test executes, even if the run exited cleanly", () => {
+    expect(coverageOutcome({ ok: true, linesTotal: 12, tests: 0 }).status).toBe("FAIL");
+  });
+
+  it("fails when no coverage report was written", () => {
+    expect(coverageOutcome({ ok: true, linesTotal: null, tests: 5 }).status).toBe("FAIL");
+  });
+
+  it("passes measured coverage, and keeps a threshold failure a failure", () => {
+    expect(coverageOutcome({ ok: true, linesTotal: 12, tests: 5 }).status).toBe("pass");
+    expect(coverageOutcome({ ok: false, linesTotal: 12, tests: 5 }).status).toBe("FAIL");
   });
 });

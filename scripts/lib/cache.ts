@@ -66,6 +66,25 @@ export function planLastFailed(lastRun: LastRun | null, level: string): RerunPla
 export type StepStatus = "pass" | "cached" | "FAIL" | "skipped" | "not run";
 
 /**
+ * The outcome of a business-rule coverage step. A run that measured nothing is not
+ * verified coverage: an area with no rule code yet is reported as skipped (and never
+ * cached), and rule code that no test executes fails, whatever the thresholds say.
+ */
+export function coverageOutcome(input: {
+  /** Whether Vitest exited successfully (tests and thresholds). */
+  ok: boolean;
+  /** Executable lines in the area, from the coverage summary; null if none was written. */
+  linesTotal: number | null;
+  tests: number;
+}): { status: StepStatus; note?: string } {
+  if (!input.ok) return { status: "FAIL" };
+  if (input.linesTotal === null) return { status: "FAIL", note: "no coverage report was written" };
+  if (input.linesTotal === 0) return { status: "skipped", note: "no business-rule code yet" };
+  if (input.tests === 0) return { status: "FAIL", note: "business-rule code without tests" };
+  return { status: "pass" };
+}
+
+/**
  * The run's verdict. PASS needs every planned step to have finished as pass, cached or
  * deliberately skipped, and the run not to be interrupted. A `--last-failed` rerun is
  * diagnostic: it never reports a gate PASS.
