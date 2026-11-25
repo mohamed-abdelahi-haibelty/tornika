@@ -16,9 +16,34 @@
 - Serwist service worker; Web Push with VAPID sent directly from the Worker
 - Vitest, fast-check, `@cloudflare/vitest-pool-workers`, Playwright, Lighthouse CI, axe
 
+## Installed versions
+
+| Tool             | Version                                                             |
+| ---------------- | ------------------------------------------------------------------- |
+| Node.js          | 24 (24.18.0 used to build)                                          |
+| pnpm             | 10.34.9                                                             |
+| TypeScript       | 6.0.3                                                               |
+| Next.js          | 16.4.6                                                              |
+| React, React DOM | 19.3.1                                                              |
+| Wrangler         | 4.168.0 (workerd 1.20261123.1), compatibility date 2026-11-23       |
+| ESLint           | 9.39.5, with typescript-eslint 8.74.0 and eslint-config-next 16.4.6 |
+| Prettier         | 3.10.1                                                              |
+
 ## Built so far
 
-Nothing yet.
+- **Workspace**: a pnpm workspace with `apps/web`, `apps/server`, `packages/engine` and
+  `packages/protocol`; strict TypeScript through `tsconfig.base.json` and project
+  references.
+- **Web app** (`apps/web`): Next.js with `output: "export"`; entry routes `/` and
+  `/r/[code]` render a placeholder. `/r/[code]` is exported once with the placeholder
+  parameter `_`; real invite codes reach the app through the Worker's fallback.
+- **Worker** (`apps/server`, Worker name `tornika`): serves `apps/web/out` through the
+  `ASSETS` binding with `not_found_handling: "single-page-application"`, so any unknown
+  path (such as `/r/ABC123`) returns the app shell. Only `/api/*` runs the Worker code
+  first (`run_worker_first`); `GET /api/health` answers `{ "ok": true }` and other
+  `/api/*` paths answer 404 with `{ "error": "NOT_FOUND" }`.
+- **Shared values**: `packages/protocol/src/config.ts` holds the product name;
+  `apps/web/src/lib/config.ts` and `apps/server/src/lib/config.ts` re-export it.
 
 ## Planned
 
