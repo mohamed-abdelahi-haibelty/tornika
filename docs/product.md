@@ -6,7 +6,8 @@ play money only: they can never be bought, sold or cashed out.
 
 ## Built
 
-Nothing yet.
+No player-facing feature yet: the app shows a placeholder page, and invite links
+(`/r/<CODE>`) already open the app.
 
 ## Planned
 

@@ -3,6 +3,32 @@
 Notable technical and product choices, newest first. One entry per decision: the date,
 the decision, the alternatives considered, and why.
 
+## 2026-11-25 — Invite links reach the app through the single-page fallback
+
+- **Chosen**: the static export renders `/r/[code]` once with a placeholder parameter;
+  the Worker serves the app shell for every unknown path, and the app reads the code
+  from the address. Only `/api/*` runs Worker code before the assets.
+- **Alternatives**: rewriting `/r/*` to a dedicated exported page in the Worker; running
+  the Worker first for every request.
+- **Why**: invite codes are not known at build time, and serving assets without running
+  Worker code keeps them free and fast.
+
+## 2026-11-25 — TypeScript 6.0 and ESLint 9
+
+- **Chosen**: TypeScript 6.0.3 and ESLint 9.39.5.
+- **Alternatives**: TypeScript 7 and ESLint 10, the newest releases.
+- **Why**: typescript-eslint supports TypeScript below 6.1 only, and the React, import
+  and accessibility plugins bundled with the Next.js ESLint config do not yet accept
+  ESLint 10. Upgrade both when the linters support them.
+
+## 2026-11-25 — Plain `<img>` instead of `next/image`
+
+- **Chosen**: the Next.js `no-img-element` lint rule is off; images are plain `<img>` with
+  fixed dimensions.
+- **Alternatives**: `next/image` with a custom loader.
+- **Why**: a static export has no image optimisation server, and the assets are already
+  sized.
+
 ## 2026-11-23 — Performance is gated by user-felt metrics, not bundle size
 
 - **Chosen**: the gate checks Lighthouse performance, LCP, CLS and TBT, plus field INP

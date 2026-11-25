@@ -7,7 +7,8 @@ opposite) play while talking over live voice, chat when they cannot speak, and p
 play-money coins with friends or with strangers through quick play. The interface is in
 Arabic (right-to-left), French and English.
 
-> **Status:** Planned. Nothing is built yet; see [Product](docs/product.md) for the plan.
+> **Status:** Foundation. The workspace, a placeholder page and the Worker that serves it
+> exist; no game feature is built yet. See [Product](docs/product.md) for the plan.
 
 ## Stack
 
@@ -20,24 +21,52 @@ Arabic (right-to-left), French and English.
 
 ## Getting Started
 
-<!-- BUILD: the scaffold completes this section, then deletes this comment. -->
+Requirements: Node 24 (`.nvmrc`) and pnpm 10, enabled through Corepack.
 
 ```sh
-nvm use
+nvm use                     # or: fnm use
+corepack enable             # provides the pinned pnpm version
 pnpm install
-cp .dev.vars.example .dev.vars   # fill in the values described in docs/development.md
+cp apps/server/.dev.vars.example apps/server/.dev.vars   # placeholders are enough for now
 pnpm dev
+```
+
+- `http://localhost:3000`: the web app with hot reload (`next dev`)
+- `http://localhost:8787/api/health`: the Worker, which answers `{"ok":true}`
+
+To run the app as it is deployed (static export served by the Worker, including invite
+links such as `/r/ABC123`):
+
+```sh
+pnpm build
+pnpm dev:worker             # http://localhost:8787
 ```
 
 ## Scripts
 
-| Command | Does |
-| ------- | ---- |
-| `pnpm dev` | Development server |
-| `pnpm test:related` | Unit tests related to changed files |
-| `pnpm check` | Static checks, unit and integration tests, audit |
-| `pnpm verify` | `check` + build + affected and smoke browser tests |
-| `pnpm verify:full` | Everything, on every browser engine |
+| Command             | Does                                                               |
+| ------------------- | ------------------------------------------------------------------ |
+| `pnpm dev`          | Next.js dev server (port 3000) and the Worker (port 8787) together |
+| `pnpm build`        | Static export of the web app, then a dry-run bundle of the Worker  |
+| `pnpm dev:worker`   | Serves the last build through the Worker on port 8787              |
+| `pnpm typecheck`    | Strict TypeScript check of every package (`tsc -b`)                |
+| `pnpm lint`         | ESLint, with no warnings allowed                                   |
+| `pnpm format:check` | Prettier check (`pnpm format` rewrites the files)                  |
+
+Planned with the quality gate: `pnpm test:related`, `pnpm check`, `pnpm verify` and
+`pnpm verify:full` (see [Development](docs/development.md)).
+
+## Structure
+
+```
+apps/
+  web/          Next.js static export: entry routes / and /r/[code], screens, lib
+  server/       Cloudflare Worker: static assets, /api/*, later the Durable Objects
+packages/
+  engine/       the pure game engine (empty so far)
+  protocol/     shared schemas and product values (src/config.ts)
+docs/           developer documentation
+```
 
 ## Documentation
 

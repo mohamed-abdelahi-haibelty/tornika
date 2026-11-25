@@ -1,0 +1,14 @@
+# Copy to apps/server/.dev.vars for local development. Placeholder values only; never commit .dev.vars.
+BETTER_AUTH_SECRET=replace-me
+BETTER_AUTH_URL=http://localhost:8787
+GOOGLE_CLIENT_ID=replace-me
+GOOGLE_CLIENT_SECRET=replace-me
+SFU_APP_ID=replace-me
+SFU_APP_SECRET=replace-me
+VAPID_PUBLIC_KEY=replace-me
+VAPID_PRIVATE_KEY=replace-me
+HASH_SALT=replace-me
+ADMIN_USER_IDS=
+ALLOWED_ORIGINS=http://localhost:8787,http://localhost:3000
+# Local test runs only: enables the test sign-in helper. Never set in staging or production.
+E2E=

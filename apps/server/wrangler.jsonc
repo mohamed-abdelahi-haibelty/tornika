@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tornika",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-23",
+  "assets": {
+    "directory": "../web/out",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // API requests reach the Worker; everything else is a static asset or the app shell.
+    "run_worker_first": ["/api/*"],
+  },
+}
