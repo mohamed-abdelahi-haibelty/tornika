@@ -22,3 +22,6 @@ coverage/
 playwright-report/
 test-results/
 blob-report/
+
+# lighthouse ci working folder
+.lighthouseci/

@@ -1,0 +1,3 @@
+{
+  "tests/e2e/entry.spec.ts": ["apps/web/src/app", "apps/server/src"]
+}

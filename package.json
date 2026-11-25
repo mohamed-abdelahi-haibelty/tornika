@@ -14,16 +14,37 @@
     "typecheck": "tsc -b",
     "lint": "eslint --max-warnings 0 .",
     "format:check": "prettier --check --ignore-path .gitignore --ignore-path .git/info/exclude --ignore-path .prettierignore .",
-    "format": "prettier --write --ignore-path .gitignore --ignore-path .git/info/exclude --ignore-path .prettierignore ."
+    "format": "prettier --write --ignore-path .gitignore --ignore-path .git/info/exclude --ignore-path .prettierignore .",
+    "test:related": "node scripts/gate.ts related",
+    "check": "node scripts/gate.ts check",
+    "verify": "node scripts/gate.ts verify",
+    "verify:full": "node scripts/gate.ts full",
+    "smoke:production": "node scripts/smoke-production.ts",
+    "test:unit": "vitest run --project unit --project component --coverage",
+    "test:integration": "vitest run --project integration",
+    "i18n:parity": "node scripts/i18n-parity.ts",
+    "types:check": "pnpm --filter @tornika/server types:check",
+    "deps:audit": "pnpm audit --audit-level high"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@cloudflare/vitest-plugin": "1.9.2",
     "@eslint/js": "9.39.5",
+    "@formatjs/icu-messageformat-parser": "3.5.23",
+    "@lhci/cli": "0.16.1",
+    "@playwright/test": "1.65.1",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
     "@types/node": "^24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
     "concurrently": "10.0.7",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
+    "fast-check": "4.11.0",
+    "jsdom": "31.0.1",
     "prettier": "3.10.1",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.74.0"
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
   }
 }
