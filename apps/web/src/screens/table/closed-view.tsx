@@ -2,6 +2,7 @@
 
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { CARD_BACK_SRC } from "@/features/table/deck";
 import { closeTable } from "@/features/table/session";
 import { useNavigator } from "../navigator";
@@ -50,5 +51,43 @@ export function ClosedView() {
         {t("home")}
       </Button>
     </main>
+  );
+}
+
+/** H1: the host closed the table during or after a match; a sheet over the last table. */
+export function HostClosedSheet() {
+  const t = useTranslations("table");
+  const leave = (newTable: boolean) => {
+    closeTable();
+    goHome();
+    if (newTable) useNavigator.getState().openSheet({ name: "newTable" });
+  };
+  return (
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open) leave(false);
+      }}
+    >
+      <SheetContent>
+        <SheetTitle>{t("closedTitle")}</SheetTitle>
+        <SheetDescription>{t("closedBody")}</SheetDescription>
+        <Button
+          onClick={() => {
+            leave(true);
+          }}
+        >
+          {t("newTable")}
+        </Button>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            leave(false);
+          }}
+        >
+          {t("home")}
+        </Button>
+      </SheetContent>
+    </Sheet>
   );
 }

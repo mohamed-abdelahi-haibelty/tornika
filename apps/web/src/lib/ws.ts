@@ -102,6 +102,10 @@ export class TableSocket {
   private attempt = 0;
   private stopped = false;
   private lastVersion: number | undefined;
+  /** Offline: no reconnect attempts until `resume()`. */
+  private suspended = false;
+  /** Bumped whenever a scheduled reconnect must be ignored. */
+  private timerGeneration = 0;
 
   constructor(options: TableSocketOptions) {
     this.options = {
@@ -155,6 +159,45 @@ export class TableSocket {
     this.outbox.push(parsed.data);
     if (this.bound) this.flush();
     return actionId;
+  }
+
+  /**
+   * Connects again at once with a fresh `hello` (so the table sends a full snapshot),
+   * dropping any pending backoff: the network is back, or the app became visible.
+   */
+  reconnectNow(): void {
+    if (this.stopped) return;
+    this.suspended = false;
+    this.timerGeneration += 1;
+    this.attempt = 0;
+    this.detach();
+    this.connect();
+  }
+
+  /** The phone went offline: close the socket and wait for `resume()`. */
+  suspend(): void {
+    if (this.stopped) return;
+    this.suspended = true;
+    this.timerGeneration += 1;
+    this.detach();
+    this.options.onStatus("reconnecting");
+  }
+
+  /** Back online: reconnect at once. */
+  resume(): void {
+    if (this.suspended) this.reconnectNow();
+  }
+
+  /** Closes the current socket without treating it as a drop. */
+  private detach(): void {
+    const socket = this.socket;
+    this.socket = null;
+    this.bound = false;
+    if (socket === null) return;
+    socket.onopen = null;
+    socket.onmessage = null;
+    socket.onclose = null;
+    socket.close(CLOSE_CODES.normal);
   }
 
   /** Ends the session: the socket closes and never reconnects. */
@@ -226,10 +269,12 @@ export class TableSocket {
       return;
     }
     this.options.onStatus("reconnecting");
+    if (this.suspended) return;
     const delay = backoffDelay(this.attempt, this.options.random);
     this.attempt += 1;
+    const generation = this.timerGeneration;
     this.options.setTimer(() => {
-      this.connect();
+      if (generation === this.timerGeneration && this.socket === null) this.connect();
     }, delay);
   }
 }

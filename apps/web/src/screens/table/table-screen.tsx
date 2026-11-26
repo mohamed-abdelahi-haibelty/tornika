@@ -6,7 +6,7 @@ import { ConnectionBanner } from "@/components/connection-banner";
 import { openTable, readHeldSeat, sendTable } from "@/features/table/session";
 import { useTable } from "@/features/table/store";
 import { currentGuest } from "@/lib/guest";
-import { ClosedView } from "./closed-view";
+import { ClosedView, HostClosedSheet } from "./closed-view";
 import { GameView } from "./game-view";
 import { GuestNameView } from "./guest-name-view";
 import { LobbyView } from "./lobby-view";
@@ -64,6 +64,15 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
       />
     );
   }
+  // Closed by the host after a match was on: the last table stays, with a sheet over it.
+  if (gone && view !== null && lobby !== null) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <GameView view={view} lobby={lobby} paused />
+        <HostClosedSheet />
+      </div>
+    );
+  }
   if (gone) return <ClosedView />;
 
   const seated = role === "player" || role === "spectator";
@@ -79,7 +88,7 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
           {t("table.connecting")}
         </p>
       ) : seated && view !== null ? (
-        <GameView view={view} lobby={lobby} />
+        <GameView view={view} lobby={lobby} paused={connection !== "open"} />
       ) : seated ? (
         <LobbyView code={code} lobby={lobby} />
       ) : (

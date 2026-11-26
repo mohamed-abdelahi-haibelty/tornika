@@ -1,4 +1,5 @@
 import { tableCodeSchema } from "@tornika/protocol";
+import { readHeldSeat } from "@/features/table/session";
 import { currentGuest } from "@/lib/guest";
 import { useI18n } from "@/lib/i18n-store";
 import { DEFAULT_LOCALE, readStoredLocale } from "@/lib/locale";
@@ -48,6 +49,13 @@ export function continueLaunch(): void {
   }
   const link = takeEntry();
   if (link === null) {
+    // This device holds a seat at a live table: go straight back to it (P15).
+    const held = currentGuest() === null ? null : readHeldSeat();
+    if (held !== null) {
+      useNavigator.getState().reset({ name: "home", tab: "play" });
+      useNavigator.getState().push({ name: "table", code: held.code, watch: false });
+      return;
+    }
     goHome();
     return;
   }

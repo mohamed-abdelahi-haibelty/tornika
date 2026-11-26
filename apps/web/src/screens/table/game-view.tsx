@@ -7,7 +7,6 @@ import { useTranslations } from "use-intl";
 import { Wordmark } from "@/components/wordmark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/features/table/components/card";
 import { Pile } from "@/features/table/components/pile";
 import { PlayableHand } from "@/features/table/components/playable-hand";
 import { SeatAvatar } from "@/features/table/components/seat-avatar";
@@ -18,9 +17,11 @@ import { artSuit, cardFace, type EngineSuit } from "@/features/table/deck";
 import { type SeatPosition, sameTeam, seatPosition, seatsOf } from "@/features/table/seats";
 import { playCard, sendGameAction } from "@/features/table/session";
 import { type Lobby, type Projection, type Seat, useTable } from "@/features/table/store";
+import { LeaveButton, ResultsPanel, SeatStatus, SpectatorBar } from "./match-controls";
+import { CardBacks, seated } from "./seat-parts";
 import { useCardLabel } from "@/features/table/use-card-label";
 import { useSeatExpressions } from "@/features/table/use-seat-expressions";
-import { avatarSrc, isCharacterKey } from "@/lib/characters";
+import { avatarSrc } from "@/lib/characters";
 import { cn } from "@/lib/utils";
 
 /** The design's table stage; it scales uniformly to fit the screen (ui-context). */
@@ -60,44 +61,21 @@ const SEAT_PLACE: Record<Exclude<SeatPosition, "bottom">, string> = {
   right: "top-64 right-0.5 w-28 flex-col items-center",
 };
 
-/** A row of face-down cards with the count, for another player's hand. */
-function CardBacks({ count, size }: { count: number; size: "seat-top" | "seat-side" }) {
-  return (
-    <span aria-hidden className="flex items-center gap-1">
-      <span className={cn("flex", size === "seat-side" ? "-space-x-1.5" : "-space-x-0.5")}>
-        {Array.from({ length: Math.min(count, 5) }, (_, index) => (
-          <Card key={index} back="classic" size={size} />
-        ))}
-      </span>
-      <span className="num grid h-5.5 min-w-5.5 place-items-center rounded-full border border-line-2 px-1 text-caption text-ink-2">
-        {count}
-      </span>
-    </span>
-  );
-}
-
-interface Seated {
-  seat: Seat;
-  name: string;
-  character: Parameters<typeof avatarSrc>[0];
-}
-
-function seated(lobby: Lobby, seat: Seat): Seated {
-  const occupant = lobby.seats[seat];
-  const avatar = occupant?.avatar ?? "yuki";
-  return {
-    seat,
-    name: occupant?.name ?? "",
-    character: isCharacterKey(avatar) ? avatar : "yuki",
-  };
-}
-
 /**
  * The table during a match (P11–P13): seats with card counts, turn glow and ring, the
  * piles and the suit to follow, your hand with its gestures, and the game button. Every
  * card looks the same until lifted: no legal-move hints (R14.5).
  */
-export function GameView({ view, lobby }: { view: Projection; lobby: Lobby }) {
+export function GameView({
+  view,
+  lobby,
+  paused,
+}: {
+  view: Projection;
+  lobby: Lobby;
+  /** The socket is down: the seat is held and actions wait (P15). */
+  paused: boolean;
+}) {
   const t = useTranslations();
   const cardLabel = useCardLabel();
   const events = useTable((state) => state.events);
@@ -117,7 +95,7 @@ export function GameView({ view, lobby }: { view: Projection; lobby: Lobby }) {
   const hand = (view.hand ?? []).filter((card) => card !== optimistic?.card);
   const suitName = (suit: EngineSuit) => t(`cards.suits.${SUIT_KEYS[suit]}`);
   const nameOf = (seat: Seat) => (seat === viewer ? t("table.you") : seated(lobby, seat).name);
-  const busy = pending.length > 0;
+  const busy = pending.length > 0 || paused;
   // A lifted card that left the hand (played, or the state moved on) is no longer lifted.
   const lifted = liftedChoice !== null && hand.includes(liftedChoice) ? liftedChoice : null;
 
@@ -190,7 +168,10 @@ export function GameView({ view, lobby }: { view: Projection; lobby: Lobby }) {
         turn={activeSeat === seat}
         attacked={view.pendingAttack === seat && view.winner === null}
         asleep={slept?.seat === seat}
-        presence={occupant?.connected === false ? "offline" : "connected"}
+        presence={
+          occupant?.bot === true ? "away" : occupant?.connected === false ? "offline" : "connected"
+        }
+        labels={{ away: t("table.botPlaying"), offline: t("table.away") }}
         {...(view.lastCardCalled[seat] === true && { lastCard: t("table.lastCardCalled") })}
       />
     );
@@ -251,6 +232,7 @@ export function GameView({ view, lobby }: { view: Projection; lobby: Lobby }) {
     <div
       ref={stageRef}
       data-version={version ?? ""}
+      data-dealer={view.dealerSeat}
       className="relative min-h-0 flex-1 touch-none overflow-hidden select-none [-webkit-touch-callout:none]"
     >
       <div
@@ -265,6 +247,7 @@ export function GameView({ view, lobby }: { view: Projection; lobby: Lobby }) {
             {t(mode === "1v1" ? "table.modes.oneVsOne" : "table.modes.twoVsTwo")} ·{" "}
             {t("lobby.friendly")}
           </Badge>
+          {viewer !== null && <LeaveButton />}
         </header>
 
         <div className="absolute inset-x-1.5 top-47.5 h-85 rounded-table border border-line bg-background-2/40" />
@@ -295,6 +278,7 @@ export function GameView({ view, lobby }: { view: Projection; lobby: Lobby }) {
                   <span dir="auto" className="max-w-28 truncate text-body-lg font-bold">
                     {who.name}
                   </span>
+                  <SeatStatus occupant={lobby.seats[seat] ?? null} />
                   <CardBacks count={count} size={position === "top" ? "seat-top" : "seat-side"} />
                 </span>
               </div>
@@ -339,23 +323,27 @@ export function GameView({ view, lobby }: { view: Projection; lobby: Lobby }) {
             drawLabel={t("table.drawPile", { count: view.drawPileCount })}
             discard={pileCards}
           />
-          <button
-            type="button"
-            aria-label={t("table.draw")}
-            disabled={!myTurn || view.drewThisTurn || busy}
-            onClick={() => {
-              sendGameAction({ type: "Draw" });
-            }}
-            className="absolute top-2 left-2 h-20 w-16 rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-copper"
-          />
-          <button
-            type="button"
-            aria-label={t("table.discard", { card: cardLabel(view.topCard) })}
-            onClick={() => {
-              if (lifted !== null) requestPlay(lifted);
-            }}
-            className="absolute top-0 left-16 h-25 w-22 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-copper"
-          />
+          {viewer !== null && (
+            <>
+              <button
+                type="button"
+                aria-label={t("table.draw")}
+                disabled={!myTurn || view.drewThisTurn || busy}
+                onClick={() => {
+                  sendGameAction({ type: "Draw" });
+                }}
+                className="absolute top-2 left-2 h-20 w-16 rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-copper"
+              />
+              <button
+                type="button"
+                aria-label={t("table.discard", { card: cardLabel(view.topCard) })}
+                onClick={() => {
+                  if (lifted !== null) requestPlay(lifted);
+                }}
+                className="absolute top-0 left-16 h-25 w-22 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-copper"
+              />
+            </>
+          )}
           {misplay !== undefined && (
             <Badge variant="red" className="absolute -top-4 left-24 bg-background">
               {t("table.misplay")}
@@ -495,8 +483,20 @@ export function GameView({ view, lobby }: { view: Projection; lobby: Lobby }) {
           aria-label={t("table.controls")}
           className="absolute inset-x-2 top-188.5 flex h-13.5 items-center justify-end rounded-xl border border-line bg-surface/80 px-1.5"
         >
-          {viewer !== null && primary}
+          {viewer === null ? (
+            <SpectatorBar count={lobby.spectators} />
+          ) : paused ? (
+            <Button size="bar" disabled>
+              {t("table.paused")}
+            </Button>
+          ) : (
+            primary
+          )}
         </nav>
+
+        {view.winner !== null && (
+          <ResultsPanel view={view} lobby={lobby} viewer={viewer} nameOf={nameOf} />
+        )}
 
         {picking !== null && (
           <>

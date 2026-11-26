@@ -197,4 +197,30 @@ describe("TableSocket", () => {
     sockets[0]?.drop(1000);
     expect(timers).toHaveLength(0);
   });
+
+  it("suspend closes the socket and waits; resume reconnects at once with lastVersion", () => {
+    const { client, sockets, timers, welcome } = setup();
+    client.connect();
+    sockets[0]?.open();
+    welcome(sockets[0] as FakeSocket);
+    sockets[0]?.receive({ type: "events", version: 4, events: [] });
+    client.suspend();
+    expect(sockets[0]?.closed).toBe(1000);
+    expect(timers).toHaveLength(0);
+    client.resume();
+    expect(sockets).toHaveLength(2);
+    sockets[1]?.open();
+    expect(sockets[1]?.sent[0]).toMatchObject({ type: "hello", lastVersion: 4 });
+  });
+
+  it("reconnectNow skips the pending backoff, and the stale timer does nothing", () => {
+    const { client, sockets, timers } = setup();
+    client.connect();
+    sockets[0]?.drop();
+    expect(timers).toHaveLength(1);
+    client.reconnectNow();
+    expect(sockets).toHaveLength(2);
+    timers[0]?.fn();
+    expect(sockets).toHaveLength(2);
+  });
 });

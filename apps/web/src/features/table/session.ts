@@ -45,6 +45,42 @@ function writeHeldSeat(seat: HeldSeat | null): void {
 }
 
 let socket: TableSocket | null = null;
+/** Removes the network and visibility listeners of the open table. */
+let unlisten: (() => void) | null = null;
+
+/** A page hidden at least this long gets a fresh snapshot when it comes back. */
+const RESUME_AFTER_HIDDEN_MS = 2_000;
+
+/**
+ * Losing the network suspends the socket (the seat is held; actions pause) and getting it
+ * back reconnects at once. Coming back to the app after a while reconnects too, so the
+ * table renders from a fresh snapshot before anything else.
+ */
+function listen(client: TableSocket): () => void {
+  let hiddenAt: number | null = null;
+  const offline = () => {
+    client.suspend();
+  };
+  const online = () => {
+    client.resume();
+  };
+  const visibility = () => {
+    if (document.visibilityState === "hidden") {
+      hiddenAt = Date.now();
+      return;
+    }
+    if (hiddenAt !== null && Date.now() - hiddenAt >= RESUME_AFTER_HIDDEN_MS) client.reconnectNow();
+    hiddenAt = null;
+  };
+  window.addEventListener("offline", offline);
+  window.addEventListener("online", online);
+  document.addEventListener("visibilitychange", visibility);
+  return () => {
+    window.removeEventListener("offline", offline);
+    window.removeEventListener("online", online);
+    document.removeEventListener("visibilitychange", visibility);
+  };
+}
 
 function socketUrl(code: string): string {
   const scheme = location.protocol === "https:" ? "wss" : "ws";
@@ -81,6 +117,7 @@ function rememberSeat(): void {
  */
 export function openTable(code: string): void {
   socket?.close();
+  unlisten?.();
   const held = readHeldSeat();
   useTable.setState({
     ...INITIAL_TABLE,
@@ -109,7 +146,9 @@ export function openTable(code: string): void {
     },
   });
   socket = client;
+  unlisten = listen(client);
   client.connect();
+  if (!navigator.onLine) client.suspend();
 }
 
 /** Sends a table message; `null` when no table is open. */
@@ -164,6 +203,8 @@ export function sendAndSettle(message: OutgoingAction): Promise<void> {
 export function closeTable(): void {
   socket?.close();
   socket = null;
+  unlisten?.();
+  unlisten = null;
   releaseWakeLock();
   useTable.setState(INITIAL_TABLE);
 }
