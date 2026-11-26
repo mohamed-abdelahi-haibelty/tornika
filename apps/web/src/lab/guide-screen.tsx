@@ -3,7 +3,7 @@
 import { LAB_ROOM_CODE } from "@tornika/protocol/lab";
 import { useSyncExternalStore } from "react";
 import { Panel } from "@/components/panel";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 /**
  * The Arabic guide for the friends who run the device test (`/lab/guide?room=ABC123`,
@@ -58,9 +58,10 @@ export function GuideScreen() {
           <li>اكتب اسمك في خانة Name.</li>
           <li>اضغط Join room ثم Sit (start voice)، واسمح باستعمال الميكروفون.</li>
         </ol>
-        <Button asChild data-testid="guide-open-lab">
-          <a href={labUrl}>افتح صفحة التجربة{room === "" ? "" : ` (الغرفة ${room})`}</a>
-        </Button>
+        {/* A link styled as a button: `Button asChild` always passes Slot two children. */}
+        <a href={labUrl} className={buttonVariants()} data-testid="guide-open-lab">
+          افتح صفحة التجربة{room === "" ? "" : ` (الغرفة ${room})`}
+        </a>
       </Panel>
 
       <Panel className="flex flex-col gap-2">
