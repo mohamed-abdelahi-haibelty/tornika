@@ -43,6 +43,7 @@ export interface ScenarioSpec {
   lastCardCalled?: Seat[];
   pendingAttack?: Seat;
   pendingEmptyHandTurn?: Seat;
+  partnerMayWin?: boolean;
   declaredBy?: Seat;
   drewThisTurn?: boolean;
   /** Put the cards not named into this seat's hand instead of the piles. */
@@ -84,6 +85,7 @@ export function scenario(spec: ScenarioSpec): GameState {
     playedAces: [...(spec.playedAces ?? [])],
     lastCardCalled: seats.map((seat) => spec.lastCardCalled?.includes(seat) ?? false),
     pendingEmptyHandTurn: spec.pendingEmptyHandTurn ?? null,
+    partnerMayWin: spec.partnerMayWin ?? false,
     winner: null,
     version: 0,
     drewThisTurn: spec.drewThisTurn ?? false,

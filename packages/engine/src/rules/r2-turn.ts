@@ -4,10 +4,11 @@ import { nextSeat, type Seat } from "../seats";
 import { handOf, type Draft } from "./draft";
 import { recyclePile } from "./r9-recycling";
 
-/** R2: the turn moves to `seat`, which has not drawn yet. */
+/** R2: the turn moves to `seat`, which has not drawn yet; R11.3's partner window closes. */
 export function passTurnTo(draft: Draft, seat: Seat): void {
   draft.state.turnSeat = seat;
   draft.state.drewThisTurn = false;
+  draft.state.partnerMayWin = false;
   draft.events.push({ type: "TurnChanged", seat });
 }
 

@@ -11,6 +11,7 @@ import { attackNext, takeAttackPenalty } from "./rules/r5-ace-attack";
 import { setRequirement } from "./rules/r6-suit-change";
 import { isSleepCard, sleepNext } from "./rules/r7-sleep";
 import { callLastCard, isUnannouncedFinalCard, lapseLastCardCalls } from "./rules/r10-last-card";
+import { oweEmptyHandTurn, settleEmptyHandTurn, winMatch, winsMatch } from "./rules/r11-winning";
 import { penalizeMisplay } from "./rules/r14-misplay";
 
 export type ApplyResult = { state: GameState; events: GameEvent[] } | { error: ApplyError };
@@ -30,6 +31,7 @@ export function apply(state: GameState, action: Action, rng: Rng): ApplyResult {
   const error = dispatch(draft, action);
   if (error !== null) return { error };
   lapseLastCardCalls(draft.state);
+  settleEmptyHandTurn(draft.state);
   draft.state.version += 1;
   return { state: draft.state, events: draft.events };
 }
@@ -72,9 +74,14 @@ function playCard(draft: Draft, action: Extract<Action, { type: "PlayCard" }>): 
   }
   draft.events.push({ type: "CardPlayed", seat, card });
   setRequirement(draft, seat, card, action.declareSuit);
+  if (winsMatch(state, seat, sleeps)) {
+    winMatch(draft, seat);
+    return null;
+  }
   if (sleeps) sleepNext(draft, seat);
   else if (attacks) attackNext(draft, seat);
   else passTurnTo(draft, nextSeat(seat, state.mode));
+  if (hand.length === 0) oweEmptyHandTurn(draft, seat);
   return null;
 }
 
