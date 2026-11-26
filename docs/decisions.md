@@ -3,6 +3,16 @@
 Notable technical and product choices, newest first. One entry per decision: the date,
 the decision, the alternatives considered, and why.
 
+## 2026-11-26 — The production smoke test stops on a failed build
+
+- **Chosen**: while waiting for the new commit, `smoke:production` also reads the
+  Workers Builds check run on GitHub and fails at once, with the build link, when it
+  failed.
+- **Alternatives**: waiting for the 10-minute timeout; reading the build log through the
+  Cloudflare API (needs an extra credential).
+- **Why**: a failed build looked the same as a slow one for ten minutes; the check run is
+  already readable with the `gh` login every session has.
+
 ## 2026-11-26 — The Tailwind theme is exactly the design tokens
 
 - **Chosen**: the design's `tokens.css` is copied unchanged as the theme, after a reset

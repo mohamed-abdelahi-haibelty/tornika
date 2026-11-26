@@ -298,7 +298,9 @@ After every merge, run `pnpm smoke:production` (with `main` synced locally). It:
 
 1. polls `PROD_URL/api/version` every 10 s until `sha` equals the local `main` HEAD
    (10 minutes at most; a timeout fails **without** rolling back, because the new
-   version is not serving);
+   version is not serving). Each poll also reads the "Workers Builds" check run that
+   Cloudflare posts on that commit (`gh api …/check-runs`); if the build failed, it stops
+   at once and prints the build's dashboard link. Without `gh` access it just waits;
 2. runs the `@prod` Playwright specs on WebKit against `PROD_URL` (Playwright's `prod`
    project; `E2E_BASE_URL` turns off the local server);
 3. on a failed spec, runs `wrangler rollback --yes` with the message
