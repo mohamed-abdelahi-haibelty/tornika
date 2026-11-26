@@ -113,6 +113,23 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   time to recover after the page was hidden, with DTX and 24/32 kbps Opus toggles. The
   production Worker is bundled from `src/index.ts` and its web build has no lab; an e2e
   spec checks both. Message schemas: `@tornika/protocol/lab`.
+- **Game engine core** (`packages/engine/src`): pure TypeScript with no imports outside
+  itself; a lint rule forbids `Math.random`, `Date`, timers, `fetch` and package imports
+  in engine source. A card is an integer 0–51 (`suit × 13 + rank`; suits Carreau,
+  Trèfle, Pique, Cœur; ranks As … Roi) with the French names table (`cards.ts`).
+  Randomness is an injected `Rng`: `createCryptoRng()` (`crypto.getRandomValues` with
+  rejection sampling, no modulo bias) in production and `createSeededRng(seed)` in
+  tests; `shuffle` is Fisher–Yates (`rng.ts`). Seats S0–S3 pass to the right; teams are
+  the seat's parity (S0+S2, S1+S3), partners sit opposite (`seats.ts`). `GameState` is
+  plain JSON (arrays, no `Set`), with the requirement kept apart from the top card and
+  each pile's top at the end of its array (`state.ts`). `newMatch` shuffles and deals
+  5 cards each from the dealer's right, flips the opening card and applies its effect
+  (7/9 sleep, an Ace attacks and counts as played, a Valet nothing); `dealFromDeck` does
+  the same from a given deck; `rematch` moves the dealer one seat right and keeps the
+  table's `version` growing (`setup.ts`). `project(state, viewer)` gives a seat its own
+  hand, everyone's card counts and the public table, and never another hand, the
+  draw-pile order or the played-Ace flags; a spectator gets no hand. `projectEvent`
+  shows drawn faces only to the drawer (`project.ts`, `events.ts`).
 - **Quality gate**: `scripts/gate.ts` runs four levels locally (`pnpm test:related`,
   `pnpm check`, `pnpm verify`, `pnpm verify:full`) with Vitest projects for unit,
   component and Workers-runtime integration tests, Playwright e2e against the built app,
@@ -120,8 +137,9 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
 
 ## Planned
 
-- **Game engine** (`packages/engine`): a pure reducer `apply(state, action, rng)` with
-  seeded shuffling, per-seat projections, and a bot that sees only its own projection.
+- **Game engine rules** (`packages/engine`): the pure reducer `apply(state, action, rng)`
+  for turns, attacks, recycling and winning, `legalMoves`, property tests over random
+  games, and a bot that sees only its own projection.
 - **Protocol** (`packages/protocol`): Zod schemas for every WebSocket message, versioned;
   snapshots under 2 KB, messages capped at 4 KB.
 - **Tables**: each table is a Durable Object that owns seats, the engine state, chat and
