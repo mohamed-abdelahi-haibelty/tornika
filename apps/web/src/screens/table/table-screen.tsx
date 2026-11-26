@@ -68,7 +68,7 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
   if (gone && view !== null && lobby !== null) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <GameView view={view} lobby={lobby} paused />
+        <GameView view={view} lobby={lobby} paused={false} />
         <HostClosedSheet />
       </div>
     );
@@ -78,7 +78,7 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
   const seated = role === "player" || role === "spectator";
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {connection === "reconnecting" && (
+      {connection === "reconnecting" && view === null && (
         <div className="absolute inset-x-4 top-[max(env(safe-area-inset-top),--spacing(3))] z-10">
           <ConnectionBanner title={t("connection.lost")} />
         </div>

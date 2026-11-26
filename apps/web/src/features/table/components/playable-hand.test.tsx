@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GESTURE, PlayableHand } from "./playable-hand";
+import { fanStep, GESTURE, PlayableHand } from "./playable-hand";
 
 const CARDS = [
   { card: 0, label: "As Carreau" },
@@ -121,5 +121,14 @@ describe("PlayableHand", () => {
   it("labels never hint at legality: every card has only its name", () => {
     render(<Harness myTurn onPlay={vi.fn()} />);
     for (const { label } of CARDS) expect(card(label).getAttribute("aria-label")).toBe(label);
+  });
+
+  it("keeps a fan while each slice can stay at least the minimum, then becomes a strip", () => {
+    expect(fanStep(5, 44)).toBe(56);
+    // A table scaled to 0.78 needs 56.4 stage px per slice: the fan widens instead of
+    // switching to the strip.
+    expect(fanStep(5, 56.4)).toBeCloseTo(56.4);
+    expect(fanStep(7, 44)).toBeCloseTo(45.33, 1);
+    expect(fanStep(8, 44)).toBeNull();
   });
 });

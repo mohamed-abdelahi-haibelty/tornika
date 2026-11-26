@@ -4,6 +4,7 @@ import { mayDeclareSuit, mustDeclareSuit } from "@tornika/engine";
 import { Crown, Layers, Play, TriangleAlert } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
+import { ConnectionBanner } from "@/components/connection-banner";
 import { Wordmark } from "@/components/wordmark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -253,7 +254,16 @@ export function GameView({
         <div className="absolute inset-x-1.5 top-47.5 h-85 rounded-table border border-line bg-background-2/40" />
         <div className="absolute inset-x-23.75 top-53.5 h-74 rounded-2xl bg-background/60 shadow-card" />
 
-        <section aria-label={t("table.seats")}>
+        {paused && (
+          <div className="absolute inset-x-2.5 top-24.25 z-20 rounded-xl bg-background shadow-card">
+            <ConnectionBanner title={t("connection.lost")} />
+          </div>
+        )}
+
+        <section
+          aria-label={t("table.seats")}
+          className={cn(paused && "brightness-75 grayscale-80")}
+        >
           {seatsOf(mode).map((seat) => {
             const position = seatPosition(seat, viewer, mode);
             if (position === "bottom") return null;

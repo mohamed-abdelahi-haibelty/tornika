@@ -49,7 +49,9 @@ interface PlayableHandProps {
 /** The fan step for `count` cards, or `null` when the fan cannot keep `minSlice` per card. */
 export function fanStep(count: number, minSlice: number): number | null {
   if (count <= 1) return FAN.step;
-  const step = Math.min(FAN.step, (FAN.stage - 2 * FAN.edge - FAN.cardWidth) / (count - 1));
+  // The design's step, widened when the table is scaled down so each slice keeps `minSlice`.
+  const wanted = Math.max(FAN.step, minSlice);
+  const step = Math.min(wanted, (FAN.stage - 2 * FAN.edge - FAN.cardWidth) / (count - 1));
   return step >= minSlice ? step : null;
 }
 
