@@ -40,3 +40,76 @@ export const LIMITS = {
 
 /** Private-table stakes (Interpretation 14): Friendly, or a whole multiple of `step`. */
 export const PRIVATE_STAKE = { min: 100, max: 1_000_000, step: 100 } as const;
+
+/** Table codes (data model): 6 characters from this alphabet (no I, L, O, 0, 1). */
+export const TABLE_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export const TABLE_CODE_LENGTH = 6;
+
+/** Quick-play stake tiers (P21). */
+export const STAKE_TIERS = [500, 1_000, 5_000, 25_000, 100_000] as const;
+
+/** Coin amounts (P7, P23, P24, P28, Interpretations 12 and 13). */
+export const COINS = {
+  /** Granted once on an account's first sign-in. */
+  starting: 10_000,
+  /** Daily bonus: `first` on day 1 of a streak, + `step` per consecutive UTC day, capped at `max` (day 7 on). */
+  dailyBonus: { first: 1_000, step: 500, max: 3_500 },
+  /** Rescue: once per UTC day while the balance is below `below`. */
+  rescue: { amount: 2_000, below: 500 },
+  /** Transfers to friends. */
+  transfer: { dailyCap: 10_000, minAccountAgeDays: 3, minFinishedMatches: 10 },
+} as const;
+
+/** Progression (Interpretations 6 and 7). Level L → L+1 needs `levelStep × L` more XP. */
+export const PROGRESSION = {
+  xpPerMatch: 10,
+  xpWinBonus: 15,
+  levelStep: 100,
+  missionsPerDay: 3,
+  missionReward: 500,
+} as const;
+
+/** Shop prices in coins (Interpretation 10). */
+export const SHOP_PRICES = {
+  avatar: 5_000,
+  frame: 10_000,
+  cardBack: 15_000,
+  tableTheme: 25_000,
+  stickerPack: 5_000,
+} as const;
+
+/** Timers in milliseconds (P15, P18, P21, Interpretations 3 and 17, security-privacy). */
+export const TIMERS = {
+  /** A disconnected seat is played by the bot after this long. */
+  reconnectGraceMs: 60_000,
+  /** Quick-play turn limit; the bot plays the turn on timeout. */
+  quickPlayTurnMs: 30_000,
+  /** Quick play offers a bot practice game after this long without a match. */
+  quickPlayBotOfferMs: 20_000,
+  /** Table storage is deleted this long after the table empties. */
+  emptyTableDeleteMs: 30 * 60_000,
+  /** A chat bubble shows over the sender's avatar for this long. */
+  chatBubbleMs: 4_000,
+  /** An emoji reaction floats for this long. */
+  reactionMs: 2_000,
+} as const;
+
+/** Abuse limits (security-privacy). Each is `count` per `windowMs`. */
+export const RATE_LIMITS = {
+  socketMessages: { count: 20, windowMs: 1_000 },
+  /** Chat: 1 per second with a burst of 5. */
+  chat: { perSecond: 1, burst: 5 },
+  tableJoinPerIp: { count: 30, windowMs: 10 * 60_000 },
+  tableCreate: { count: 10, windowMs: 60 * 60_000 },
+} as const;
+
+/** Name rules (Interpretations 2 and 18). */
+export const NAMES = {
+  guest: { min: 2, max: 20 },
+  username: { min: 3, max: 20 },
+  /** Refused as usernames, ignoring case (their Arabic forms are checked by the auth task). */
+  reserved: ["admin", PRODUCT_NAME.toLowerCase(), "moderator", "support", "system"],
+} as const;
+
+/** Chat history kept while the table lives (P18). */
+export const CHAT_HISTORY = 100;

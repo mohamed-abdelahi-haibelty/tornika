@@ -6,3 +6,5 @@ export * from "./codec";
 export * from "./primitives";
 export * from "./table";
 export * from "./version";
+export * from "./api";
+export * from "./hub";

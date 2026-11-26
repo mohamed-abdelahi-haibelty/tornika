@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
+import { checkSamples, type Sample } from "./testing/check-samples";
 import { createSeededRng, newMatch, project, type Projection } from "@tornika/engine";
 import {
   projectionSchema,
@@ -6,12 +7,6 @@ import {
   tableServerMessageSchema,
   type TableServerMessage,
 } from "./table";
-
-interface Sample {
-  message: Record<string, unknown>;
-  /** Keys that may be left out. */
-  optional?: string[];
-}
 
 const ACTION_ID = "a1b2c3d4e5";
 const SDP = "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n";
@@ -122,27 +117,6 @@ const serverSamples: Record<string, Sample> = {
   "voice.answer": { message: { type: "voice.answer", session: "publish", sdp: SDP } },
   "voice.muted": { message: { type: "voice.muted", seat: 2, muted: false } },
 };
-
-function checkSamples(
-  name: string,
-  schema: { safeParse: (value: unknown) => { success: boolean } },
-  samples: Record<string, Sample>,
-): void {
-  describe(name, () => {
-    for (const [type, { message, optional = [] }] of Object.entries(samples)) {
-      it(`${type}: accepts a valid message and refuses a wrong type, a missing field or an extra field`, () => {
-        expect(schema.safeParse(message).success).toBe(true);
-        expect(schema.safeParse({ ...message, type: "nope" }).success).toBe(false);
-        expect(schema.safeParse({ ...message, extra: 1 }).success).toBe(false);
-        for (const key of Object.keys(message)) {
-          if (key === "type") continue;
-          const without = Object.fromEntries(Object.entries(message).filter(([k]) => k !== key));
-          expect(schema.safeParse(without).success, `without ${key}`).toBe(optional.includes(key));
-        }
-      });
-    }
-  });
-}
 
 checkSamples("table client messages", tableClientMessageSchema, clientSamples);
 checkSamples("table server messages", tableServerMessageSchema, serverSamples);
