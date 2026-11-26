@@ -82,6 +82,8 @@ export const SHOP_PRICES = {
 export const TIMERS = {
   /** A disconnected seat is played by the bot after this long. */
   reconnectGraceMs: 60_000,
+  /** The same grace in local test runs only (`E2E=1`); never in production. */
+  e2eReconnectGraceMs: 3_000,
   /** Quick-play turn limit; the bot plays the turn on timeout. */
   quickPlayTurnMs: 30_000,
   /** Quick play offers a bot practice game after this long without a match. */
