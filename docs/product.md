@@ -33,8 +33,9 @@ never see it.
 - **Chat**: speech bubbles, history, emoji reactions, stickers, a typing indicator;
   mute, block and report.
 - **Silent mode**: mic and game sounds off, chat open, for playing at night.
-- **Accounts**: play at once as a guest, or sign in with Google, a passkey or a username;
-  upgrade a guest without losing anything; recovery codes instead of email.
+- **Accounts**: play at once as a guest, or sign in with Google or a passkey (no password: it cannot be hashed safely within the free plan's CPU limit), and pick a username as a public handle;
+  upgrade a guest without losing anything; recovery through the linked Google account
+  or passkey, no email.
 - **Coins**: starting coins, a daily bonus with a streak, rescue coins when broke, staked
   matches with escrow and payouts, a wallet with full history.
 - **Friends**: requests by username, QR or from a table; presence; table invites; coin

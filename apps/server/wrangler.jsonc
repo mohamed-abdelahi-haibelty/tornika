@@ -32,8 +32,6 @@
       "name": "tornika-staging",
       // The production Worker plus the voice lab; production never contains the lab.
       "main": "src/staging.ts",
-      // `node:crypto` scrypt for the password-hash CPU probe (`/api/lab/hash`).
-      "compatibility_flags": ["nodejs_compat"],
       "durable_objects": { "bindings": [{ "name": "LAB_ROOM", "class_name": "LabRoomDO" }] },
       "migrations": [{ "tag": "lab-v1", "new_sqlite_classes": ["LabRoomDO"] }],
       "vars": { "BUILD_SHA": "dev", "BUILT_AT": "dev" },

@@ -8,6 +8,12 @@
  * to `POST /api/lab/hash`, and reads each invocation's `cpuTime` and `outcome` from the
  * tail. Prints p50, p99, max and failures per setting; raw samples go to
  * `.verify/hash-probe.json`.
+ *
+ * The staging route was removed once measured (see docs/decisions.md, "No username and
+ * password sign-in"). To measure again, restore `apps/server/src/lab/hash-probe.ts`, its
+ * `staging.ts` hook and staging's `nodejs_compat` flag from commit 0a44a20, and deploy
+ * staging. `wrangler tail` samples events, so a setting gets fewer CPU samples than
+ * requests; failed requests are counted from every HTTP reply.
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -25,7 +31,8 @@ const ALL_SETTINGS = [
   ["n16-r8-p1", "64 MiB"],
   ["n17-r8-p1", "128 MiB"],
 ] as const;
-const CONCURRENCY = 4;
+/** One request at a time with a gap: a faster stream makes `wrangler tail` sample events. */
+const GAP_MS = 250;
 const TAIL_WAIT_MS = 60_000;
 
 // wrangler's credentials (`CLOUDFLARE_API_TOKEN`, see .env.example) for the tail.
@@ -102,15 +109,11 @@ try {
   const statuses = new Map<string, number>();
   for (const [setting] of settings) {
     console.log(`probing ${setting} (${String(runs)} requests)`);
-    let next = 0;
-    await Promise.all(
-      Array.from({ length: CONCURRENCY }, async () => {
-        while (next < runs) {
-          const url = urlFor(setting, next++);
-          statuses.set(url, await post(url));
-        }
-      }),
-    );
+    for (let i = 0; i < runs; i++) {
+      const url = urlFor(setting, i);
+      statuses.set(url, await post(url));
+      await delay(GAP_MS);
+    }
   }
   const deadline = Date.now() + 30_000;
   while ([...statuses.keys()].some((u) => !events.has(u)) && Date.now() < deadline) {
@@ -120,26 +123,29 @@ try {
   const raw: Record<string, { status: number; cpuMs: number | null; outcome: string | null }[]> =
     {};
   console.log(
-    "\n| Setting | Memory | Samples | CPU p50 (ms) | CPU p99 (ms) | Max (ms) | Failures | Missing |",
+    "\n| Setting | Memory | Samples | CPU p50 (ms) | CPU p99 (ms) | Max (ms) | Failed requests | Missing |",
   );
   console.log(
-    "| ------- | ------ | ------- | ------------ | ------------ | -------- | -------- | ------- |",
+    "| ------- | ------ | ------- | ------------ | ------------ | -------- | --------------- | ------- |",
   );
   for (const [setting, memory] of settings) {
     const samples: ProbeSample[] = [];
     let missing = 0;
+    let failed = 0;
     raw[setting] = [];
     for (let i = 0; i < runs; i++) {
       const url = urlFor(setting, i);
       const status = statuses.get(url) ?? 0;
       const event = events.get(url);
       raw[setting].push({ status, cpuMs: event?.cpuMs ?? null, outcome: event?.outcome ?? null });
+      // A request fails on a non-200 reply or a non-ok outcome, whether or not tail saw it.
+      if (status !== 200 || (event !== undefined && event.outcome !== "ok")) failed++;
       if (event === undefined) missing++;
       else samples.push({ cpuMs: event.cpuMs, ok: status === 200 && event.outcome === "ok" });
     }
     const s = summarize(samples);
     console.log(
-      `| ${setting} | ${memory} | ${String(s.count)} | ${String(s.p50 ?? "—")} | ${String(s.p99 ?? "—")} | ${String(s.max ?? "—")} | ${String(s.failures)} | ${String(missing)} |`,
+      `| ${setting} | ${memory} | ${String(s.count)} | ${String(s.p50 ?? "—")} | ${String(s.p99 ?? "—")} | ${String(s.max ?? "—")} | ${String(failed)} of ${String(runs)} | ${String(missing)} |`,
     );
   }
   mkdirSync(".verify", { recursive: true });
