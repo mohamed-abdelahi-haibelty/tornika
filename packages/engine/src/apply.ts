@@ -1,5 +1,4 @@
 import type { Action, ApplyError } from "./actions";
-import { rankOf, suitOf } from "./cards";
 import type { GameEvent } from "./events";
 import type { Rng } from "./rng";
 import { nextSeat } from "./seats";
@@ -7,6 +6,8 @@ import type { GameState } from "./state";
 import { cloneState, handOf, type Draft } from "./rules/draft";
 import { drawForTurn, passAfterDraw, passTurnTo } from "./rules/r2-turn";
 import { isLegalCard } from "./rules/r3-legal";
+import { mustDeclareSuit } from "./rules/r4-valet";
+import { setRequirement } from "./rules/r6-suit-change";
 
 export type ApplyResult = { state: GameState; events: GameEvent[] } | { error: ApplyError };
 
@@ -48,12 +49,11 @@ function playCard(draft: Draft, action: Extract<Action, { type: "PlayCard" }>): 
   const at = hand.indexOf(card);
   if (at < 0) return "INVALID_ACTION";
   if (!isLegalCard(state, card)) return "INVALID_ACTION";
+  if (mustDeclareSuit(card) && action.declareSuit === undefined) return "INVALID_ACTION";
   hand.splice(at, 1);
   state.discard.push(card);
-  state.requiredSuit = suitOf(card);
-  state.requiredRank = rankOf(card);
-  state.declaredBy = null;
   draft.events.push({ type: "CardPlayed", seat, card });
+  setRequirement(draft, seat, card, action.declareSuit);
   passTurnTo(draft, nextSeat(seat, state.mode));
   return null;
 }
