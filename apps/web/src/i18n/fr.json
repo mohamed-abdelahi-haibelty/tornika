@@ -1,0 +1,101 @@
+{
+  "app": {
+    "tagline": "Cartes, voix et amis"
+  },
+  "language": {
+    "title": "Choisis ta langue",
+    "hint": "Modifiable à tout moment dans ton profil.",
+    "continue": "Continuer",
+    "names": { "ar": "العربية", "fr": "Français", "en": "English" },
+    "descriptions": { "ar": "Arabic · RTL", "fr": "French", "en": "English" }
+  },
+  "tabs": {
+    "label": "Sections principales",
+    "play": "Jouer",
+    "friends": "Amis",
+    "leaderboard": "Classement",
+    "shop": "Boutique",
+    "profile": "Profil"
+  },
+  "screens": {
+    "play": {
+      "title": "Jouer",
+      "emptyTitle": "Aucune table pour l’instant",
+      "emptyBody": "Les nouvelles tables et la partie rapide apparaîtront ici."
+    },
+    "friends": {
+      "title": "Amis",
+      "emptyTitle": "Pas encore d’amis",
+      "emptyBody": "Les amis que tu ajoutes apparaîtront ici."
+    },
+    "leaderboard": {
+      "title": "Classement",
+      "emptyTitle": "Le classement est vide",
+      "emptyBody": "Les parties terminées rempliront le classement de la semaine."
+    },
+    "shop": {
+      "title": "Boutique",
+      "emptyTitle": "Rien à vendre pour l’instant",
+      "emptyBody": "Les dos de cartes et les cadres apparaîtront ici."
+    },
+    "profile": {
+      "title": "Profil",
+      "emptyTitle": "Ton profil",
+      "emptyBody": "Ton niveau, tes victoires et tes réglages apparaîtront ici."
+    }
+  },
+  "connection": {
+    "offlineTitle": "Tu es hors ligne",
+    "offlineBody": "Les tables ont besoin d’une connexion. On se reconnecte dès que possible.",
+    "lost": "Pas de connexion — ta place est gardée"
+  },
+  "common": {
+    "close": "Fermer",
+    "home": "Accueil"
+  },
+  "errors": {
+    "screen": {
+      "title": "Un problème est survenu",
+      "body": "Tes pièces et ta place sont en sécurité. Réessaie dans un instant.",
+      "retry": "Réessayer",
+      "reference": "Référence {ref}"
+    },
+    "generic": "Un problème est survenu. Référence {ref}",
+    "validation": "Vérifie ce que tu as saisi et réessaie.",
+    "signIn": "Connecte-toi pour continuer.",
+    "forbidden": "Tu ne peux pas faire ça.",
+    "notFound": "Introuvable.",
+    "conflict": "Quelque chose a changé entre-temps. Actualise et réessaie.",
+    "rateLimited": "Trop d’essais. Attends un instant et réessaie.",
+    "tableClosed": "Cette table est fermée",
+    "tableFull": "Cette table est complète",
+    "spectatorsFull": "Cette table a déjà 8 spectateurs. Réessaie plus tard.",
+    "matchRunning": "La partie a déjà commencé.",
+    "signInForCoins": "Connecte-toi pour jouer avec des pièces.",
+    "notEnoughCoins": "Tu n’as pas assez de pièces.",
+    "blocked": "Tu ne peux pas faire ça avec ce joueur.",
+    "full": "{product} est complet aujourd’hui — réessaie après minuit UTC"
+  },
+  "wallet": {
+    "alreadyClaimed": "Déjà récupéré aujourd’hui. Reviens demain.",
+    "notEligible": "Tu ne peux pas encore faire ça.",
+    "transferLimit": "Tu as atteint la limite d’envoi du jour."
+  },
+  "friends": {
+    "notFriends": "Possible seulement avec des amis."
+  },
+  "account": {
+    "usernameTaken": "Ce nom d’utilisateur est déjà pris.",
+    "usernameInvalid": "Ce nom d’utilisateur n’est pas accepté."
+  },
+  "shop": {
+    "owned": "Tu possèdes déjà cet objet.",
+    "locked": "Cet objet est verrouillé."
+  },
+  "chat": {
+    "muted": "Tu es en sourdine jusqu’à {until, time, short}."
+  },
+  "voice": {
+    "unavailable": "La voix est indisponible. La partie continue."
+  }
+}

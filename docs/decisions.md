@@ -3,6 +3,84 @@
 Notable technical and product choices, newest first. One entry per decision: the date,
 the decision, the alternatives considered, and why.
 
+## 2026-11-26 — The first paint carries only the splash cards
+
+- **Chosen**: the client app is its own chunk (`next/dynamic`, no server render), and
+  the splash's wordmark and tagline fade in 150 ms after the cards, in space reserved
+  from the start. The app's code and the splash's web fonts then download after the
+  first paint instead of competing with it. Lighthouse LCP on `/` went from 3.35 s to
+  2.3 s (performance 0.97).
+- **Alternatives**: inlining the stylesheet (`experimental.inlineCss`: measured worse,
+  3.0 s); system fonts on the splash (loses the design's type); an SVG wordmark (needs
+  font tooling for little gain, since the tagline still needs its font).
+- **Why**: about 100 KB of fonts and 100 KB of app code started before the first paint
+  on slow 4G; the cards alone paint as fast as the old placeholder page.
+
+## 2026-11-26 — Page CSP from build-time script hashes in `_headers`
+
+- **Chosen**: after `next build`, a script hashes every inline `<script>` of the static
+  export (SHA-256) and writes `apps/web/out/_headers`; Cloudflare applies it to every
+  static response, including pages the Worker fetches through `ASSETS`. `script-src` is
+  `'self'` plus those hashes. The header definitions live in one server module that the
+  Worker also uses for its own replies. The build fails if a header line would exceed
+  Cloudflare's 2,000-character limit (7 hashes used 846 characters).
+- **Alternatives**: `'unsafe-inline'` for scripts (any injected script would run);
+  nonces (need server rendering, which a static export does not have); routing every
+  page through the Worker to add headers (spends the free daily Worker requests that
+  static assets do not).
+- **Why**: a strict script policy at no runtime cost. Styles keep `'unsafe-inline'`
+  because React and Radix set `style` attributes, which hashes cannot cover.
+
+## 2026-11-26 — Language chosen per device, applied before the first paint
+
+- **Chosen**: the language is stored in `localStorage` (`app.locale`, read and written
+  inside try/catch); a tiny inline `<head>` script applies it to `<html lang dir>`
+  before the first paint; each catalogue is its own chunk, loaded before the first
+  screen. Numbers use `<locale>-u-nu-latn`, so Arabic shows Western digits.
+- **Alternatives**: a language segment in the URL (the URL is only an entry point);
+  bundling all three catalogues (every phone would download all of them).
+- **Why**: no right-to-left flash for a French or English player, no URL change, and
+  each phone downloads only its own language. Accounts will also store it later.
+
+## 2026-11-26 — Splash in the HTML, hidden by `data-ready`
+
+- **Chosen**: the entry pages contain the splash markup and its critical CSS inline,
+  with the tagline in all three languages (from the catalogues) and CSS showing the
+  one matching `<html lang>`. The client sets `<html data-ready>` when its first
+  screen has rendered, and the splash fades out.
+- **Alternatives**: a React splash (paints only after JavaScript runs); a timer.
+- **Why**: the brand is the first paint, and the splash never hides an app that is not
+  ready or lingers after one that is.
+
+## 2026-11-26 — Reference IDs and minimal API logging
+
+- **Chosen**: 8-character Crockford base32 reference IDs (`7K2Q9F0B`), generated with
+  injected randomness in `packages/protocol`. Every API reply carries one
+  (`X-Request-Id`); only unexpected errors and telemetry posts write a log line. The
+  error screen shows its own reference and posts it to `/api/telemetry` with the
+  screen name and error class, never the message.
+- **Alternatives**: logging every request (exceeds the cost guardrail of one line per
+  match plus errors); UUIDs (too long to read out to the owner).
+- **Why**: a player's report can be matched to a log line without personal data, within
+  the free Workers Logs budget.
+
+## 2026-11-26 — API Origin check: same origin plus `ALLOWED_ORIGINS`
+
+- **Chosen**: the JSON API accepts a request only when its `Origin` equals the Worker's
+  own origin or appears in the optional `ALLOWED_ORIGINS` variable (local
+  development); a missing `Origin` is refused.
+- **Alternatives**: a fixed list of the production and staging hosts.
+- **Why**: production, staging and local test ports are each their own origin, so no
+  list needs maintaining, and a cross-site page can never forge `Origin`.
+
+## 2026-11-26 — Placeholder copy for the empty tabs
+
+- **Chosen**: each Home tab shows a title and a short empty state in the three
+  languages, written for the shell (the design has no copy for these placeholders);
+  each tab's own screen replaces it.
+- **Alternatives**: blank tabs.
+- **Why**: every list screen needs an empty state, and a blank screen reads as broken.
+
 ## 2026-11-26 — The production smoke test stops on a failed build
 
 - **Chosen**: while waiting for the new commit, `smoke:production` also reads the

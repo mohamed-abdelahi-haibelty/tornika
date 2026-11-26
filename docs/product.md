@@ -6,10 +6,16 @@ play money only: they can never be bought, sold or cashed out.
 
 ## Built
 
-No player-facing feature yet: the app shows a placeholder page, and invite links
-(`/r/<CODE>`) already open the app. The visual system exists: the night-table look, the
-owner's deck and characters, and every shared component in Arabic (right-to-left),
-French and English, ready for the screens (see [Design system](design-system.md)).
+The app shell, before any game feature: the app opens on a splash with the logo, asks
+for the language on first launch (Arabic first, the whole screen switching as the
+player taps a language) and remembers it, then shows Home with its tab bar (Play,
+Friends, Leaderboard, Shop, Profile — each still empty). Arabic mirrors the interface.
+Moving between tabs never changes the address, invite links (`/r/<CODE>`) open the app,
+going offline shows a notice, and a failing screen shows a friendly error with a
+reference to quote instead of a blank page. On a computer the phone layout is shown
+centred. The visual system exists: the night-table look, the owner's deck and
+characters, and every shared component in all three languages (see
+[Design system](design-system.md)).
 
 ## Planned
 

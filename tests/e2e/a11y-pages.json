@@ -1,5 +1,21 @@
 [
-  { "name": "Home", "path": "/" },
+  {
+    "name": "Language picker (ar)",
+    "path": "/",
+    "ready": "html[data-ready=true]"
+  },
+  {
+    "name": "Home (ar)",
+    "path": "/",
+    "ready": "html[data-ready=true]",
+    "locale": "ar"
+  },
+  {
+    "name": "Home (en)",
+    "path": "/",
+    "ready": "html[data-ready=true]",
+    "locale": "en"
+  },
   {
     "name": "Component gallery (ar)",
     "path": "/dev/components?lang=ar",

@@ -1,0 +1,69 @@
+import type { ErrorCode } from "@tornika/protocol";
+import { create } from "zustand";
+
+/** The Home tabs, in tab-bar order. */
+export const TABS = ["play", "friends", "leaderboard", "shop", "profile"] as const;
+export type Tab = (typeof TABS)[number];
+
+/** A full screen. Later screens (lobby, table, results) join this union. */
+export type Screen = { name: "language" } | { name: "home"; tab: Tab };
+
+/** A bottom sheet over the current screen. */
+export type Sheet = { name: "error"; code: ErrorCode };
+
+/** A screen on the stack; `key` is unique, so a screen's state resets when it is re-pushed. */
+export interface StackEntry {
+  key: number;
+  screen: Screen;
+}
+
+interface NavigatorState {
+  /** Bottom to top; empty only before the app starts. */
+  stack: StackEntry[];
+  /** Open sheets, bottom to top. */
+  sheets: Sheet[];
+  /** Replaces the whole stack with one screen and closes every sheet. */
+  reset: (screen: Screen) => void;
+  push: (screen: Screen) => void;
+  /** Removes the top screen; the bottom screen always stays. */
+  pop: () => void;
+  replace: (screen: Screen) => void;
+  openSheet: (sheet: Sheet) => void;
+  /** Closes the top sheet. */
+  closeSheet: () => void;
+}
+
+let nextKey = 1;
+const entry = (screen: Screen): StackEntry => ({ key: nextKey++, screen });
+
+/**
+ * The in-memory screen stack: one document, no page loads, and never a URL change (the
+ * URL is only an entry point, Invariant 17).
+ */
+export const useNavigator = create<NavigatorState>()((set) => ({
+  stack: [],
+  sheets: [],
+  reset: (screen) => {
+    set({ stack: [entry(screen)], sheets: [] });
+  },
+  push: (screen) => {
+    set((state) => ({ stack: [...state.stack, entry(screen)] }));
+  },
+  pop: () => {
+    set((state) => (state.stack.length > 1 ? { stack: state.stack.slice(0, -1) } : state));
+  },
+  replace: (screen) => {
+    set((state) => ({ stack: [...state.stack.slice(0, -1), entry(screen)] }));
+  },
+  openSheet: (sheet) => {
+    set((state) => ({ sheets: [...state.sheets, sheet] }));
+  },
+  closeSheet: () => {
+    set((state) => ({ sheets: state.sheets.slice(0, -1) }));
+  },
+}));
+
+/** The screen on top of the stack, if the app has started. */
+export function topEntry(stack: readonly StackEntry[]): StackEntry | undefined {
+  return stack.at(-1);
+}

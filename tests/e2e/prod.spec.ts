@@ -1,12 +1,16 @@
 import { expect, test } from "@playwright/test";
-import { PRODUCT_NAME } from "../../packages/protocol/src/config.ts";
+import { APP_READY, messages } from "./catalogues.ts";
 
 /** Run by `pnpm smoke:production` against the deployed URL, with the commit it must serve. */
 test.describe("deployed environment", { tag: "@prod" }, () => {
   test("home loads", async ({ page }) => {
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1, name: PRODUCT_NAME })).toBeVisible();
+    await page.locator(APP_READY).waitFor();
+    // A fresh browser is a first launch: the language picker, in Arabic.
+    await expect(
+      page.getByRole("heading", { level: 1, name: messages.ar.language.title }),
+    ).toBeVisible();
   });
 
   test("/api/version reports the merge commit", async ({ request }) => {

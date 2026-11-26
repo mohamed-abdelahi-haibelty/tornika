@@ -7,10 +7,12 @@ opposite) play while talking over live voice, chat when they cannot speak, and p
 play-money coins with friends or with strangers through quick play. The interface is in
 Arabic (right-to-left), French and English.
 
-> **Status:** Foundation. The workspace, a placeholder page, the Worker that serves it and
-> its D1 database (local, staging and production, with migrations) exist, with the local
-> quality gate and the design system (tokens, fonts, shared and table components, and a
-> test-only component gallery). Every merge to `main` deploys production
+> **Status:** Foundation complete. The app shell runs: an inline splash, the first-launch
+> language picker (Arabic, French, English, with right-to-left Arabic), the Home tab bar
+> with empty tabs, an in-memory screen stack, error screens with reference IDs, and a
+> Worker that serves it with security headers, a telemetry endpoint and its D1 database
+> (local, staging and production). The local quality gate and the design system exist.
+> Every merge to `main` deploys production
 > (`https://tornika.mohamedabdelahi2002.workers.dev`), checked by a smoke test that rolls
 > back on failure; no game feature is built yet. See [Product](docs/product.md) for the plan.
 
@@ -76,15 +78,19 @@ Production is deployed only by Cloudflare Workers Builds on merge to `main`
 
 ```
 apps/
-  web/          Next.js static export: entry routes / and /r/[code], screens, lib,
-                components (ui/ = shadcn), features/table, styles (tokens, fonts),
-                dev/ (the component gallery at /dev/components)
-  server/       Cloudflare Worker: static assets, /api/*, later the Durable Objects
+  web/          Next.js static export: entry routes / and /r/[code], screens (the
+                in-memory screen stack, splash, language picker, Home shell), i18n
+                (ar/fr/en catalogues), lib, components (ui/ = shadcn), features/table,
+                styles (tokens, fonts), dev/ (the component gallery at /dev/components)
+  server/       Cloudflare Worker: static assets, /api/* (health, version, telemetry),
+                security headers, later the Durable Objects
     migrations/ generated D1 migrations, committed, never edited
 packages/
   engine/       the pure game engine (empty so far)
-  protocol/     shared schemas and product values (src/config.ts)
-scripts/        the quality gate (gate.ts), deploy.ts and smoke-production.ts
+  protocol/     shared product values and flags (config.ts), error codes, reference IDs,
+                the telemetry schema
+scripts/        the quality gate (gate.ts), deploy.ts, smoke-production.ts and
+                csp-headers.ts (writes the static `_headers` after the web build)
 tests/          integration (Workers runtime), e2e (Playwright), Lighthouse pages
 docs/           developer documentation
 ```

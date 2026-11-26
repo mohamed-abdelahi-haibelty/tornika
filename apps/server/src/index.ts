@@ -1,28 +1,71 @@
+import { newRef } from "@tornika/protocol";
+import { postTelemetry } from "./features/telemetry/routes";
+import { jsonError } from "./lib/http";
+import { logError } from "./lib/log";
+import { withSecurityHeaders } from "./lib/security-headers";
+
+/** Routes `/api/*`. Expected failures are replies; anything thrown is caught by the caller. */
+async function routeApi(request: Request, env: Env, ref: string): Promise<Response> {
+  const { pathname } = new URL(request.url);
+  const method = request.method;
+
+  if (pathname === "/api/health" && method === "GET") {
+    return Response.json({ ok: true });
+  }
+
+  if (pathname === "/api/version" && method === "GET") {
+    // The commit this deployment was built from; polled by the production smoke test.
+    return Response.json(
+      { sha: env.BUILD_SHA, builtAt: env.BUILT_AT },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  if (pathname === "/api/telemetry" && method === "POST") {
+    return postTelemetry(request, env, ref);
+  }
+
+  return jsonError("NOT_FOUND", 404);
+}
+
+/**
+ * The request logger for the API: every reply carries a reference ID (`X-Request-Id`); an
+ * unexpected error becomes `500 { code: "INTERNAL", ref }` and one error log line with that
+ * reference. Successful requests are not logged (cost guardrails: errors only).
+ */
+async function handleApi(request: Request, env: Env): Promise<Response> {
+  const ref = newRef((bytes) => crypto.getRandomValues(bytes));
+  let response: Response;
+  try {
+    response = await routeApi(request, env, ref);
+  } catch (error) {
+    logError("unexpected", {
+      ref,
+      route: new URL(request.url).pathname,
+      method: request.method,
+      name: error instanceof Error ? error.name : typeof error,
+    });
+    response = jsonError("INTERNAL", 500, ref);
+  }
+  const secured = withSecurityHeaders(response);
+  secured.headers.set("X-Request-Id", ref);
+  return secured;
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
 
-    if (url.pathname === "/api/health" && request.method === "GET") {
-      return Response.json({ ok: true });
-    }
-
-    if (url.pathname === "/api/version" && request.method === "GET") {
-      // The commit this deployment was built from; polled by the production smoke test.
-      return Response.json(
-        { sha: env.BUILD_SHA, builtAt: env.BUILT_AT },
-        { headers: { "Cache-Control": "no-store" } },
-      );
-    }
-
     if (url.pathname.startsWith("/api/")) {
-      return Response.json({ error: "NOT_FOUND" }, { status: 404 });
+      return handleApi(request, env);
     }
 
     // The component gallery is a test fixture: only local test runs (`E2E=1`) serve it.
     if (url.pathname.startsWith("/dev/") && env.E2E !== "1") {
-      return new Response("Not found", { status: 404 });
+      return withSecurityHeaders(new Response("Not found", { status: 404 }));
     }
 
+    // Static responses carry the security headers from the generated `_headers` file.
     return env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;
