@@ -3,6 +3,28 @@
 Notable technical and product choices, newest first. One entry per decision: the date,
 the decision, the alternatives considered, and why.
 
+## 2026-11-26 — Engine state is plain JSON; a rematch keeps the version growing
+
+- **Chosen**: cards are integers 0–51, suits 0–3; `playedAces` is an array used as a set;
+  each pile's top is its last element; the winner is a team (`seat % 2`, which also
+  covers 1v1). A rematch starts at the previous `version + 1`, not 0.
+- **Alternatives**: a `Set` for played Aces (lost when the state is stored as JSON);
+  index 0 as the draw pile's top (two conventions for two piles); resetting `version`
+  on each match.
+- **Why**: the table stores the state as JSON and restores it after eviction, so the state
+  must survive `JSON.stringify` unchanged; a table's `version` must strictly increase
+  (stale-action checks), and a rematch happens at the same table.
+
+## 2026-11-26 — Engine purity is enforced by lint; leaks are tested by scrambling
+
+- **Chosen**: an ESLint block for engine source bans package imports, `Math.random`,
+  `Date`, timers and I/O globals. The projection tests change every hidden part of the
+  state (other hands, draw-pile order, played Aces) and require an identical projection.
+- **Alternatives**: rely on review; test projections by listing forbidden field names.
+- **Why**: nobody reviews the code by hand, so purity must fail a check; a field-name test
+  would miss a leak under a new name, while the scramble test catches any dependence on
+  hidden data.
+
 ## 2026-11-26 — On iPhone, play with voice in the Safari tab; install for notifications
 
 - **Chosen**: both launch modes stay supported. The app recommends the Safari tab for

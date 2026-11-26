@@ -81,7 +81,9 @@ dev` does not. A new inline script needs no manual step: the next build hashes i
   `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and related flags.
 - `pnpm lint`: ESLint flat config (`eslint.config.js`) with typescript-eslint's strict
   type-checked rules everywhere and the Next.js Core Web Vitals rules in `apps/web`.
-  Warnings fail the run.
+  Warnings fail the run. Engine source (`packages/engine/src`, tests excepted) may not
+  import anything outside itself or use `Math.random`, `Date`, timers, `fetch` or other
+  I/O globals: time and randomness are passed in.
 - `pnpm format:check` / `pnpm format`: Prettier (`.prettierrc.json`, width 100).
 - Worker binding types are generated into `apps/server/worker-configuration.d.ts` by
   `pnpm --filter @tornika/server exec wrangler types`; rerun it after changing

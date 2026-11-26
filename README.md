@@ -14,7 +14,8 @@ Arabic (right-to-left), French and English.
 > (local, staging and production). The local quality gate and the design system exist.
 > Every merge to `main` deploys production
 > (`https://tornika.mohamedabdelahi2002.workers.dev`), checked by a smoke test that rolls
-> back on failure; no game feature is built yet. Staging also serves a voice lab (`/lab`,
+> back on failure; no game feature is playable yet (the rules engine's core exists:
+> cards, shuffle, the deal and per-player views). Staging also serves a voice lab (`/lab`,
 > with an Arabic tester guide at `/lab/guide`) that measures live voice through Cloudflare
 > Realtime SFU on real phones; production does not contain it. See [Product](docs/product.md) for the plan.
 
@@ -91,7 +92,9 @@ apps/
                 the staging-only voice lab (LabRoomDO and its SFU broker)
     migrations/ generated D1 migrations, committed, never edited
 packages/
-  engine/       the pure game engine (empty so far)
+  engine/       the pure game engine: cards, injected randomness and shuffle, seats
+                and teams, match state, the deal and rematch, per-viewer projections
+                and the event list (no I/O; turn rules come next)
   protocol/     shared product values and flags (config.ts), error codes, reference IDs,
                 the telemetry schema
 scripts/        the quality gate (gate.ts), deploy.ts, smoke-production.ts,
