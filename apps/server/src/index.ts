@@ -6,6 +6,14 @@ export default {
       return Response.json({ ok: true });
     }
 
+    if (url.pathname === "/api/version" && request.method === "GET") {
+      // The commit this deployment was built from; polled by the production smoke test.
+      return Response.json(
+        { sha: env.BUILD_SHA, builtAt: env.BUILT_AT },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
     if (url.pathname.startsWith("/api/")) {
       return Response.json({ error: "NOT_FOUND" }, { status: 404 });
     }
