@@ -1,7 +1,8 @@
 /**
  * Production smoke test, run after every merge to `main`:
  *
- *   1. wait until `PROD_URL/api/version` reports the local `main` HEAD (10 min timeout),
+ *   1. wait until `PROD_URL/api/version` reports the local `main` HEAD on three polls in a
+ *      row (10 min timeout),
  *      stopping at once if GitHub shows that commit's Workers Build failed;
  *   2. run the `@prod` Playwright specs on WebKit against `PROD_URL`;
  *   3. if a spec fails, `wrangler rollback` to the previous version and exit non-zero.
@@ -26,6 +27,8 @@ import {
 } from "./lib/smoke.ts";
 
 const POLL_MS = 10_000;
+/** Polls in a row that must report the new commit before the specs run (rollout spread). */
+const CONFIRMATIONS = 3;
 const TIMEOUT_MS = 10 * 60_000;
 const REPORT = ".verify/smoke-report.json";
 const MACHINE_LOCK = join(homedir(), ".cache", "dev-gate.lock");
@@ -79,6 +82,7 @@ const waited = await waitForSha(expected, {
   now: () => Date.now(),
   pollMs: POLL_MS,
   timeoutMs: TIMEOUT_MS,
+  confirmations: CONFIRMATIONS,
 });
 if (waited.kind === "fail") fail(`${waited.message} (no rollback: the new version is not serving)`);
 console.log(`${name}: ${expected} is serving; running the @prod specs on WebKit`);

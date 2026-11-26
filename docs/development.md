@@ -296,8 +296,9 @@ old schema; this is also why migrations only add (a rollback does not undo them)
 
 After every merge, run `pnpm smoke:production` (with `main` synced locally). It:
 
-1. polls `PROD_URL/api/version` every 10 s until `sha` equals the local `main` HEAD
-   (10 minutes at most; a timeout fails **without** rolling back, because the new
+1. polls `PROD_URL/api/version` every 10 s until `sha` equals the local `main` HEAD on
+   three polls in a row (a new version reaches the edges gradually, so one match is not
+   enough; 10 minutes at most, and a timeout fails **without** rolling back, because the new
    version is not serving). Each poll also reads the "Workers Builds" check run that
    Cloudflare posts on that commit (`gh api …/check-runs`); if the build failed, it stops
    at once and prints the build's dashboard link. Without `gh` access it just waits;

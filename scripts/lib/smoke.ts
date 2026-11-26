@@ -78,14 +78,21 @@ export interface WaitDeps {
   now: () => number;
   pollMs: number;
   timeoutMs: number;
+  /**
+   * How many polls in a row must report the expected SHA. A new version reaches the
+   * edges gradually, so one match does not mean every request gets it. Default 1.
+   */
+  confirmations?: number;
 }
 
-/** Polls until `decideWait` says proceed or fail. */
+/** Polls until the expected SHA is confirmed on enough polls in a row, or a fail decision. */
 export async function waitForSha(
   expected: string,
   deps: WaitDeps,
 ): Promise<Exclude<WaitDecision, { kind: "wait" }>> {
   const start = deps.now();
+  const needed = deps.confirmations ?? 1;
+  let matches = 0;
   for (;;) {
     const reported = await deps.fetchSha();
     const build = deps.fetchBuild === undefined ? UNKNOWN_BUILD : await deps.fetchBuild();
@@ -96,7 +103,9 @@ export async function waitForSha(
       timeoutMs: deps.timeoutMs,
       build,
     });
-    if (decision.kind !== "wait") return decision;
+    if (decision.kind === "fail") return decision;
+    matches = decision.kind === "proceed" ? matches + 1 : 0;
+    if (matches >= needed) return { kind: "proceed" };
     await deps.sleep(deps.pollMs);
   }
 }

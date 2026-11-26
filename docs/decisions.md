@@ -7,11 +7,13 @@ the decision, the alternatives considered, and why.
 
 - **Chosen**: while waiting for the new commit, `smoke:production` also reads the
   Workers Builds check run on GitHub and fails at once, with the build link, when it
-  failed.
+  failed. It runs the specs only after three polls in a row report the new commit.
 - **Alternatives**: waiting for the 10-minute timeout; reading the build log through the
   Cloudflare API (needs an extra credential).
 - **Why**: a failed build looked the same as a slow one for ten minutes; the check run is
-  already readable with the `gh` login every session has.
+  already readable with the `gh` login every session has. A single match was not enough:
+  during the rollout the next request reached an edge still serving the old version, and
+  the smoke test rolled back a good deploy.
 
 ## 2026-11-26 — The Tailwind theme is exactly the design tokens
 

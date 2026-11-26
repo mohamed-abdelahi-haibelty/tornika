@@ -149,10 +149,26 @@ describe("waitForSha", () => {
     };
   }
 
-  it("polls until the expected SHA is served, then proceeds", async () => {
-    const clock = fakeClock([null, OLD, SHA]);
+  it("polls until the expected SHA is served on enough polls in a row, then proceeds", async () => {
+    const clock = fakeClock([null, OLD, SHA, SHA, SHA]);
+    await expect(waitForSha(SHA, { ...clock.deps, confirmations: 3 })).resolves.toEqual({
+      kind: "proceed",
+    });
+    expect(clock.polls()).toBe(5);
+  });
+
+  it("starts counting again when an edge still serves the old SHA during the rollout", async () => {
+    const clock = fakeClock([SHA, OLD, SHA, SHA, SHA]);
+    await expect(waitForSha(SHA, { ...clock.deps, confirmations: 3 })).resolves.toEqual({
+      kind: "proceed",
+    });
+    expect(clock.polls()).toBe(5);
+  });
+
+  it("proceeds on the first match when one confirmation is enough", async () => {
+    const clock = fakeClock([OLD, SHA]);
     await expect(waitForSha(SHA, clock.deps)).resolves.toEqual({ kind: "proceed" });
-    expect(clock.polls()).toBe(3);
+    expect(clock.polls()).toBe(2);
   });
 
   it("stops at the first poll that sees a failed build", async () => {
