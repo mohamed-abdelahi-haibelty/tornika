@@ -52,8 +52,8 @@
   splash out. Screens live in an in-memory stack (a Zustand store: `push`, `pop`,
   `replace`, `reset`, bottom sheets) and never change the URL; on Android each open sheet
   adds one same-URL history entry so the back gesture closes it. The first launch shows
-  the language picker; afterwards Home opens with its tab bar (Play, Friends,
-  Leaderboard, Shop, Profile — each an empty placeholder for now). Every screen sits in
+  the language picker, then the character picker; afterwards Home opens with its tab
+  bar (Play is built; Friends, Leaderboard, Shop and Profile are empty placeholders). Every screen sits in
   an error boundary that shows the friendly error screen with a reference ID and posts
   the reference to telemetry. On large screens the phone layout is centred in a frame.
 - **Languages** (`apps/web/src/i18n`, `src/lib/i18n.ts`): `use-intl` with one ICU
@@ -193,9 +193,31 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   win (`features/matches/service.ts`, guarded batches, safe to repeat); the playout marks
   the match `abandoned` and leavers `forfeited`. One `match_finished` log line per match.
 
+- **Table client** (`apps/web/src/lib/ws.ts`, `features/table/`): `TableSocket` sends
+  `hello` (guest identity, seat token, `lastVersion`), keeps an outbox of actions by
+  `actionId` that is flushed only after `welcome` and resent on the next socket until
+  answered, reconnects with doubling, jittered backoff (0.5–10 s), stops on close codes
+  4000/4004/1008, and can be suspended (offline) and reconnected at once (online, back
+  from background after 2 s). Every message is parsed with the protocol schemas. The
+  Zustand table store applies server messages through a pure reducer: snapshots replace
+  the view wholesale and settle the optimistic card; refusals spring it back. The
+  device's guest identity (`lib/guest.ts`) and its held seat (`table.seat`) live in
+  `localStorage`, parsed with Zod.
+- **Game screens** (`apps/web/src/screens/`): first launch is language, then character;
+  Home's Play tab opens the New table and Join sheets (navigator sheets, so Android back
+  closes them; `replaceSheet` swaps one for the next without touching history). Every
+  visit to a table is one `table` screen whose view follows the table state: guest name,
+  sit, lobby, game, results, closed. The game view is the design's 390 × 844 stage, left
+  to right, scaled uniformly to fit; seat positions come from `seatPosition` (viewer at
+  the bottom, next seat on the right). The hand's gestures, the suit picker (the engine's
+  `mustDeclareSuit`/`mayDeclareSuit`) and the turn ring are components in
+  `features/table/components/`. The Sit and Create taps call `unlockTableMedia`
+  (AudioContext resume, iPhone `audioSession.type`, Wake Lock) synchronously.
+
 ## Planned
 
-- **Tables, still to come**: stakes and payouts, chat, voice brokering, quick play.
+- **Tables, still to come**: stakes and payouts, chat, voice brokering, quick play, motion
+  and sound.
 - **Coins**: a double-entry ledger in D1. Every movement is one balanced transaction with
   an idempotency key, written in one guarded batch with the balance updates. Stakes move
   to an escrow account when the deal starts and pay out at the end. A daily job

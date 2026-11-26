@@ -613,3 +613,76 @@ the decision, the alternatives considered, and why.
 - **Alternatives**: a test-only timer override in the Worker.
 - **Why**: production code keeps the real 60 s, 1.2 s and 30-minute values, and the seed
   hook is unreachable outside local test runs.
+
+## 2026-11-26 — One table screen for the whole visit
+
+- **Chosen**: entering a table (link, code, create, Back to your table) pushes one `table`
+  screen; the table's state picks its view: guest name, sit, lobby, game, closed.
+- **Alternatives**: separate lobby, table and results screens on the stack.
+- **Why**: the address never changes while seated (Invariant 17), and a reconnect redraws
+  whatever the snapshot says without navigation.
+
+## 2026-11-26 — The host sits in the create tap
+
+- **Chosen**: Create table also sends `sit` for seat 0 and does the audio and wake-lock
+  unlock in the same tap; the invite sheet opens over the lobby.
+- **Alternatives**: the host taps a seat like everyone else.
+- **Why**: the creator always plays; it saves a tap and a second unlock gesture.
+
+## 2026-11-26 — Guest names and the invite title
+
+- **Chosen**: a guest's name is the character's name until they type one; someone who
+  opens a link is asked once per device for a name and a character. That screen is titled
+  "Table K7TQ2M", not "Seira's table".
+- **Alternatives**: open a socket first to read the host's name.
+- **Why**: the table speaks only after `hello`, which carries the name; a second socket
+  would spend the per-IP join limit.
+
+## 2026-11-26 — The hand fan keeps 44 pt slices
+
+- **Chosen**: the fan widens its step when the table is scaled down and becomes the
+  scrolling strip once a slice would be under 44 pt on screen (about 7 cards on a phone).
+- **Alternatives**: the fan up to 12 cards, as first planned.
+- **Why**: 12 overlapping cards cannot keep 44 pt hit slices on a 390-wide stage; touch
+  size wins.
+
+## 2026-11-26 — Results show card counts, not faces
+
+- **Chosen**: the results list each other player with their remaining card count as card
+  backs.
+- **Alternatives**: turn the remaining hands face up, as the design shows.
+- **Why**: no message may carry another seat's hand (Invariant 2); revealing them needs a
+  protocol change and an owner decision.
+
+## 2026-11-26 — Offline and background on the table
+
+- **Chosen**: the browser's `offline` event suspends the table socket (seat held, actions
+  paused, banner); `online` reconnects at once; coming back to a page hidden for 2 s or
+  more reconnects so the table renders from a fresh snapshot. Only the Leave button
+  leaves.
+- **Alternatives**: wait for the socket to time out; keep the old socket after a
+  background.
+- **Why**: a phone that lost signal or was backgrounded often holds a dead socket; a
+  fresh `hello` is the quickest way to the live state.
+
+## 2026-11-26 — End-to-end tables: own addresses, seeded matches, a short grace
+
+- **Chosen**: locally each test browser context sends its own `CF-Connecting-IP` (local
+  wrangler honours it; Cloudflare's edge overwrites it); the e2e server applies the D1
+  migrations before it starts; scripted matches replay the table's seeded deal with the
+  engine in Node to plan moves, then play them with real gestures; with `E2E=1` the
+  reconnect grace is 3 s.
+- **Alternatives**: raise the production per-IP limits; random play; rewrite stored
+  times from the browser.
+- **Why**: production limits stay untouched, specs are repeatable, and a browser test
+  cannot reach Durable Object storage the way integration tests do.
+
+## 2026-11-26 — Design pieces left to their own tasks
+
+- **Chosen**: not built yet: the (?) help button (How to play), sign-in, wallet, friends,
+  missions and stakes on Home and in the lobby, seat level and wins chips, the "Thinking…"
+  chip, the voice row, mic button and caption, QR scanning in Join (a phone's camera opens
+  the link), the Kaboot results. Arabic third-person captions use neutral phrasing.
+- **Alternatives**: placeholders for each.
+- **Why**: each needs data or a feature that does not exist yet; characters have no
+  recorded gender for feminine verb forms.
