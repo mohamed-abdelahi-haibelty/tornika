@@ -39,7 +39,9 @@ async function journey(browser: Browser): Promise<void> {
   await host.getByRole("button", { name: en.lobby.start, exact: true }).click();
 
   for (const page of [host, guest]) {
-    await expect(page.getByRole("group", { name: en.table.hand }).getByRole("img")).toHaveCount(5);
+    await expect(page.getByRole("group", { name: en.table.hand }).getByRole("button")).toHaveCount(
+      5,
+    );
   }
   expect(guest.url()).toBe(url);
   expect(await guest.evaluate(() => history.length)).toBe(historyLength);
