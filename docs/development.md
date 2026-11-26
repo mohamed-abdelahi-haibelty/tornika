@@ -46,9 +46,31 @@ committed.
 | `apps/server/.dev.vars.example` | `apps/server/.dev.vars` | Worker variables and secrets for local development: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SFU_APP_ID`, `SFU_APP_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `HASH_SALT`, `ADMIN_USER_IDS`, `ALLOWED_ORIGINS`, `E2E` |
 | `.env.example`                  | `.env.local`            | Shell values for checks against deployed environments: `PROD_URL`, `STAGING_URL`, and optionally `CLOUDFLARE_API_TOKEN` (otherwise the `wrangler login` session is used)                                                                                                  |
 
-No feature reads the Worker variables yet. `E2E` is for local test runs only and is never
-set in staging or production. `BUILD_SHA` and `BUILT_AT` are not in these files: they are
+Only `ALLOWED_ORIGINS` and `E2E` are read so far. `ALLOWED_ORIGINS` (comma-separated)
+adds origins allowed to call the JSON API besides the Worker's own; production and
+staging leave it unset. `E2E` is for local test runs only and is never set in staging or
+production. `BUILD_SHA` and `BUILT_AT` are not in these files: they are
 set by the deploy (see Deployment).
+
+### App shell, languages and headers
+
+- Messages live in `apps/web/src/i18n/{ar,fr,en}.json` (ICU syntax, namespaced keys).
+  Add a key to all three files; `pnpm i18n:parity` (part of `pnpm check`) fails on a
+  missing key or argument. Use typographic apostrophes (’): in ICU an ASCII `'` quotes.
+- Screens are pushed on the in-memory stack in `apps/web/src/screens/navigator.ts`;
+  never navigate by changing the URL.
+- A first launch shows the language picker. To see Home directly in a browser, run
+  `localStorage.setItem("app.locale", "en")` and reload; remove it to see the picker
+  again.
+- Error codes are shown through `usePresentError` (`apps/web/src/screens`); add a code
+  to `packages/protocol/src/errors.ts` and its mapping to `apps/web/src/lib/errors.ts`.
+- Security headers are defined once in `apps/server/src/lib/security-headers.ts`. The
+  web build ends with `scripts/csp-headers.ts`, which writes `apps/web/out/_headers`
+  with the hashes of the export's inline scripts; `pnpm dev:worker` serves it, `next
+dev` does not. A new inline script needs no manual step: the next build hashes it.
+- `POST /api/telemetry` takes a summary that matches `telemetrySchema`
+  (`packages/protocol/src/telemetry.ts`); unknown fields are refused, so nothing
+  personal can be logged.
 
 ### Static checks
 

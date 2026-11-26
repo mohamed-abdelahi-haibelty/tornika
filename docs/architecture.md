@@ -34,6 +34,7 @@
 | Tailwind CSS     | 4.3.5 (`@tailwindcss/postcss`), `tw-animate-css` 1.4.0                  |
 | shadcn/ui        | CLI 4.23.1 (style `radix-nova`), `radix-ui` 1.8.1, `cn` 0.5.2           |
 | UI libraries     | `lucide-react` 1.81.0, `sonner` 2.0.8, `class-variance-authority` 0.7.1 |
+| App runtime      | `use-intl` 4.15.1, `zustand` 5.1.0, `zod` 4.6.7                         |
 
 ## Built so far
 
@@ -41,14 +42,43 @@
   `packages/protocol`; strict TypeScript through `tsconfig.base.json` and project
   references.
 - **Web app** (`apps/web`): Next.js with `output: "export"`; entry routes `/` and
-  `/r/[code]` render a placeholder. `/r/[code]` is exported once with the placeholder
-  parameter `_`; real invite codes reach the app through the Worker's fallback.
+  `/r/[code]` both render the app entry. `/r/[code]` is exported once with the
+  placeholder parameter `_`; real invite codes reach the app through the Worker's
+  fallback.
+- **App shell** (`apps/web/src/screens`): the HTML carries an inline splash (cards,
+  wordmark and tagline on the table background, styled by inline critical CSS); the
+  client app marks `<html data-ready>` once its first screen is rendered, which fades the
+  splash out. Screens live in an in-memory stack (a Zustand store: `push`, `pop`,
+  `replace`, `reset`, bottom sheets) and never change the URL; on Android each open sheet
+  adds one same-URL history entry so the back gesture closes it. The first launch shows
+  the language picker; afterwards Home opens with its tab bar (Play, Friends,
+  Leaderboard, Shop, Profile — each an empty placeholder for now). Every screen sits in
+  an error boundary that shows the friendly error screen with a reference ID and posts
+  the reference to telemetry. On large screens the phone layout is centred in a frame.
+- **Languages** (`apps/web/src/i18n`, `src/lib/i18n.ts`): `use-intl` with one ICU
+  catalogue per language, each loaded as its own chunk. The choice is kept in
+  `localStorage` (`app.locale`); an inline `<head>` script applies it to `<html lang
+dir>` before the first paint. Numbers use Western digits in every language (`nu-latn`).
+- **Errors** (`apps/web/src/lib/errors.ts`): every protocol error code maps to a
+  catalogue key and a presentation (field, toast, banner, sheet or silent); the
+  presenter shows toasts (Sonner), the Home banner, or the error sheet.
 - **Worker** (`apps/server`, Worker name `tornika`): serves `apps/web/out` through the
   `ASSETS` binding with `not_found_handling: "single-page-application"`, so any unknown
   path (such as `/r/ABC123`) returns the app shell. Only `/api/*` runs the Worker code
   first (`run_worker_first`, with `/dev/*`); `GET /api/health` answers `{ "ok": true }`
-  and other `/api/*` paths answer 404 with `{ "error": "NOT_FOUND" }`. `/dev/*` (the
-  component gallery) answers 404 unless the `E2E` var is `1`.
+  and other `/api/*` paths answer 404 with `{ "ok": false, "code": "NOT_FOUND" }`.
+  `/dev/*` (the component gallery) answers 404 unless the `E2E` var is `1`. Every API
+  reply carries a reference ID (`X-Request-Id`); an unexpected error becomes
+  `500 { ok: false, code: "INTERNAL", ref }` and one error log line. `POST
+/api/telemetry` accepts a strict summary (launch time, or a caught error's reference)
+  and writes one log line; the JSON API guard (`lib/http.ts`) checks `Origin` (same
+  origin, plus `ALLOWED_ORIGINS`), `Content-Type: application/json`, a 4 KB body limit
+  and the Zod schema.
+- **Security headers**: one definition (`apps/server/src/lib/security-headers.ts`). The
+  Worker adds them to its own replies; after `next build`, `scripts/csp-headers.ts`
+  hashes every inline script of the export and writes `apps/web/out/_headers`, which
+  Cloudflare applies to every static response. Pages get a CSP whose `script-src` is
+  `'self'` plus those SHA-256 hashes (no `'unsafe-inline'`).
 - **Design system** (`apps/web`): Tailwind CSS v4 whose theme is exactly the design
   tokens, self-hosted fonts, shadcn/ui components in `src/components/ui/`, shared pieces
   in `src/components/`, table pieces in `src/features/table/components/` (always inside
@@ -60,8 +90,12 @@
   `apps/server/migrations/`. All-or-nothing writes go through `runGuardedBatch` (one D1
   batch; a guarded statement that changes no row rolls everything back). See
   [Development](development.md#database).
-- **Shared values**: `packages/protocol/src/config.ts` holds the product name;
-  `apps/web/src/lib/config.ts` and `apps/server/src/lib/config.ts` re-export it.
+- **Shared values**: `packages/protocol/src/config.ts` holds the product name, the
+  feature flags (`iosHaptics`, `spectatorAudio`, `quickPlay`, `push`, `shop`, all off
+  until their features exist) and the body limit; `apps/web/src/lib/config.ts` and
+  `apps/server/src/lib/config.ts` re-export them as `flags` and add app-only flags.
+  `packages/protocol` also holds the error codes, reference IDs and the telemetry
+  schema.
 
 - **Quality gate**: `scripts/gate.ts` runs four levels locally (`pnpm test:related`,
   `pnpm check`, `pnpm verify`, `pnpm verify:full`) with Vitest projects for unit,
