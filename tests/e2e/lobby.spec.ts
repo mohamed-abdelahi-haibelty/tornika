@@ -17,6 +17,35 @@ async function journey(browser: Browser): Promise<void> {
   await expect(host.getByRole("heading", { level: 1, name: "Seira’s table" })).toBeVisible();
 
   const guest = await newPlayer(browser, "en", false);
+  // Records whether audio resume and the wake lock run inside a tap (the click's own task).
+  await guest.addInitScript(() => {
+    const seen: Record<string, boolean> = {};
+    let tapping = false;
+    window.addEventListener(
+      "click",
+      () => {
+        tapping = true;
+        setTimeout(() => {
+          tapping = false;
+        }, 0);
+      },
+      true,
+    );
+    const record = (name: string) => {
+      seen[name] = tapping;
+    };
+    const resume = AudioContext.prototype.resume;
+    AudioContext.prototype.resume = function (this: AudioContext) {
+      record("resume");
+      return resume.call(this);
+    };
+    const request = (): Promise<unknown> => {
+      record("wakeLock");
+      return Promise.resolve({ release: () => Promise.resolve() });
+    };
+    Object.defineProperty(navigator, "wakeLock", { value: { request }, configurable: true });
+    Object.defineProperty(window, "unlocks", { value: seen });
+  });
   await open(guest, `/r/${code}`);
   await expect(guest.getByRole("heading", { level: 1, name: `Table ${code}` })).toBeVisible();
   await guest.getByRole("textbox", { name: en.guest.name }).fill("Mika");
@@ -28,6 +57,10 @@ async function journey(browser: Browser): Promise<void> {
   const historyLength = await guest.evaluate(() => history.length);
   // Two taps from the shared table to a started match: Sit, then Ready.
   await guest.getByRole("button", { name: en.lobby.sit }).click();
+  expect(await guest.evaluate(() => (window as unknown as { unlocks: object }).unlocks)).toEqual({
+    resume: true,
+    wakeLock: true,
+  });
   await guest.getByRole("button", { name: en.lobby.imReady }).click();
   await expect(guest.getByRole("button", { name: en.lobby.imReady })).toHaveAttribute(
     "aria-pressed",

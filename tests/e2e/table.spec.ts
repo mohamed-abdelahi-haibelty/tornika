@@ -8,10 +8,18 @@ test.describe("playing at the table", () => {
     { tag: "@smoke" },
     async ({ browser }) => {
       test.setTimeout(90_000);
-      const plan = findPlan("1v1", journeyOnePolicy, (candidate) =>
-        (["MisplayPenalized", "PlayerSlept", "SuitDeclared", "LastCardCalled"] as const).every(
-          (type) => candidate.steps.some((step) => has(step, type)),
-        ),
+      const plan = findPlan(
+        "1v1",
+        journeyOnePolicy,
+        (candidate) =>
+          (["MisplayPenalized", "PlayerSlept", "SuitDeclared", "LastCardCalled"] as const).every(
+            (type) => candidate.steps.some((step) => has(step, type)),
+          ) &&
+          // A plain draw from the pile and a Pass after it, so every gesture is used.
+          candidate.steps.some(
+            (step) => step.action.type === "Draw" && step.before.pendingAttack === null,
+          ) &&
+          candidate.steps.some((step) => step.action.type === "Pass"),
       );
       const players = await seatPlayers(browser, "1v1", plan.seed, [
         { locale: "en", name: "Seira", character: "seira" },
@@ -21,6 +29,20 @@ test.describe("playing at the table", () => {
       await play(plan, players, async (step) => {
         if (has(step, "MisplayPenalized")) {
           // Everyone sees the misplay; the requirement stays that of the last valid card.
+          const offender = at(players, step.action.seat);
+          const penalty = step.events.find((event) => event.type === "MisplayPenalized");
+          const count = String(penalty?.type === "MisplayPenalized" ? penalty.penalty : 1);
+          await expect(
+            offender.page.getByText(t(offender.locale).table.youPenalty.replace("{count}", count)),
+          ).toBeVisible();
+          const watcher = at(players, (step.action.seat + 1) % 2);
+          await expect(
+            watcher.page.getByText(
+              t(watcher.locale)
+                .table.penalty.replace("{name}", offender.name)
+                .replace("{count}", count),
+            ),
+          ).toBeVisible();
           for (const { page, locale } of players) {
             await expect(page.getByText(t(locale).table.misplay, { exact: true })).toBeVisible();
             await expect(
@@ -57,7 +79,7 @@ test.describe("playing at the table", () => {
           seat === winner
             ? t(locale).table.youWin
             : t(locale).table.wins.replace("{name}", players[winner]?.name ?? "");
-        await expect(page.getByText(expected, { exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { name: expected, exact: true })).toBeVisible();
       }
       await closeAll(players);
     },
@@ -105,16 +127,22 @@ test.describe("playing at the table", () => {
       for (const [seat, { page, locale }] of players.entries()) {
         const text = t(locale).table;
         if (seat % 2 === winners) {
-          await expect(page.getByText(text.yourTeamWins, { exact: true })).toBeVisible();
+          const partner = players.find((_, s) => s % 2 === winners && s !== seat);
+          await expect(
+            page.getByRole("heading", {
+              name: text.youAndPartnerWin.replace("{name}", partner?.name ?? ""),
+              exact: true,
+            }),
+          ).toBeVisible();
         } else {
           const [first, second] = players.filter((_, s) => s % 2 === winners);
           await expect(
-            page.getByText(
-              text.teamWins
+            page.getByRole("heading", {
+              name: text.teamWins
                 .replace("{first}", first?.name ?? "")
                 .replace("{second}", second?.name ?? ""),
-              { exact: true },
-            ),
+              exact: true,
+            }),
           ).toBeVisible();
         }
       }
