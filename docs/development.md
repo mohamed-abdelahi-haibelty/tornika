@@ -30,6 +30,12 @@ The workspace has four packages: `apps/web` (`@tornika/web`), `apps/server`
   export only knows parameters listed at build time; test invite links with
   `pnpm dev:worker`.
 
+### Component gallery
+
+`http://localhost:3000/dev/components` (with `?lang=ar|fr|en`) shows every shared
+component in every state. Through the Worker it exists only when `E2E=1` (the e2e web
+server sets it); without it, `/dev/*` answers 404. See [Design system](design-system.md).
+
 ### Environment variables
 
 Every variable is listed with a placeholder value in two files; real values are never

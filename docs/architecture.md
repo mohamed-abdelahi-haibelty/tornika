@@ -18,19 +18,22 @@
 
 ## Installed versions
 
-| Tool             | Version                                                             |
-| ---------------- | ------------------------------------------------------------------- |
-| Node.js          | 24 (24.18.0 used to build)                                          |
-| pnpm             | 10.34.9                                                             |
-| TypeScript       | 6.0.3                                                               |
-| Next.js          | 16.4.6                                                              |
-| React, React DOM | 19.3.1                                                              |
-| Wrangler         | 4.168.0 (workerd 1.20261123.1), compatibility date 2026-11-23       |
-| ESLint           | 9.39.5, with typescript-eslint 8.74.0 and eslint-config-next 16.4.6 |
-| Prettier         | 3.10.1                                                              |
-| Vitest           | 5.1.2, with `@cloudflare/vitest-plugin` 1.9.2 and fast-check 4.11.0 |
-| Playwright       | 1.65.1, with `@axe-core/playwright` 4.14.1                          |
-| Lighthouse CI    | `@lhci/cli` 0.16.1                                                  |
+| Tool             | Version                                                                 |
+| ---------------- | ----------------------------------------------------------------------- |
+| Node.js          | 24 (24.18.0 used to build)                                              |
+| pnpm             | 10.34.9                                                                 |
+| TypeScript       | 6.0.3                                                                   |
+| Next.js          | 16.4.6                                                                  |
+| React, React DOM | 19.3.1                                                                  |
+| Wrangler         | 4.168.0 (workerd 1.20261123.1), compatibility date 2026-11-23           |
+| ESLint           | 9.39.5, with typescript-eslint 8.74.0 and eslint-config-next 16.4.6     |
+| Prettier         | 3.10.1                                                                  |
+| Vitest           | 5.1.2, with `@cloudflare/vitest-plugin` 1.9.2 and fast-check 4.11.0     |
+| Playwright       | 1.65.1, with `@axe-core/playwright` 4.14.1                              |
+| Lighthouse CI    | `@lhci/cli` 0.16.1                                                      |
+| Tailwind CSS     | 4.3.5 (`@tailwindcss/postcss`), `tw-animate-css` 1.4.0                  |
+| shadcn/ui        | CLI 4.23.1 (style `radix-nova`), `radix-ui` 1.8.1, `cn` 0.5.2           |
+| UI libraries     | `lucide-react` 1.81.0, `sonner` 2.0.8, `class-variance-authority` 0.7.1 |
 
 ## Built so far
 
@@ -43,8 +46,13 @@
 - **Worker** (`apps/server`, Worker name `tornika`): serves `apps/web/out` through the
   `ASSETS` binding with `not_found_handling: "single-page-application"`, so any unknown
   path (such as `/r/ABC123`) returns the app shell. Only `/api/*` runs the Worker code
-  first (`run_worker_first`); `GET /api/health` answers `{ "ok": true }` and other
-  `/api/*` paths answer 404 with `{ "error": "NOT_FOUND" }`.
+  first (`run_worker_first`, with `/dev/*`); `GET /api/health` answers `{ "ok": true }`
+  and other `/api/*` paths answer 404 with `{ "error": "NOT_FOUND" }`. `/dev/*` (the
+  component gallery) answers 404 unless the `E2E` var is `1`.
+- **Design system** (`apps/web`): Tailwind CSS v4 whose theme is exactly the design
+  tokens, self-hosted fonts, shadcn/ui components in `src/components/ui/`, shared pieces
+  in `src/components/`, table pieces in `src/features/table/components/` (always inside
+  the left-to-right `TableContainer`). See [Design system](design-system.md).
 - **Database**: D1 bound as `DB` — `tornika` in production (default environment),
   `tornika-staging` in `env.staging`, and Miniflare's local D1 for development and tests.
   Drizzle schema in `apps/server/src/lib/db/schema.ts` (only `_meta` so far), client
