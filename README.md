@@ -14,7 +14,9 @@ Arabic (right-to-left), French and English.
 > (local, staging and production). The local quality gate and the design system exist.
 > Every merge to `main` deploys production
 > (`https://tornika.mohamedabdelahi2002.workers.dev`), checked by a smoke test that rolls
-> back on failure; no game feature is built yet. See [Product](docs/product.md) for the plan.
+> back on failure; no game feature is built yet. Staging also serves a voice lab (`/lab`)
+> that measures live voice through Cloudflare Realtime SFU on real phones; production does
+> not contain it. See [Product](docs/product.md) for the plan.
 
 ## Stack
 
@@ -66,7 +68,8 @@ pnpm dev:worker             # http://localhost:8787
 | `pnpm db:generate`        | Writes the next SQL migration from the Drizzle schema                          |
 | `pnpm db:migrate:local`   | Applies new migrations to the local database                                   |
 | `pnpm db:migrate:staging` | Applies new migrations to the staging database                                 |
-| `pnpm deploy:staging`     | Builds, migrates staging, deploys `tornika-staging` (clean tree)               |
+| `pnpm deploy:staging`     | Builds with the voice lab, migrates staging, deploys `tornika-staging`         |
+| `pnpm test:voice`         | `@voice` voice-lab specs in Chromium (fake microphone) against staging         |
 | `pnpm smoke:production`   | After a merge: waits for the deploy, runs `@prod` specs, rolls back on failure |
 
 Rerun only what failed with `pnpm verify --last-failed`. Details are in [Development](docs/development.md).
@@ -81,9 +84,11 @@ apps/
   web/          Next.js static export: entry routes / and /r/[code], screens (the
                 in-memory screen stack, splash, language picker, Home shell), i18n
                 (ar/fr/en catalogues), lib, components (ui/ = shadcn), features/table,
-                styles (tokens, fonts), dev/ (the component gallery at /dev/components)
+                styles (tokens, fonts), dev/ (the component gallery at /dev/components),
+                lab/ (the staging-only voice lab at /lab)
   server/       Cloudflare Worker: static assets, /api/* (health, version, telemetry),
-                security headers, later the Durable Objects
+                security headers, later the Durable Objects; staging.ts + lab/ add
+                the staging-only voice lab (LabRoomDO and its SFU broker)
     migrations/ generated D1 migrations, committed, never edited
 packages/
   engine/       the pure game engine (empty so far)
@@ -91,7 +96,8 @@ packages/
                 the telemetry schema
 scripts/        the quality gate (gate.ts), deploy.ts, smoke-production.ts and
                 csp-headers.ts (writes the static `_headers` after the web build)
-tests/          integration (Workers runtime), e2e (Playwright), Lighthouse pages
+tests/          integration (Workers runtime; lab/ runs against the staging Worker), e2e
+                (Playwright), staging (the voice lab specs), Lighthouse pages
 docs/           developer documentation
 ```
 

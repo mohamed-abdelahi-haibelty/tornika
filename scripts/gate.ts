@@ -375,14 +375,18 @@ function integrationStep(changed: readonly string[] | null, all: boolean): Step 
     : selectIntegration({ changed, tests, imports: featureImports(featureSources) });
   if (selection.mode === "none") return null;
   const files = selection.mode === "files" ? selection.files : [];
-  return pnpmExec("integration", ["vitest", "run", "--project", "integration", ...files], {
-    weight: "medium",
-    inputs: (f) =>
-      isTestInfra(f) ||
-      ["apps/server", "packages", "tests/integration"].some((d) => isInside(f, d)),
-    rerun: "pnpm vitest run --project integration <file>",
-    detail: `${selection.mode}: ${selection.reason}`,
-  });
+  return pnpmExec(
+    "integration",
+    ["vitest", "run", "--project", "integration", "--project", "integration-lab", ...files],
+    {
+      weight: "medium",
+      inputs: (f) =>
+        isTestInfra(f) ||
+        ["apps/server", "packages", "tests/integration"].some((d) => isInside(f, d)),
+      rerun: "pnpm vitest run --project integration --project integration-lab <file>",
+      detail: `${selection.mode}: ${selection.reason}`,
+    },
+  );
 }
 
 function buildStep(): Step {

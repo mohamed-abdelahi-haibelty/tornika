@@ -97,6 +97,21 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   `packages/protocol` also holds the error codes, reference IDs and the telemetry
   schema.
 
+- **Voice lab (staging only)**: the staging Worker's entry (`apps/server/src/staging.ts`,
+  `env.staging.main`) is the production Worker plus `GET /api/lab/rooms/<CODE>/ws`, which
+  upgrades to `LabRoomDO` (`src/lab/`, SQLite-backed Durable Object bound as `LAB_ROOM`
+  in `env.staging` only). The room uses WebSocket Hibernation (per-socket state in the
+  socket attachment), echoes and broadcasts, keeps the last 20 messages in its storage and
+  sends a snapshot of at most 2 KB on every join or reconnect. It brokers Realtime SFU
+  calls with the `SFU_APP_ID`/`SFU_APP_SECRET` secrets: one publishing and one receiving
+  session per socket, `tracks/new` local for players and remote for everyone, listeners
+  refused before any SFU call, and one SDP exchange per session at a time (`SFU_BUSY`
+  otherwise). The `/lab` page (`apps/web/src/lab/`) is exported only when the web build
+  runs with `TORNIKA_LAB=1`, which adds the `lab.tsx` page extension for
+  `app/lab/page.lab.tsx`; it measures RTT, jitter, loss, concealment, ICE state and the
+  time to recover after the page was hidden, with DTX and 24/32 kbps Opus toggles. The
+  production Worker is bundled from `src/index.ts` and its web build has no lab; an e2e
+  spec checks both. Message schemas: `@tornika/protocol/lab`.
 - **Quality gate**: `scripts/gate.ts` runs four levels locally (`pnpm test:related`,
   `pnpm check`, `pnpm verify`, `pnpm verify:full`) with Vitest projects for unit,
   component and Workers-runtime integration tests, Playwright e2e against the built app,

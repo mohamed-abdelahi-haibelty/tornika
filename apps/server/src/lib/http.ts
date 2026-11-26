@@ -11,7 +11,7 @@ export function jsonError(code: ErrorCode, status: number, ref?: string): Respon
 }
 
 /** The origins allowed to call the JSON API: our own, plus `ALLOWED_ORIGINS` (local dev). */
-function isAllowedOrigin(request: Request, extraOrigins: string | undefined): boolean {
+export function isAllowedOrigin(request: Request, extraOrigins: string | undefined): boolean {
   const origin = request.headers.get("Origin");
   if (origin === null) return false;
   if (origin === new URL(request.url).origin) return true;

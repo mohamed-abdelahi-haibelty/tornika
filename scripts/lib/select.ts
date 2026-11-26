@@ -181,6 +181,8 @@ export function selectPages(input: {
  */
 const WORKER_SHARED = [
   "apps/server/src/index.ts",
+  "apps/server/src/staging.ts",
+  "apps/server/src/lab",
   "apps/server/src/lib",
   "apps/server/src/durable",
   "apps/server/migrations",

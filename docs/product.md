@@ -15,7 +15,9 @@ going offline shows a notice, and a failing screen shows a friendly error with a
 reference to quote instead of a blank page. On a computer the phone layout is shown
 centred. The visual system exists: the night-table look, the owner's deck and
 characters, and every shared component in all three languages (see
-[Design system](design-system.md)).
+[Design system](design-system.md)). For the team only, staging has a voice lab that
+measures live voice between phones (delay, loss, recovery after switching apps); players
+never see it.
 
 ## Planned
 
