@@ -1,18 +1,29 @@
 /**
- * One object per table code (architecture, Key Mechanism 1): seats, seat tokens, ready
- * flags, the host's start, spectators, persistence and cleanup. Messages are handled one
- * at a time; every frame is size-checked and parsed before anything else (Invariant 16).
- * Everything needed after hibernation lives in storage or the socket attachment.
+ * One object per table code (architecture, Key Mechanisms 1 and 4): seats, seat tokens,
+ * ready flags, the host's start, spectators, the action path, bot takeover, rematches,
+ * persistence and cleanup. Messages are handled one at a time; every frame is
+ * size-checked and parsed before anything else (Invariant 16). Everything needed after
+ * hibernation lives in storage or the socket attachment (never only in a field).
  */
 import { DurableObject } from "cloudflare:workers";
 import {
+  apply,
+  chooseBotAction,
+  createBotMemory,
   createCryptoRng,
+  createSeededRng,
   firstDealer,
   newMatch,
   project,
+  projectEvent,
+  rematch,
+  rememberEvents,
   seatCount,
   teamOf,
+  type Action,
+  type GameEvent,
   type GameState,
+  type Rng,
   type Seat,
   type Viewer,
 } from "@tornika/engine";
@@ -21,12 +32,14 @@ import {
   encode,
   PROTOCOL_VERSION,
   tableClientMessageSchema,
+  type ClientAction,
   type ErrorCode,
   type TableClientMessage,
   type TableServerMessage,
 } from "@tornika/protocol";
 import { RATE_LIMITS, TIMERS } from "@tornika/protocol/config";
 import { z } from "zod";
+import { recordMatchEnd, recordMatchStart } from "../features/matches/service";
 import {
   checkHostOnly,
   checkReady,
@@ -35,14 +48,19 @@ import {
   checkStart,
   checkWatch,
 } from "../features/table/lib/lobby";
+import { allHumansGoneAt, nextSeatState } from "../features/table/lib/seat-state";
+import { getDb } from "../lib/db";
 import { resolveUser } from "../lib/identity";
-import { logError } from "../lib/log";
+import { logError, logInfo } from "../lib/log";
 import { slidingWindow } from "../lib/ratelimit";
 import { randomHex, sha256Hex } from "../lib/tokens";
-import { TableStorage, type TableMeta } from "./table-storage";
+import { TableStorage, type SeatRow, type Snapshot, type TableMeta } from "./table-storage";
 
 /** Close codes: 1008 = policy violation (RFC 6455); 4000+ are ours. */
 export const CLOSE = { policy: 1008, replaced: 4000, tableGone: 4004 } as const;
+
+/** A runaway guard for the all-bots playout; a real match ends far sooner. */
+const PLAYOUT_MAX_STEPS = 5_000;
 
 /** Per-socket state, kept in the attachment so it survives hibernation. */
 const attachmentSchema = z.object({
@@ -61,8 +79,46 @@ type Message<T extends TableClientMessage["type"]> = Extract<TableClientMessage,
 
 const NEW_SOCKET: Attachment = { hits: [], user: null, role: "visitor", seat: null };
 
+/** Who sends an action down the one action path. */
+type Actor = { kind: "human"; ws: WebSocket } | { kind: "bot" };
+
+/** The engine action for a client action, with the seat the table bound (Invariant 4). */
+function withSeat(action: ClientAction, seat: Seat): Action {
+  switch (action.type) {
+    case "PlayCard":
+      return action.declareSuit === undefined
+        ? { type: "PlayCard", seat, card: action.card }
+        : { type: "PlayCard", seat, card: action.card, declareSuit: action.declareSuit };
+    case "Draw":
+    case "Pass":
+    case "CallLastCard":
+      return { type: action.type, seat };
+  }
+}
+
+/** The client form of a bot's action: the seat is the table's to add. */
+function withoutSeat(action: Action): ClientAction {
+  switch (action.type) {
+    case "PlayCard":
+      return action.declareSuit === undefined
+        ? { type: "PlayCard", card: action.card }
+        : { type: "PlayCard", card: action.card, declareSuit: action.declareSuit };
+    case "Draw":
+    case "Pass":
+    case "CallLastCard":
+      return { type: action.type };
+  }
+}
+
+/** A bot plays a seat whose player is gone: after the grace, or after Leave. */
+function botPlays(row: SeatRow | undefined): boolean {
+  return row !== undefined && (row.bot || row.state === "bot" || row.state === "left");
+}
+
 export class TableDO extends DurableObject<Env> {
   private readonly store: TableStorage;
+  /** True only while the bots play a match out inside one alarm (never across a wake). */
+  private playingOut = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -70,9 +126,13 @@ export class TableDO extends DurableObject<Env> {
   }
 
   /** Called by the create route with a fresh code; `false` if the code is already in use. */
-  async create(input: { code: string; mode: "1v1" | "2v2"; hostUserId: string }): Promise<boolean> {
-    const now = Date.now();
-    if (!this.store.create({ ...input, now })) return false;
+  async create(input: {
+    code: string;
+    mode: "1v1" | "2v2";
+    hostUserId: string;
+    seed: number | null;
+  }): Promise<boolean> {
+    if (!this.store.create({ ...input, now: Date.now() })) return false;
     // Nobody is connected yet: the table is empty from the start.
     await this.scheduleAlarm();
     return true;
@@ -111,13 +171,7 @@ export class TableDO extends DurableObject<Env> {
     try {
       await this.handle(ws, decoded.message);
     } catch (error) {
-      const meta = this.store.exists() ? this.store.meta() : null;
-      logError("table_handler", {
-        code: meta?.code ?? null,
-        version: this.store.exists() ? (this.store.snapshot()?.version ?? null) : null,
-        type: decoded.message.type,
-        name: error instanceof Error ? error.name : typeof error,
-      });
+      this.logUnexpected("table_handler", decoded.message.type, error);
       this.send(ws, { type: "error", code: "INTERNAL" });
     }
   }
@@ -130,17 +184,46 @@ export class TableDO extends DurableObject<Env> {
     await this.left(ws);
   }
 
-  /** The one alarm: today only the empty-table cleanup (idempotent; may run twice). */
+  /**
+   * The one alarm (Key Mechanism 4), idempotent: seats away past the grace go to the bot;
+   * with every human gone the bots play the match out; a due bot turn is played; an empty
+   * table is deleted 30 minutes after the last socket closed. Then the next deadline.
+   */
   override async alarm(): Promise<void> {
     if (!this.store.exists()) return;
-    if (this.ctx.getWebSockets().length > 0) return;
-    const meta = this.store.meta();
-    if (meta?.emptySince == null) return;
-    if (Date.now() >= meta.emptySince + TIMERS.emptyTableDeleteMs) {
-      await this.store.deleteAll();
-    } else {
-      await this.scheduleAlarm();
+    const now = Date.now();
+    if (this.store.meta()?.status === "running") {
+      const expired = this.store
+        .seats()
+        .filter((s) => s.state === "away" && s.lastSeen + TIMERS.reconnectGraceMs <= now);
+      if (expired.length > 0) {
+        this.store.transaction(() => {
+          for (const s of expired) {
+            this.store.setSeatState(s.seat, nextSeatState(s.state, "graceElapsed"), s.lastSeen);
+          }
+          this.refreshBotDue(now);
+        });
+        const meta = this.store.meta();
+        if (meta !== null) this.sendLobby(meta);
+      }
+      const gone = allHumansGoneAt(this.store.seats(), TIMERS.allAwayPlayoutMs);
+      if (gone !== null && gone <= now) {
+        await this.playOutAndClose();
+        return;
+      }
+      const botDueAt = this.store.snapshot()?.botDueAt ?? null;
+      if (botDueAt !== null && botDueAt <= now) await this.playBotTurn();
     }
+    const meta = this.store.meta();
+    if (
+      meta?.emptySince != null &&
+      this.ctx.getWebSockets().length === 0 &&
+      now >= meta.emptySince + TIMERS.emptyTableDeleteMs
+    ) {
+      await this.store.deleteAll();
+      return;
+    }
+    await this.scheduleAlarm();
   }
 
   // ── Handlers ────────────────────────────────────────────────────────────────────
@@ -172,7 +255,7 @@ export class TableDO extends DurableObject<Env> {
         this.ready(ws, joined, meta, message);
         return;
       case "start":
-        this.start(ws, joined, meta, message);
+        await this.start(ws, joined, meta, message);
         return;
       case "watch":
         this.watch(ws, joined, meta, message);
@@ -185,10 +268,25 @@ export class TableDO extends DurableObject<Env> {
         return;
       case "action":
         // Only the socket bound to a seat may act for it (Invariant 4).
-        this.fail(ws, joined.role === "player" ? "VALIDATION" : "NOT_YOUR_TURN", message);
+        if (joined.role !== "player" || joined.seat === null) {
+          this.refuseWithView(ws, "NOT_YOUR_TURN", message.actionId);
+          return;
+        }
+        await this.runAction({
+          actionId: message.actionId,
+          baseVersion: message.baseVersion,
+          seat: joined.seat,
+          action: message.action,
+          actor: { kind: "human", ws },
+        });
+        await this.scheduleAlarm();
         return;
       case "rematch":
+        await this.rematchVote(ws, joined, meta, message);
+        return;
       case "leave":
+        await this.leave(ws, joined, meta, message);
+        return;
       case "chat.send":
       case "chat.react":
       case "chat.sticker":
@@ -207,8 +305,9 @@ export class TableDO extends DurableObject<Env> {
 
   /**
    * Binds the socket to a user; with a valid seat token for that user's seat, to the seat
-   * again (a new socket replaces the old one). Replies `welcome`, the lobby, and the
-   * snapshot when a match is on and the socket may see it.
+   * again (a new socket replaces the old one, a bot-played seat comes back). Replies
+   * `welcome`, the lobby, and the full projected snapshot when a match is on and the
+   * socket may see it; never an event replay.
    */
   private async hello(ws: WebSocket, hello: Message<"hello">): Promise<void> {
     if (!this.store.exists()) {
@@ -231,11 +330,22 @@ export class TableDO extends DurableObject<Env> {
       this.tableGone(ws);
       return;
     }
-    const seatRow = tokenHash === null ? null : this.store.seatByTokenHash(tokenHash);
-    const seat = seatRow !== null && seatRow.userId === user.userId ? seatRow.seat : null;
+    const row = tokenHash === null ? null : this.store.seatByTokenHash(tokenHash);
+    const seat =
+      row !== null && row.userId === user.userId && row.state !== "left" ? row.seat : null;
     const now = Date.now();
     this.store.transaction(() => {
-      if (seat !== null) this.store.setConnected(seat, true, now);
+      if (row !== null && seat !== null) {
+        this.store.setSeatState(seat, nextSeatState(row.state, "reconnected"), now);
+        const snapshot = this.store.snapshot();
+        if (snapshot !== null && meta.status === "running" && row.state !== "taken") {
+          this.store.putSnapshot({
+            ...snapshot,
+            stats: { ...snapshot.stats, reconnects: snapshot.stats.reconnects + 1 },
+          });
+        }
+        this.refreshBotDue(now);
+      }
       this.store.setEmptySince(null);
     });
     if (seat !== null) {
@@ -256,8 +366,8 @@ export class TableDO extends DurableObject<Env> {
     await this.scheduleAlarm();
     this.send(ws, { type: "welcome", protocol: PROTOCOL_VERSION, role: me.role, seat });
     this.sendLobby(meta, seat === null ? ws : undefined);
-    const state = this.store.snapshot();
-    if (state !== null) this.sendSnapshot(ws, me, state);
+    const snapshot = this.store.snapshot();
+    if (snapshot !== null) this.sendSnapshot(ws, me, snapshot.state);
   }
 
   /** P9, P10: take a free seat; the seat token is returned once, here. */
@@ -326,8 +436,13 @@ export class TableDO extends DurableObject<Env> {
     this.sendLobby(meta);
   }
 
-  /** P10, H1: the host starts with every seat filled and ready; the deal is `newMatch`. */
-  private start(ws: WebSocket, me: Joined, meta: TableMeta, message: Message<"start">): void {
+  /** P10, H1: the host starts with every seat filled and ready. */
+  private async start(
+    ws: WebSocket,
+    me: Joined,
+    meta: TableMeta,
+    message: Message<"start">,
+  ): Promise<void> {
     const refusal = checkStart({
       mode: meta.mode,
       status: meta.status,
@@ -339,14 +454,67 @@ export class TableDO extends DurableObject<Env> {
       this.fail(ws, refusal, message);
       return;
     }
-    const rng = createCryptoRng();
-    const state = newMatch({ mode: meta.mode, dealerSeat: firstDealer(rng, meta.mode), rng });
-    this.store.transaction(() => {
-      this.store.putSnapshot(state);
-      this.store.setStatus("running");
-    });
     this.ack(ws, message);
-    this.broadcastSnapshot(state);
+    await this.deal(meta, null);
+  }
+
+  /** P14, R12.2: when every present seated player asks, the dealer moves right and deals. */
+  private async rematchVote(
+    ws: WebSocket,
+    me: Joined,
+    meta: TableMeta,
+    message: Message<"rematch">,
+  ): Promise<void> {
+    if (meta.status !== "results") {
+      this.fail(ws, meta.status === "running" ? "MATCH_RUNNING" : "CONFLICT", message);
+      return;
+    }
+    const row = this.store.seats().find((s) => s.seat === me.seat);
+    if (me.role !== "player" || row?.state !== "taken") {
+      this.fail(ws, "FORBIDDEN", message);
+      return;
+    }
+    this.store.setRematch(row.seat);
+    this.ack(ws, message);
+    const present = this.store.seats().filter((s) => s.state === "taken");
+    const previous = this.store.snapshot();
+    if (previous !== null && present.length > 0 && present.every((s) => s.rematch)) {
+      await this.deal(meta, previous.state);
+    }
+  }
+
+  /**
+   * P16: Leave. The seat is `left` and the bot plays it to the end; when that was the last
+   * human, the bots play the match out at once (Interpretation 15). In the lobby, `stand`.
+   */
+  private async leave(
+    ws: WebSocket,
+    me: Joined,
+    meta: TableMeta,
+    message: Message<"leave">,
+  ): Promise<void> {
+    const row = this.store.seats().find((s) => s.seat === me.seat);
+    if (meta.status === "lobby" || me.role !== "player" || row === undefined) {
+      this.fail(ws, "CONFLICT", message);
+      return;
+    }
+    const now = Date.now();
+    this.store.transaction(() => {
+      this.store.setSeatState(row.seat, nextSeatState(row.state, "leave"), now);
+      if (meta.status === "running") this.refreshBotDue(now);
+    });
+    this.attach(ws, { ...me, role: "visitor", seat: null });
+    this.ack(ws, message);
+    this.send(ws, { type: "welcome", protocol: PROTOCOL_VERSION, role: "visitor", seat: null });
+    this.sendLobby(meta);
+    if (
+      meta.status === "running" &&
+      allHumansGoneAt(this.store.seats(), TIMERS.allAwayPlayoutMs) === 0
+    ) {
+      await this.playOutAndClose();
+      return;
+    }
+    await this.scheduleAlarm();
   }
 
   /** S1: a visitor becomes a spectator, while fewer than 8 watch. */
@@ -361,8 +529,8 @@ export class TableDO extends DurableObject<Env> {
     this.ack(ws, message);
     this.send(ws, { type: "welcome", protocol: PROTOCOL_VERSION, role: "spectator", seat: null });
     this.sendLobby(meta);
-    const state = this.store.snapshot();
-    if (state !== null) this.sendSnapshot(ws, spectator, state);
+    const snapshot = this.store.snapshot();
+    if (snapshot !== null) this.sendSnapshot(ws, spectator, snapshot.state);
   }
 
   /** H1: the host closes the table: everyone is told, storage is deleted at once. */
@@ -378,8 +546,7 @@ export class TableDO extends DurableObject<Env> {
       return;
     }
     this.ack(ws, message);
-    await this.store.deleteAll();
-    for (const socket of this.ctx.getWebSockets()) this.tableGone(socket);
+    await this.closeForEveryone();
   }
 
   /** H1: the host allows or forbids spectator chat (the chat itself arrives later). */
@@ -399,7 +566,7 @@ export class TableDO extends DurableObject<Env> {
     this.sendLobby({ ...meta, spectatorChat: message.value });
   }
 
-  /** A socket closed: its seat becomes away; the last one out starts the cleanup timer. */
+  /** A socket closed: its seat is away (never removed); the last one out starts the timer. */
   private async left(ws: WebSocket): Promise<void> {
     if (!this.store.exists()) return;
     const me = this.attachment(ws);
@@ -407,23 +574,288 @@ export class TableDO extends DurableObject<Env> {
     const now = Date.now();
     const meta = this.store.meta();
     if (meta === null) return;
+    const row = this.store.seats().find((s) => s.seat === me.seat);
     this.store.transaction(() => {
-      if (me.seat !== null) this.store.setConnected(me.seat, false, now);
+      if (me.role === "player" && row !== undefined) {
+        this.store.setSeatState(row.seat, nextSeatState(row.state, "socketClosed"), now);
+      }
       if (others.length === 0) this.store.setEmptySince(now);
     });
     // The socket is still listed while its close runs: build the lobby without it.
     this.attach(ws, NEW_SOCKET);
-    if (others.length === 0) await this.scheduleAlarm();
-    else if (me.user !== null) this.sendLobby(meta);
+    if (others.length > 0 && me.user !== null) this.sendLobby(meta);
+    await this.scheduleAlarm();
+  }
+
+  // ── The match ───────────────────────────────────────────────────────────────────
+
+  /** A deal: the first (`previous` null, random dealer) or a rematch (dealer moves right). */
+  private async deal(meta: TableMeta, previous: GameState | null): Promise<void> {
+    const rng = this.rngFor(meta, previous === null ? 0 : previous.version + 1);
+    const state =
+      previous === null
+        ? newMatch({ mode: meta.mode, dealerSeat: firstDealer(rng, meta.mode), rng })
+        : rematch(previous, rng);
+    const now = Date.now();
+    const matchId = crypto.randomUUID();
+    this.store.transaction(() => {
+      this.store.startMatch(matchId, now, previous !== null);
+      this.store.putSnapshot({
+        state,
+        memories: state.seats.map((seat) => createBotMemory(project(state, seat))),
+        botDueAt: this.botDueAt(state, this.store.seats(), now),
+        stats: { actions: 0, botTurns: 0, reconnects: 0 },
+      });
+    });
+    this.broadcastSnapshot(state);
+    await this.scheduleAlarm();
+    try {
+      await recordMatchStart(getDb(this.env), {
+        matchId,
+        tableCode: meta.code,
+        mode: meta.mode,
+        kind: meta.kind,
+        stake: meta.stake,
+        startedAt: now,
+        players: this.store.seats().map((s) => ({
+          seat: s.seat,
+          userId: s.userId,
+          isBot: s.bot,
+          team: s.team,
+        })),
+      });
+    } catch (error) {
+      this.logUnexpected("match_start_record", "deal", error);
+    }
+  }
+
+  /**
+   * The one action path (Key Mechanism 1), for players and bots alike: a known `actionId`
+   * gets its stored reply again; a stale `baseVersion` gets `STALE` and a fresh view; the
+   * seat must be the actor's (`canAct`); then `apply`, and the snapshot and the action row
+   * are written in one transaction before anyone is told. Returns whether it applied.
+   */
+  private async runAction(input: {
+    actionId: string;
+    baseVersion: number;
+    seat: Seat;
+    action: ClientAction;
+    actor: Actor;
+  }): Promise<boolean> {
+    const { actor } = input;
+    const ws = actor.kind === "human" ? actor.ws : null;
+    const stored = this.store.actionReply(input.actionId);
+    if (stored !== null) {
+      ws?.send(stored);
+      return false;
+    }
+    const meta = this.store.meta();
+    const snapshot = this.store.snapshot();
+    if (meta === null || snapshot === null || meta.status !== "running") {
+      if (ws !== null) this.refuseWithView(ws, "NOT_YOUR_TURN", input.actionId);
+      return false;
+    }
+    if (input.baseVersion !== snapshot.state.version) {
+      if (ws !== null) this.refuseWithView(ws, "STALE", input.actionId);
+      return false;
+    }
+    if (
+      !this.canAct(
+        actor,
+        this.store.seats().find((s) => s.seat === input.seat),
+      )
+    ) {
+      if (ws !== null) this.refuseWithView(ws, "NOT_YOUR_TURN", input.actionId);
+      return false;
+    }
+    const before = snapshot.state;
+    const result = apply(
+      before,
+      withSeat(input.action, input.seat),
+      this.rngFor(meta, before.version + 1),
+    );
+    if ("error" in result) {
+      if (actor.kind === "bot") throw new Error(`bot action refused: ${result.error}`);
+      if (ws !== null) {
+        // The engine's structural refusal has no code of its own: it is a bad request.
+        const code = result.error === "NOT_YOUR_TURN" ? "NOT_YOUR_TURN" : "VALIDATION";
+        this.refuseWithView(ws, code, input.actionId);
+      }
+      return false;
+    }
+    const { state, events } = result;
+    const now = Date.now();
+    const won = state.winner !== null;
+    const reply = this.encoded({ type: "ack", actionId: input.actionId });
+    const next: Snapshot = {
+      state,
+      memories: state.seats.map((seat) =>
+        rememberEvents(
+          snapshot.memories[seat] ?? { seenAces: [] },
+          events.map((event) => projectEvent(event, seat)),
+        ),
+      ),
+      botDueAt: won ? null : this.botDueAt(state, this.store.seats(), now),
+      stats: {
+        ...snapshot.stats,
+        actions: snapshot.stats.actions + 1,
+        botTurns: snapshot.stats.botTurns + (actor.kind === "bot" ? 1 : 0),
+      },
+    };
+    this.store.transaction(() => {
+      this.store.putSnapshot(next);
+      this.store.recordAction({
+        actionId: input.actionId,
+        seat: input.seat,
+        payload: input.action,
+        version: state.version,
+        reply,
+        now,
+      });
+      if (won) this.store.setStatus("results");
+    });
+    if (ws !== null) ws.send(reply);
+    this.broadcastEvents(state, events);
+    if (won) await this.finishMatch(meta, next);
+    return true;
+  }
+
+  /**
+   * `canAct`: a human acts only for the seat their socket holds while it is taken; the bot
+   * only for a seat it plays. The engine then decides whether that seat may act now.
+   */
+  private canAct(actor: Actor, row: SeatRow | undefined): boolean {
+    if (row === undefined) return false;
+    return actor.kind === "human" ? row.state === "taken" && !row.bot : botPlays(row);
+  }
+
+  /**
+   * One bot move for the seat whose turn it is, decided from that seat's projection and
+   * memory only (Invariant 18), sent down the same action path.
+   */
+  private async playBotTurn(): Promise<boolean> {
+    const meta = this.store.meta();
+    const snapshot = this.store.snapshot();
+    if (meta === null || snapshot === null || meta.status !== "running") return false;
+    const { state } = snapshot;
+    const seat = state.turnSeat;
+    if (!botPlays(this.store.seats().find((s) => s.seat === seat))) return false;
+    const action = chooseBotAction(
+      { projection: project(state, seat), memory: snapshot.memories[seat] ?? { seenAces: [] } },
+      this.rngFor(meta, state.version + 1, 1),
+    );
+    if (action === null) return false;
+    return this.runAction({
+      actionId: `bot-${String(state.version)}`,
+      baseVersion: state.version,
+      seat,
+      action: withoutSeat(action),
+      actor: { kind: "bot" },
+    });
+  }
+
+  /** Interpretation 15: every human is gone; the bots finish at once and the table closes. */
+  private async playOutAndClose(): Promise<void> {
+    this.store.transaction(() => {
+      for (const s of this.store.seats()) {
+        if (s.state === "away") this.store.setSeatState(s.seat, "bot", s.lastSeen);
+      }
+    });
+    this.playingOut = true;
+    try {
+      for (let step = 0; step < PLAYOUT_MAX_STEPS; step++) {
+        if (!(await this.playBotTurn())) break;
+      }
+    } finally {
+      this.playingOut = false;
+    }
+    const meta = this.store.meta();
+    const version = this.store.snapshot()?.state.version ?? null;
+    if (meta?.status === "running") {
+      logError("table_playout_stuck", { code: meta.code, version });
+    }
+    await this.closeForEveryone();
+  }
+
+  /** The winner and each seat's result in D1, and the one summary log line. */
+  private async finishMatch(meta: TableMeta, snapshot: Snapshot): Promise<void> {
+    const winner = snapshot.state.winner;
+    if (winner === null || meta.matchId === null) return;
+    const endedAt = Date.now();
+    try {
+      await recordMatchEnd(getDb(this.env), {
+        matchId: meta.matchId,
+        status: this.playingOut ? "abandoned" : "finished",
+        winnerTeam: winner,
+        endedAt,
+        seats: this.store.seats().map((s) => ({ seat: s.seat, team: s.team, leftAt: s.leftAt })),
+      });
+    } catch (error) {
+      this.logUnexpected("match_end_record", "finish", error);
+    }
+    logInfo("match_finished", {
+      mode: meta.mode,
+      durationMs: endedAt - (meta.matchStartedAt ?? endedAt),
+      actions: snapshot.stats.actions,
+      botTurns: snapshot.stats.botTurns,
+      reconnects: snapshot.stats.reconnects,
+    });
   }
 
   // ── Helpers ─────────────────────────────────────────────────────────────────────
 
-  /** One alarm per table, set to the earliest pending deadline (today: the cleanup). */
+  /**
+   * The RNG for one step: crypto in production; on an `E2E=1` table with a seed, seeded
+   * per version so every step is repeatable. `stream` separates the bot's choices.
+   */
+  private rngFor(meta: TableMeta, version: number, stream = 0): Rng {
+    if (meta.seed === null) return createCryptoRng();
+    return createSeededRng((meta.seed + version * 2 + stream) >>> 0);
+  }
+
+  /** When the bot plays the turn: after the pacing delay if a bot holds the turn seat. */
+  private botDueAt(state: GameState, seats: readonly SeatRow[], now: number): number | null {
+    if (state.winner !== null) return null;
+    return botPlays(seats.find((s) => s.seat === state.turnSeat))
+      ? now + TIMERS.botTurnDelayMs
+      : null;
+  }
+
+  /** After a seat state change: start or cancel the pending bot move (inside a transaction). */
+  private refreshBotDue(now: number): void {
+    const snapshot = this.store.snapshot();
+    if (snapshot === null) return;
+    const due = this.botDueAt(snapshot.state, this.store.seats(), now);
+    const botDueAt = due === null ? null : (snapshot.botDueAt ?? due);
+    if (botDueAt !== snapshot.botDueAt) this.store.putSnapshot({ ...snapshot, botDueAt });
+  }
+
+  /**
+   * One alarm per table, set to the earliest pending deadline: a seat's grace, the
+   * all-humans-gone playout, the next bot move, the empty-table cleanup.
+   */
   private async scheduleAlarm(): Promise<void> {
-    const emptySince = this.store.meta()?.emptySince ?? null;
-    if (emptySince === null) await this.ctx.storage.deleteAlarm();
-    else await this.ctx.storage.setAlarm(emptySince + TIMERS.emptyTableDeleteMs);
+    const meta = this.store.meta();
+    if (meta === null) return;
+    const deadlines: number[] = [];
+    if (meta.emptySince !== null) deadlines.push(meta.emptySince + TIMERS.emptyTableDeleteMs);
+    if (meta.status === "running") {
+      const seats = this.store.seats();
+      for (const s of seats) {
+        if (s.state === "away") deadlines.push(s.lastSeen + TIMERS.reconnectGraceMs);
+      }
+      const gone = allHumansGoneAt(seats, TIMERS.allAwayPlayoutMs);
+      if (gone !== null) deadlines.push(gone);
+      const botDueAt = this.store.snapshot()?.botDueAt ?? null;
+      if (botDueAt !== null) deadlines.push(botDueAt);
+    }
+    if (deadlines.length === 0) await this.ctx.storage.deleteAlarm();
+    else await this.ctx.storage.setAlarm(Math.min(...deadlines));
+  }
+
+  private async closeForEveryone(): Promise<void> {
+    await this.store.deleteAll();
+    for (const socket of this.ctx.getWebSockets()) this.tableGone(socket);
   }
 
   private lobbySeats(): { seat: Seat; userId: string; ready: boolean }[] {
@@ -454,9 +886,9 @@ export class TableDO extends DurableObject<Env> {
               name: row.name,
               avatar: row.avatar,
               guest: row.guest,
-              bot: row.bot,
+              bot: botPlays(row),
               ready: row.ready,
-              connected: row.connected,
+              connected: row.state === "taken",
             };
       }),
       spectators: this.spectatorCount(),
@@ -473,6 +905,12 @@ export class TableDO extends DurableObject<Env> {
     }
   }
 
+  /** The viewer a socket sees the match as; visitors see the lobby only. */
+  private viewerOf(me: Attachment): Viewer | null {
+    if (me.role === "player") return me.seat;
+    return me.role === "spectator" ? "spectator" : null;
+  }
+
   /** `project(state, viewer)` per socket: players by seat, spectators as "spectator". */
   private broadcastSnapshot(state: GameState): void {
     for (const socket of this.ctx.getWebSockets()) {
@@ -480,12 +918,32 @@ export class TableDO extends DurableObject<Env> {
     }
   }
 
-  /** Visitors see the lobby only; nobody ever receives the raw state (Invariant 2). */
+  /** After an action: each viewer's own events, then its fresh projection (Invariant 2). */
+  private broadcastEvents(state: GameState, events: readonly GameEvent[]): void {
+    for (const socket of this.ctx.getWebSockets()) {
+      const viewer = this.viewerOf(this.attachment(socket));
+      if (viewer === null) continue;
+      this.send(socket, {
+        type: "events",
+        version: state.version,
+        events: events.map((event) => projectEvent(event, viewer)),
+      });
+      this.send(socket, { type: "snapshot", version: state.version, view: project(state, viewer) });
+    }
+  }
+
+  /** Nobody ever receives the raw state (Invariant 2). */
   private sendSnapshot(ws: WebSocket, me: Attachment, state: GameState): void {
-    const viewer: Viewer | null =
-      me.role === "player" ? me.seat : me.role === "spectator" ? "spectator" : null;
+    const viewer = this.viewerOf(me);
     if (viewer === null) return;
     this.send(ws, { type: "snapshot", version: state.version, view: project(state, viewer) });
+  }
+
+  /** A refused action: the error, then the current view so the phone can spring back. */
+  private refuseWithView(ws: WebSocket, code: ErrorCode, actionId: string): void {
+    this.send(ws, { type: "error", code, actionId });
+    const snapshot = this.store.exists() ? this.store.snapshot() : null;
+    if (snapshot !== null) this.sendSnapshot(ws, this.attachment(ws), snapshot.state);
   }
 
   private tableGone(ws: WebSocket): void {
@@ -512,6 +970,23 @@ export class TableDO extends DurableObject<Env> {
       code,
       ...("actionId" in message ? { actionId: message.actionId } : {}),
     });
+  }
+
+  private logUnexpected(event: string, type: string, error: unknown): void {
+    const meta = this.store.exists() ? this.store.meta() : null;
+    logError(event, {
+      code: meta?.code ?? null,
+      version: meta === null ? null : (this.store.snapshot()?.state.version ?? null),
+      type,
+      name: error instanceof Error ? error.name : typeof error,
+    });
+  }
+
+  /** A server message as sent: checked against the size cap. */
+  private encoded(message: TableServerMessage): string {
+    const encoded = encode(message);
+    if (!encoded.ok) throw new Error(`server message too large: ${message.type}`);
+    return encoded.data;
   }
 
   private send(ws: WebSocket, message: TableServerMessage): void {

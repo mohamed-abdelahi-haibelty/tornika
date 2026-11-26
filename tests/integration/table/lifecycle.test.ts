@@ -420,8 +420,8 @@ describe("cleanup alarm", () => {
       const [row] = await tableSql(code, "SELECT empty_since FROM meta");
       return row?.["empty_since"] !== null;
     });
-    const [seat] = await tableSql(code, "SELECT connected FROM seats");
-    expect(seat).toEqual({ connected: 0 });
+    const [seat] = await tableSql(code, "SELECT state FROM seats");
+    expect(seat).toEqual({ state: "away" });
 
     // Before 30 minutes the alarm changes nothing (it reschedules itself).
     const stub = tableStub(code);

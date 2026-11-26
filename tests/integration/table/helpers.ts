@@ -69,6 +69,10 @@ export interface Client {
   socket: WebSocket;
   /** Every frame received, raw, in order (for leak inspection). */
   frames: string[];
+  /** The latest snapshot received, whatever has been read from the queue. */
+  latest: Extract<TableServerMessage, { type: "snapshot" }> | null;
+  /** Every event received, in order. */
+  events: Extract<TableServerMessage, { type: "events" }>["events"];
   send(message: unknown): void;
   /** The next message of `type`; earlier messages of other types are skipped. */
   next<T extends TableServerMessage["type"]>(
@@ -99,27 +103,18 @@ export async function connect(code: string, ip: string): Promise<Client> {
   const socket = response.webSocket;
   if (socket === null) throw new Error(`no socket (HTTP ${String(response.status)})`);
   socket.accept();
-  const frames: string[] = [];
   const queue: TableServerMessage[] = [];
   const waiters: (() => void)[] = [];
-  socket.addEventListener("message", (event) => {
-    const raw = String(event.data);
-    frames.push(raw);
-    // Every frame must be a valid server message: the schema is strict.
-    queue.push(tableServerMessageSchema.parse(JSON.parse(raw)));
-    waiters.splice(0).forEach((wake) => {
-      wake();
-    });
-  });
-  const closed = new Promise<number>((resolve) => {
-    socket.addEventListener("close", (event) => {
-      resolve(event.code);
-    });
-  });
-  return {
+  const client: Client = {
     socket,
-    frames,
-    closed,
+    frames: [],
+    latest: null,
+    events: [],
+    closed: new Promise<number>((resolve) => {
+      socket.addEventListener("close", (event) => {
+        resolve(event.code);
+      });
+    }),
     send: (message) => {
       socket.send(JSON.stringify(message));
     },
@@ -133,6 +128,19 @@ export async function connect(code: string, ip: string): Promise<Client> {
       }
     },
   };
+  socket.addEventListener("message", (event) => {
+    const raw = String(event.data);
+    client.frames.push(raw);
+    // Every frame must be a valid server message: the schema is strict.
+    const message = tableServerMessageSchema.parse(JSON.parse(raw));
+    if (message.type === "snapshot") client.latest = message;
+    if (message.type === "events") client.events.push(...message.events);
+    queue.push(message);
+    waiters.splice(0).forEach((wake) => {
+      wake();
+    });
+  });
+  return client;
 }
 
 /** Connects and says `hello`; resolves with the client and its `welcome`. */

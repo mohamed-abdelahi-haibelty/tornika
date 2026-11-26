@@ -21,6 +21,9 @@ const TABLE_SOCKET = /^\/api\/tables\/([^/]+)\/ws$/;
 export async function createTable(request: Request, env: Env): Promise<Response> {
   const body = await readJsonBody(request, createTableRequestSchema, env.ALLOWED_ORIGINS);
   if (!body.ok) return body.response;
+  // A seeded deck is a test hook: only local test runs (`E2E=1`) accept it.
+  const seed = body.data.seed ?? null;
+  if (seed !== null && env.E2E !== "1") return jsonError("VALIDATION", 400);
   const hostUserId = await guestUserId(body.data.guestToken);
   const key = `tableCreate:ip:${clientIp(request)}`;
   if (!(await consumeRateLimit(env, key, RATE_LIMITS.tableCreate))) {
@@ -33,7 +36,7 @@ export async function createTable(request: Request, env: Env): Promise<Response>
   for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
     const code = generateTableCode(rng);
     const table = env.TABLE.get(env.TABLE.idFromName(code));
-    if (await table.create({ code, mode: body.data.mode, hostUserId })) {
+    if (await table.create({ code, mode: body.data.mode, hostUserId, seed })) {
       return Response.json({ code }, { status: 201, headers: { "Cache-Control": "no-store" } });
     }
   }
