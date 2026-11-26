@@ -28,12 +28,24 @@ an Ace attack costs 4 cards and ends the attack; a Last card call lapses when th
 grows past one card; after an empty-hand draw the player must call Last card again; in
 2v2 a partner can win only on the turn right after the last sleep card.
 
+Tables run on the server, ready for the table screens: a host creates a private
+friendly table (1v1 or 2v2) and gets a 6-character code; players join over the table
+socket, pick a seat, mark ready, and the host starts; the match plays to the end with
+each action applied once and in order. A player who drops keeps the seat: the bot plays
+for them after 60 seconds, and they take it back with their seat token. Leave hands the
+seat to the bot for the rest of the match; when no human is left, the bots finish it and
+the table closes. Up to eight spectators watch without seeing any hand. When every
+present player asks, a rematch deals with the dealer one seat to the right. Each match
+and each seat's result are recorded. The host can close the table, and an empty table is
+deleted after 30 minutes. Guests are identified by a random token kept in the browser
+until accounts exist.
+
 ## Planned
 
 - **The game**: the full Tornika rules enforced by the server, in 1v1 and 2v2; every
   misplay allowed and penalized as at a real table.
-- **Private tables**: create a table, share it by link (WhatsApp), code or QR; lobby with
-  seats and ready; rematch with the dealer rotating.
+- **Private tables (screens)**: create a table, share it by link (WhatsApp), code or QR;
+  the lobby with seats and ready; the table and results screens; rematch.
 - **Interruptions**: a held seat on disconnect, a bot that plays for an absent player
   after 60 seconds, and Leave with confirmation; a disconnect never loses a stake.
 - **Spectators**: up to eight per table; they hear the players and see no hand.
