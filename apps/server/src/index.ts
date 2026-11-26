@@ -1,4 +1,5 @@
 import { newRef } from "@tornika/protocol";
+import { createTable, handleTableSocket } from "./features/table/routes";
 import { postTelemetry } from "./features/telemetry/routes";
 import { jsonError } from "./lib/http";
 import { logError } from "./lib/log";
@@ -19,6 +20,10 @@ async function routeApi(request: Request, env: Env, ref: string): Promise<Respon
       { sha: env.BUILD_SHA, builtAt: env.BUILT_AT },
       { headers: { "Cache-Control": "no-store" } },
     );
+  }
+
+  if (pathname === "/api/tables" && method === "POST") {
+    return createTable(request, env);
   }
 
   if (pathname === "/api/telemetry" && method === "POST") {
@@ -52,12 +57,32 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   return secured;
 }
 
+export { CapacityDO } from "./durable/capacity-do";
+export { RateLimitDO } from "./durable/rate-limit-do";
+export { TableDO } from "./durable/table-do";
+
+/** The table socket's upgrade, outside `handleApi`: its 101 reply must not be copied. */
+async function handleSocket(request: Request, env: Env): Promise<Response | null> {
+  try {
+    return await handleTableSocket(request, env);
+  } catch (error) {
+    const ref = newRef((bytes) => crypto.getRandomValues(bytes));
+    logError("unexpected", {
+      ref,
+      route: "/api/tables/:code/ws",
+      method: request.method,
+      name: error instanceof Error ? error.name : typeof error,
+    });
+    return withSecurityHeaders(jsonError("INTERNAL", 500, ref));
+  }
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/api/")) {
-      return handleApi(request, env);
+      return (await handleSocket(request, env)) ?? handleApi(request, env);
     }
 
     // The component gallery is a test fixture: only local test runs (`E2E=1`) serve it.

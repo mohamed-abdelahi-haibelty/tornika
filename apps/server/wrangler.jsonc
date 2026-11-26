@@ -25,6 +25,17 @@
       "migrations_dir": "migrations",
     },
   ],
+  // One TableDO per table code, one RateLimitDO per limited key, one CapacityDO in all.
+  "durable_objects": {
+    "bindings": [
+      { "name": "TABLE", "class_name": "TableDO" },
+      { "name": "RATE_LIMIT", "class_name": "RateLimitDO" },
+      { "name": "CAPACITY", "class_name": "CapacityDO" },
+    ],
+  },
+  "migrations": [
+    { "tag": "tables-v1", "new_sqlite_classes": ["TableDO", "RateLimitDO", "CapacityDO"] },
+  ],
   // Placeholders: the deploy script replaces both with `--var` (see scripts/deploy.ts).
   "vars": { "BUILD_SHA": "dev", "BUILT_AT": "dev" },
   "env": {
@@ -32,8 +43,18 @@
       "name": "tornika-staging",
       // The production Worker plus the voice lab; production never contains the lab.
       "main": "src/staging.ts",
-      "durable_objects": { "bindings": [{ "name": "LAB_ROOM", "class_name": "LabRoomDO" }] },
-      "migrations": [{ "tag": "lab-v1", "new_sqlite_classes": ["LabRoomDO"] }],
+      "durable_objects": {
+        "bindings": [
+          { "name": "TABLE", "class_name": "TableDO" },
+          { "name": "RATE_LIMIT", "class_name": "RateLimitDO" },
+          { "name": "CAPACITY", "class_name": "CapacityDO" },
+          { "name": "LAB_ROOM", "class_name": "LabRoomDO" },
+        ],
+      },
+      "migrations": [
+        { "tag": "lab-v1", "new_sqlite_classes": ["LabRoomDO"] },
+        { "tag": "tables-v1", "new_sqlite_classes": ["TableDO", "RateLimitDO", "CapacityDO"] },
+      ],
       "vars": { "BUILD_SHA": "dev", "BUILT_AT": "dev" },
       "d1_databases": [
         {

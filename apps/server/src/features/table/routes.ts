@@ -1,0 +1,67 @@
+import { createCryptoRng } from "@tornika/engine";
+import { createTableRequestSchema, tableCodeSchema } from "@tornika/protocol";
+import { RATE_LIMITS } from "@tornika/protocol/config";
+import { CAPACITY_NAME } from "../../durable/capacity-do";
+import { isAllowedOrigin, jsonError, readJsonBody } from "../../lib/http";
+import { guestUserId } from "../../lib/identity";
+import { clientIp, consumeRateLimit } from "../../lib/ratelimit";
+import { withSecurityHeaders } from "../../lib/security-headers";
+import { generateTableCode } from "./lib/lobby";
+
+/** Fresh codes tried before giving up; a clash is about one in 887 million per try. */
+const CODE_ATTEMPTS = 5;
+
+const TABLE_SOCKET = /^\/api\/tables\/([^/]+)\/ws$/;
+
+/**
+ * `POST /api/tables` → `201 { code }`: a private friendly table whose host is the
+ * caller. Guests are limited by IP (accounts, by account, once they exist); the capacity
+ * guard is asked before anything is created.
+ */
+export async function createTable(request: Request, env: Env): Promise<Response> {
+  const body = await readJsonBody(request, createTableRequestSchema, env.ALLOWED_ORIGINS);
+  if (!body.ok) return body.response;
+  const hostUserId = await guestUserId(body.data.guestToken);
+  const key = `tableCreate:ip:${clientIp(request)}`;
+  if (!(await consumeRateLimit(env, key, RATE_LIMITS.tableCreate))) {
+    return jsonError("RATE_LIMITED", 429);
+  }
+  if (!(await env.CAPACITY.get(env.CAPACITY.idFromName(CAPACITY_NAME)).canOpenTable())) {
+    return jsonError("CAPACITY_REACHED", 503);
+  }
+  const rng = createCryptoRng();
+  for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
+    const code = generateTableCode(rng);
+    const table = env.TABLE.get(env.TABLE.idFromName(code));
+    if (await table.create({ code, mode: body.data.mode, hostUserId })) {
+      return Response.json({ code }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    }
+  }
+  throw new Error("no free table code");
+}
+
+/**
+ * `GET /api/tables/<CODE>/ws`: the table socket. The Origin is checked before the
+ * upgrade (no cross-site use), then the join limit per IP; no credential is ever read
+ * from the URL. Null for any other path.
+ */
+export async function handleTableSocket(request: Request, env: Env): Promise<Response | null> {
+  const match = TABLE_SOCKET.exec(new URL(request.url).pathname);
+  if (match === null) return null;
+  const code = tableCodeSchema.safeParse(match[1]);
+  if (request.method !== "GET" || !code.success) {
+    return withSecurityHeaders(jsonError("VALIDATION", 400));
+  }
+  if (!isAllowedOrigin(request, env.ALLOWED_ORIGINS)) {
+    return withSecurityHeaders(jsonError("FORBIDDEN", 403));
+  }
+  if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+    return withSecurityHeaders(jsonError("VALIDATION", 426));
+  }
+  const key = `tableJoin:ip:${clientIp(request)}`;
+  if (!(await consumeRateLimit(env, key, RATE_LIMITS.tableJoinPerIp))) {
+    return withSecurityHeaders(jsonError("RATE_LIMITED", 429));
+  }
+  // The 101 reply is returned as is: copying it into a new Response would drop the socket.
+  return env.TABLE.get(env.TABLE.idFromName(code.data)).fetch(request);
+}
