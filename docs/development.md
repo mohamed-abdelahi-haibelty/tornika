@@ -38,10 +38,11 @@ committed.
 | File                            | Copy to                 | Holds                                                                                                                                                                                                                                                                     |
 | ------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/server/.dev.vars.example` | `apps/server/.dev.vars` | Worker variables and secrets for local development: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SFU_APP_ID`, `SFU_APP_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `HASH_SALT`, `ADMIN_USER_IDS`, `ALLOWED_ORIGINS`, `E2E` |
-| `.env.example`                  | `.env.local`            | Shell values for checks against deployed environments: `PROD_URL`, `STAGING_URL`, `CLOUDFLARE_API_TOKEN`                                                                                                                                                                  |
+| `.env.example`                  | `.env.local`            | Shell values for checks against deployed environments: `PROD_URL`, `STAGING_URL`, and optionally `CLOUDFLARE_API_TOKEN` (otherwise the `wrangler login` session is used)                                                                                                  |
 
-No feature reads these variables yet. `E2E` is for local test runs only and is never set
-in staging or production.
+No feature reads the Worker variables yet. `E2E` is for local test runs only and is never
+set in staging or production. `BUILD_SHA` and `BUILT_AT` are not in these files: they are
+set by the deploy (see Deployment).
 
 ### Static checks
 
@@ -255,6 +256,57 @@ unchanged checks. The costs that grow with the project are L3 (on purpose), a co
 area's suite when that area changes, and every-test runs after shared or configuration
 changes. L3 is a non-interactive command with an exit code and a summary file, so it
 can run on any CI runner; this project has none today (see Decisions).
+
+## Deployment
+
+Both environments are the same Worker with its own D1 database, served on the account's
+workers.dev subdomain (no routes, no custom domain):
+
+| Environment | Worker            | URL                                                       | Deployed by                                   |
+| ----------- | ----------------- | --------------------------------------------------------- | --------------------------------------------- |
+| Staging     | `tornika-staging` | `https://tornika-staging.mohamedabdelahi2002.workers.dev` | `pnpm deploy:staging`, from the laptop        |
+| Production  | `tornika`         | `https://tornika.mohamedabdelahi2002.workers.dev`         | Cloudflare Workers Builds, on merge to `main` |
+
+`GET /api/version` returns `{ "sha": "<commit>", "builtAt": "<ISO time>" }` for the commit
+the deployment was built from (`dev` locally). The deploy script bakes both values in as
+the `BUILD_SHA` and `BUILT_AT` Worker variables; `wrangler.jsonc` holds placeholders.
+
+`scripts/deploy.ts` does the same two steps for both environments: apply pending D1
+migrations to the environment's database (`wrangler d1 migrations apply DB --remote`),
+then `wrangler deploy`. Migrations always run first, so new code never serves against an
+old schema; this is also why migrations only add (a rollback does not undo them).
+
+- **Staging**: `pnpm deploy:staging` builds, then deploys with the local `HEAD` as the
+  SHA. It refuses to run on a dirty working tree, because the reported SHA would not
+  describe the deployed code. Needs `wrangler login`.
+- **Production**: never deployed from a laptop. Workers Builds watches `main` (builds for
+  other branches are off) with build command `pnpm build`, deploy command
+  `pnpm deploy:production`, root directory `/` and the build variable `NODE_VERSION=24`.
+  `deploy:production` refuses to run unless `WORKERS_CI=1`, and takes the SHA from
+  `WORKERS_CI_COMMIT_SHA`. Workers Builds does not run tests: a PR is merged only after
+  its gate passed locally.
+
+### Production smoke test
+
+After every merge, run `pnpm smoke:production` (with `main` synced locally). It:
+
+1. polls `PROD_URL/api/version` every 10 s until `sha` equals the local `main` HEAD
+   (10 minutes at most; a timeout fails **without** rolling back, because the new
+   version is not serving);
+2. runs the `@prod` Playwright specs on WebKit against `PROD_URL` (Playwright's `prod`
+   project; `E2E_BASE_URL` turns off the local server);
+3. on a failed spec, runs `wrangler rollback --yes` with the message
+   `smoke failed for <sha>`, prints the failing spec and the SHA now serving, and exits
+   non-zero.
+
+`pnpm smoke:production --env staging` runs the same flow against `STAGING_URL` and the
+current `HEAD`, rolling back with `--env staging`. `PROD_URL` and `STAGING_URL` are read
+from `.env.local`. The rollback uses the `wrangler login` session, or
+`CLOUDFLARE_API_TOKEN` when it is set. A rollback is the first response to a bad
+deployment; the fix then goes forward through a normal PR.
+
+`@prod` specs live in `tests/e2e/` and are never run by the gate. The gate refuses to
+start while `E2E_BASE_URL` is set, so it always tests the local build.
 
 ## Workflow
 

@@ -78,9 +78,11 @@
   subscribe only. The SFU secret never leaves the server.
 - **Capacity**: counters for every free daily budget; at 80%, spectator audio goes off
   first, then new tables are refused until midnight UTC. Running tables are never cut.
-- **Environments**: local (Miniflare), staging (deployed from the laptop) and production
-  (deployed from `main` by Cloudflare Workers Builds, verified by a production smoke test
-  with automatic rollback).
+- **Environments**: local (Miniflare), staging (`tornika-staging.mohamedabdelahi2002.workers.dev`,
+  deployed from the laptop) and production (`tornika.mohamedabdelahi2002.workers.dev`,
+  deployed from `main` by Cloudflare Workers Builds, D1 migrations first, verified by a
+  production smoke test with automatic rollback). `GET /api/version` reports the
+  deployed commit.
 
 ## Invariants
 

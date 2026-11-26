@@ -9,7 +9,9 @@ Arabic (right-to-left), French and English.
 
 > **Status:** Foundation. The workspace, a placeholder page, the Worker that serves it and
 > its D1 database (local, staging and production, with migrations) exist, with the local
-> quality gate; no game feature is built yet. See [Product](docs/product.md) for the plan.
+> quality gate. Every merge to `main` deploys production
+> (`https://tornika.mohamedabdelahi2002.workers.dev`), checked by a smoke test that rolls
+> back on failure; no game feature is built yet. See [Product](docs/product.md) for the plan.
 
 ## Stack
 
@@ -45,26 +47,29 @@ pnpm dev:worker             # http://localhost:8787
 
 ## Scripts
 
-| Command                   | Does                                                                |
-| ------------------------- | ------------------------------------------------------------------- |
-| `pnpm dev`                | Next.js dev server (port 3000) and the Worker (port 8787) together  |
-| `pnpm build`              | Static export of the web app, then a dry-run bundle of the Worker   |
-| `pnpm dev:worker`         | Serves the last build through the Worker on port 8787               |
-| `pnpm typecheck`          | Strict TypeScript check of every package (`tsc -b`)                 |
-| `pnpm lint`               | ESLint, with no warnings allowed                                    |
-| `pnpm format:check`       | Prettier check (`pnpm format` rewrites the files)                   |
-| `pnpm test:related`       | L0: typecheck and the tests related to the change                   |
-| `pnpm check`              | L1: static checks and affected tests; unchanged passes are cached   |
-| `pnpm verify`             | L2: L1, coverage, build, affected and smoke e2e specs (before a PR) |
-| `pnpm verify:full`        | L3: everything, fresh, on WebKit and Chromium, Lighthouse and axe   |
-| `pnpm gate:stats`         | Durations and cache hits of recent gate runs                        |
-| `pnpm db:generate`        | Writes the next SQL migration from the Drizzle schema               |
-| `pnpm db:migrate:local`   | Applies new migrations to the local database                        |
-| `pnpm db:migrate:staging` | Applies new migrations to the staging database                      |
+| Command                   | Does                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `pnpm dev`                | Next.js dev server (port 3000) and the Worker (port 8787) together             |
+| `pnpm build`              | Static export of the web app, then a dry-run bundle of the Worker              |
+| `pnpm dev:worker`         | Serves the last build through the Worker on port 8787                          |
+| `pnpm typecheck`          | Strict TypeScript check of every package (`tsc -b`)                            |
+| `pnpm lint`               | ESLint, with no warnings allowed                                               |
+| `pnpm format:check`       | Prettier check (`pnpm format` rewrites the files)                              |
+| `pnpm test:related`       | L0: typecheck and the tests related to the change                              |
+| `pnpm check`              | L1: static checks and affected tests; unchanged passes are cached              |
+| `pnpm verify`             | L2: L1, coverage, build, affected and smoke e2e specs (before a PR)            |
+| `pnpm verify:full`        | L3: everything, fresh, on WebKit and Chromium, Lighthouse and axe              |
+| `pnpm gate:stats`         | Durations and cache hits of recent gate runs                                   |
+| `pnpm db:generate`        | Writes the next SQL migration from the Drizzle schema                          |
+| `pnpm db:migrate:local`   | Applies new migrations to the local database                                   |
+| `pnpm db:migrate:staging` | Applies new migrations to the staging database                                 |
+| `pnpm deploy:staging`     | Builds, migrates staging, deploys `tornika-staging` (clean tree)               |
+| `pnpm smoke:production`   | After a merge: waits for the deploy, runs `@prod` specs, rolls back on failure |
 
 Rerun only what failed with `pnpm verify --last-failed`. Details are in [Development](docs/development.md).
-`pnpm smoke:production` exists but fails with "not deployed yet" until production is
-deployed.
+Production is deployed only by Cloudflare Workers Builds on merge to `main`
+(`pnpm deploy:production` is its deploy command and refuses to run elsewhere). See
+[Deployment](docs/development.md#deployment).
 
 ## Structure
 
@@ -76,7 +81,7 @@ apps/
 packages/
   engine/       the pure game engine (empty so far)
   protocol/     shared schemas and product values (src/config.ts)
-scripts/        the quality gate (gate.ts) and its checks
+scripts/        the quality gate (gate.ts), deploy.ts and smoke-production.ts
 tests/          integration (Workers runtime), e2e (Playwright), Lighthouse pages
 docs/           developer documentation
 ```
