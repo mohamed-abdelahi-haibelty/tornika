@@ -5,6 +5,8 @@
   "compatibility_date": "2026-11-23",
   // Served at <name>.<subdomain>.workers.dev; no routes and no custom domain.
   "workers_dev": true,
+  // Workers Logs (free plan: 200,000 events a day, 3 days): error and telemetry lines only.
+  "observability": { "enabled": true },
   "assets": {
     "directory": "../web/out",
     "binding": "ASSETS",
