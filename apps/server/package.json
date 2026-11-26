@@ -11,9 +11,11 @@
     "types:check": "wrangler types --env-file .dev.vars.example --check"
   },
   "devDependencies": {
+    "drizzle-kit": "0.31.11",
     "wrangler": "4.168.0"
   },
   "dependencies": {
-    "@tornika/protocol": "workspace:*"
+    "@tornika/protocol": "workspace:*",
+    "drizzle-orm": "0.45.4"
   }
 }

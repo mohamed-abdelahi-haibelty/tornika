@@ -5,5 +5,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["scripts", "tests/e2e", "tests/component-setup.ts", "*.config.ts"]
+  "include": ["scripts", "tests/e2e", "tests/component-setup.ts", "*.config.ts", "apps/server/drizzle.config.ts"]
 }

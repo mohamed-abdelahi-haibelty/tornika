@@ -10,4 +10,27 @@
     // API requests reach the Worker; everything else is a static asset or the app shell.
     "run_worker_first": ["/api/*"],
   },
+  // Default environment = production. Bindings are not inherited by environments, so
+  // `env.staging` repeats each one with its own resource.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tornika",
+      "database_id": "4a67607d-c37a-4abf-85d7-a9b893e98cf4",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "env": {
+    "staging": {
+      "name": "tornika-staging",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tornika-staging",
+          "database_id": "9cd4d3ca-94a6-457a-a0b1-8e3463df0981",
+          "migrations_dir": "migrations",
+        },
+      ],
+    },
+  },
 }
