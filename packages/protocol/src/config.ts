@@ -22,4 +22,21 @@ export const FLAGS = {
 export const LIMITS = {
   /** Largest JSON body the API accepts, in bytes. */
   jsonBodyBytes: 4096,
+  /** Largest socket message, in UTF-8 bytes, both directions. */
+  socketMessageBytes: 4096,
+  /** Largest `voice.offer` / `voice.answer` message: SDP runs to several kilobytes. */
+  voiceSignalBytes: 16_384,
+  /** Chat message length, in characters. */
+  chatChars: 200,
+  /** Display names (guest names and usernames), in characters. */
+  nameChars: 20,
+  /** Spectators per table (S1). */
+  spectators: 8,
+  /** Emoji reactions in the fixed set (Interpretation 3). */
+  reactions: 6,
+  /** Events in one `events` message. */
+  eventsPerMessage: 64,
 } as const;
+
+/** Private-table stakes (Interpretation 14): Friendly, or a whole multiple of `step`. */
+export const PRIVATE_STAKE = { min: 100, max: 1_000_000, step: 100 } as const;

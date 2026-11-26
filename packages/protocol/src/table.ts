@@ -1,0 +1,230 @@
+import { z } from "zod";
+import { LIMITS, PRIVATE_STAKE } from "./config";
+import { ERROR_CODES } from "./errors";
+import {
+  actionIdSchema,
+  cardSchema,
+  itemIdSchema,
+  modeSchema,
+  rankSchema,
+  seatSchema,
+  seatTokenSchema,
+  semverSchema,
+  suitSchema,
+  teamSchema,
+  versionSchema,
+} from "./primitives";
+import { telemetrySchema } from "./telemetry";
+
+/**
+ * The table socket (architecture, Key Mechanism 1). Every object is strict: an unknown
+ * field is refused. Messages that change state carry an `actionId`.
+ */
+
+// ── The game, as the engine defines it ──────────────────────────────────────────────
+
+/**
+ * A player's game action as sent by the phone. It has no seat: the table binds the
+ * socket's own seat (Invariant 4), so a client can never act for another seat.
+ */
+export const clientActionSchema = z.discriminatedUnion("type", [
+  z.strictObject({
+    type: z.literal("PlayCard"),
+    card: cardSchema,
+    declareSuit: suitSchema.optional(),
+  }),
+  z.strictObject({ type: z.literal("Draw") }),
+  z.strictObject({ type: z.literal("Pass") }),
+  z.strictObject({ type: z.literal("CallLastCard") }),
+]);
+export type ClientAction = z.infer<typeof clientActionSchema>;
+
+const nullableSeat = seatSchema.nullable();
+
+/** The engine's `Projection` (Invariant 2): no other hand, no draw-pile order, no played Aces. */
+export const projectionSchema = z.strictObject({
+  mode: modeSchema,
+  viewer: z.union([seatSchema, z.literal("spectator")]),
+  dealerSeat: seatSchema,
+  turnSeat: seatSchema,
+  hand: z.array(cardSchema).max(52).nullable(),
+  handCounts: z.array(z.int().min(0).max(52)).min(2).max(4),
+  drawPileCount: z.int().min(0).max(52),
+  topCard: cardSchema,
+  requiredSuit: suitSchema,
+  requiredRank: rankSchema,
+  declaredBy: nullableSeat,
+  pendingAttack: nullableSeat,
+  lastCardCalled: z.array(z.boolean()).min(2).max(4),
+  pendingEmptyHandTurn: nullableSeat,
+  drewThisTurn: z.boolean(),
+  winner: teamSchema.nullable(),
+  version: versionSchema,
+});
+
+/** The engine's `ProjectedEvent`: drawn faces only for the seat that drew. */
+export const projectedEventSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("CardPlayed"), seat: seatSchema, card: cardSchema }),
+  z.strictObject({
+    type: z.literal("CardsDrawn"),
+    seat: seatSchema,
+    count: z.int().min(0).max(52),
+    cards: z.array(cardSchema).max(52).nullable(),
+  }),
+  z.strictObject({ type: z.literal("PlayerSlept"), seat: seatSchema }),
+  z.strictObject({ type: z.literal("AttackStarted"), by: seatSchema, target: seatSchema }),
+  z.strictObject({ type: z.literal("AttackPassed"), by: seatSchema, target: seatSchema }),
+  z.strictObject({ type: z.literal("AttackResolved"), target: seatSchema }),
+  z.strictObject({ type: z.literal("SuitDeclared"), seat: seatSchema, suit: suitSchema }),
+  z.strictObject({ type: z.literal("PileRecycled"), count: z.int().min(0).max(52) }),
+  z.strictObject({ type: z.literal("TurnChanged"), seat: seatSchema }),
+  z.strictObject({ type: z.literal("LastCardCalled"), seat: seatSchema }),
+  z.strictObject({
+    type: z.literal("MisplayPenalized"),
+    seat: seatSchema,
+    card: cardSchema,
+    penalty: z.int().min(1).max(4),
+  }),
+  z.strictObject({ type: z.literal("MatchWon"), team: teamSchema, seat: seatSchema }),
+]);
+
+// ── Shared pieces ───────────────────────────────────────────────────────────────────
+
+const chatChannel = z.enum(["table", "spectators"]);
+const chatText = z.string().min(1).max(LIMITS.chatChars);
+const reaction = z
+  .int()
+  .min(0)
+  .max(LIMITS.reactions - 1);
+const sticker = z.int().min(0).max(63);
+/** The phone's two voice sessions: one publishes, one receives (voice-and-platform). */
+const voiceSession = z.enum(["publish", "receive"]);
+const sdp = z.string().min(1).max(LIMITS.voiceSignalBytes);
+const displayName = z.string().min(1).max(LIMITS.nameChars);
+
+/** Interpretation 14: Friendly, or a whole multiple of 100 from 100 to 1,000,000. */
+export const stakeSchema = z.union([
+  z.literal("friendly"),
+  z
+    .int()
+    .min(PRIVATE_STAKE.min)
+    .max(PRIVATE_STAKE.max)
+    .refine((stake) => stake % PRIVATE_STAKE.step === 0, "not a multiple of the stake step"),
+]);
+
+const occupantSchema = z.strictObject({
+  /** `null` for guests and bots. */
+  userId: z.string().min(1).max(64).nullable(),
+  name: displayName,
+  avatar: itemIdSchema,
+  guest: z.boolean(),
+  bot: z.boolean(),
+  ready: z.boolean(),
+  connected: z.boolean(),
+});
+
+// ── Client → server ─────────────────────────────────────────────────────────────────
+
+export const tableClientMessageSchema = z.discriminatedUnion("type", [
+  /** First message on every socket; no credentials ever go in the URL. */
+  z.strictObject({
+    type: z.literal("hello"),
+    protocol: semverSchema,
+    sessionToken: z
+      .string()
+      .regex(/^[A-Za-z0-9._~+/=-]{1,512}$/)
+      .optional(),
+    seatToken: seatTokenSchema.optional(),
+    /** The last `version` the phone saw, to decide whether a snapshot is needed. */
+    lastVersion: versionSchema.optional(),
+  }),
+  z.strictObject({ type: z.literal("sit"), actionId: actionIdSchema, seat: seatSchema }),
+  z.strictObject({ type: z.literal("stand"), actionId: actionIdSchema }),
+  z.strictObject({ type: z.literal("ready"), actionId: actionIdSchema, value: z.boolean() }),
+  z.strictObject({ type: z.literal("start"), actionId: actionIdSchema }),
+  z.strictObject({
+    type: z.literal("action"),
+    actionId: actionIdSchema,
+    baseVersion: versionSchema,
+    action: clientActionSchema,
+  }),
+  z.strictObject({ type: z.literal("rematch"), actionId: actionIdSchema }),
+  z.strictObject({ type: z.literal("leave"), actionId: actionIdSchema }),
+  z.strictObject({
+    type: z.literal("chat.send"),
+    actionId: actionIdSchema,
+    channel: chatChannel,
+    text: chatText,
+  }),
+  z.strictObject({ type: z.literal("chat.react"), actionId: actionIdSchema, reaction }),
+  z.strictObject({
+    type: z.literal("chat.sticker"),
+    actionId: actionIdSchema,
+    pack: itemIdSchema,
+    sticker,
+  }),
+  z.strictObject({ type: z.literal("chat.typing") }),
+  z.strictObject({ type: z.literal("voice.join") }),
+  z.strictObject({ type: z.literal("voice.offer"), session: voiceSession, sdp }),
+  z.strictObject({ type: z.literal("voice.answer"), session: voiceSession, sdp }),
+  z.strictObject({
+    type: z.literal("voice.subscriptions"),
+    seats: z.array(seatSchema).max(4),
+  }),
+  z.strictObject({ type: z.literal("voice.muted"), muted: z.boolean() }),
+  z.strictObject({ type: z.literal("telemetry"), report: telemetrySchema }),
+]);
+export type TableClientMessage = z.infer<typeof tableClientMessageSchema>;
+
+// ── Server → client ─────────────────────────────────────────────────────────────────
+
+export const tableServerMessageSchema = z.discriminatedUnion("type", [
+  z.strictObject({
+    type: z.literal("welcome"),
+    protocol: semverSchema,
+    role: z.enum(["player", "spectator"]),
+    seat: nullableSeat,
+    seatToken: seatTokenSchema.optional(),
+  }),
+  /** The full projected state: sent on join, reconnect and `STALE` (≤ 2 KB). */
+  z.strictObject({ type: z.literal("snapshot"), version: versionSchema, view: projectionSchema }),
+  z.strictObject({
+    type: z.literal("events"),
+    version: versionSchema,
+    events: z.array(projectedEventSchema).max(LIMITS.eventsPerMessage),
+  }),
+  z.strictObject({ type: z.literal("ack"), actionId: actionIdSchema }),
+  z.strictObject({
+    type: z.literal("error"),
+    code: z.enum(ERROR_CODES),
+    actionId: actionIdSchema.optional(),
+  }),
+  z.strictObject({
+    type: z.literal("lobby"),
+    seats: z.array(occupantSchema.nullable()).min(2).max(4),
+    spectators: z.int().min(0).max(LIMITS.spectators),
+    host: nullableSeat,
+    settings: z.strictObject({ mode: modeSchema, stake: stakeSchema, spectatorChat: z.boolean() }),
+  }),
+  z.strictObject({
+    type: z.literal("chat.message"),
+    id: z.string().min(1).max(64),
+    channel: chatChannel,
+    /** `seat` is `null` for a spectator. */
+    from: z.strictObject({ seat: nullableSeat, name: displayName }),
+    text: chatText,
+    at: z.int().min(0),
+  }),
+  z.strictObject({ type: z.literal("chat.reaction"), seat: seatSchema, reaction }),
+  z.strictObject({
+    type: z.literal("chat.sticker"),
+    seat: seatSchema,
+    pack: itemIdSchema,
+    sticker,
+  }),
+  z.strictObject({ type: z.literal("chat.typing"), seat: seatSchema }),
+  z.strictObject({ type: z.literal("voice.offer"), session: voiceSession, sdp }),
+  z.strictObject({ type: z.literal("voice.answer"), session: voiceSession, sdp }),
+  z.strictObject({ type: z.literal("voice.muted"), seat: seatSchema, muted: z.boolean() }),
+]);
+export type TableServerMessage = z.infer<typeof tableServerMessageSchema>;
