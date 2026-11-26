@@ -8,9 +8,9 @@ const migrations = await readD1Migrations(
 );
 
 /**
- * Three projects: `unit` (Node, pure rules and tooling), `component` (jsdom, web
- * components) and `integration` (the real Workers runtime with local D1 and Durable
- * Objects). Coverage is collected from `unit` and `component` only; the Workers runtime
+ * Four projects: `unit` (Node, pure rules and tooling), `component` (jsdom, web
+ * components), `integration` (the real Workers runtime with local D1 and Durable
+ * Objects) and `integration-lab` (the same, for the staging Worker and its voice lab). Coverage is collected from `unit` and `component` only; the Workers runtime
  * does not support V8 coverage.
  */
 export default defineConfig({
@@ -48,6 +48,21 @@ export default defineConfig({
         test: {
           name: "integration",
           include: ["tests/integration/**/*.test.ts"],
+          exclude: ["tests/integration/lab/**"],
+          setupFiles: ["tests/integration/setup.ts"],
+        },
+      },
+      {
+        // The staging Worker (production plus the voice lab), which binds `LabRoomDO`.
+        plugins: [
+          cloudflareTest({
+            wrangler: { configPath: "./apps/server/wrangler.jsonc", environment: "staging" },
+            miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+          }),
+        ],
+        test: {
+          name: "integration-lab",
+          include: ["tests/integration/lab/**/*.test.ts"],
           setupFiles: ["tests/integration/setup.ts"],
         },
       },

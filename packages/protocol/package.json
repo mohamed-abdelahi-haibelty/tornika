@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./config": "./src/config.ts"
+    "./config": "./src/config.ts",
+    "./lab": "./src/lab.ts"
   },
   "dependencies": {
     "zod": "4.6.7"
