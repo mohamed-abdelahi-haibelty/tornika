@@ -20,6 +20,8 @@
     "verify": "node scripts/gate.ts verify",
     "verify:full": "node scripts/gate.ts full",
     "smoke:production": "node scripts/smoke-production.ts",
+    "deploy:production": "node scripts/deploy.ts production",
+    "deploy:staging": "pnpm build && node scripts/deploy.ts staging",
     "test:unit": "vitest run --project unit --project component",
     "test:integration": "vitest run --project integration",
     "i18n:parity": "node scripts/i18n-parity.ts",
