@@ -8,12 +8,17 @@
     "build": "wrangler deploy --dry-run --outdir dist",
     "dev:worker": "wrangler dev --port ${WORKER_PORT:-8787}",
     "types": "wrangler types --env-file .dev.vars.example",
-    "types:check": "wrangler types --env-file .dev.vars.example --check"
+    "types:check": "wrangler types --env-file .dev.vars.example --check",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:staging": "wrangler d1 migrations apply DB --env staging --remote"
   },
   "devDependencies": {
+    "drizzle-kit": "0.31.11",
     "wrangler": "4.168.0"
   },
   "dependencies": {
-    "@tornika/protocol": "workspace:*"
+    "@tornika/protocol": "workspace:*",
+    "drizzle-orm": "0.45.4"
   }
 }

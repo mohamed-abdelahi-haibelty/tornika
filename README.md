@@ -7,8 +7,9 @@ opposite) play while talking over live voice, chat when they cannot speak, and p
 play-money coins with friends or with strangers through quick play. The interface is in
 Arabic (right-to-left), French and English.
 
-> **Status:** Foundation. The workspace, a placeholder page and the Worker that serves it
-> exist, with the local quality gate; no game feature is built yet. See [Product](docs/product.md) for the plan.
+> **Status:** Foundation. The workspace, a placeholder page, the Worker that serves it and
+> its D1 database (local, staging and production, with migrations) exist, with the local
+> quality gate; no game feature is built yet. See [Product](docs/product.md) for the plan.
 
 ## Stack
 
@@ -44,19 +45,22 @@ pnpm dev:worker             # http://localhost:8787
 
 ## Scripts
 
-| Command             | Does                                                                |
-| ------------------- | ------------------------------------------------------------------- |
-| `pnpm dev`          | Next.js dev server (port 3000) and the Worker (port 8787) together  |
-| `pnpm build`        | Static export of the web app, then a dry-run bundle of the Worker   |
-| `pnpm dev:worker`   | Serves the last build through the Worker on port 8787               |
-| `pnpm typecheck`    | Strict TypeScript check of every package (`tsc -b`)                 |
-| `pnpm lint`         | ESLint, with no warnings allowed                                    |
-| `pnpm format:check` | Prettier check (`pnpm format` rewrites the files)                   |
-| `pnpm test:related` | L0: typecheck and the tests related to the change                   |
-| `pnpm check`        | L1: static checks and affected tests; unchanged passes are cached   |
-| `pnpm verify`       | L2: L1, coverage, build, affected and smoke e2e specs (before a PR) |
-| `pnpm verify:full`  | L3: everything, fresh, on WebKit and Chromium, Lighthouse and axe   |
-| `pnpm gate:stats`   | Durations and cache hits of recent gate runs                        |
+| Command                   | Does                                                                |
+| ------------------------- | ------------------------------------------------------------------- |
+| `pnpm dev`                | Next.js dev server (port 3000) and the Worker (port 8787) together  |
+| `pnpm build`              | Static export of the web app, then a dry-run bundle of the Worker   |
+| `pnpm dev:worker`         | Serves the last build through the Worker on port 8787               |
+| `pnpm typecheck`          | Strict TypeScript check of every package (`tsc -b`)                 |
+| `pnpm lint`               | ESLint, with no warnings allowed                                    |
+| `pnpm format:check`       | Prettier check (`pnpm format` rewrites the files)                   |
+| `pnpm test:related`       | L0: typecheck and the tests related to the change                   |
+| `pnpm check`              | L1: static checks and affected tests; unchanged passes are cached   |
+| `pnpm verify`             | L2: L1, coverage, build, affected and smoke e2e specs (before a PR) |
+| `pnpm verify:full`        | L3: everything, fresh, on WebKit and Chromium, Lighthouse and axe   |
+| `pnpm gate:stats`         | Durations and cache hits of recent gate runs                        |
+| `pnpm db:generate`        | Writes the next SQL migration from the Drizzle schema               |
+| `pnpm db:migrate:local`   | Applies new migrations to the local database                        |
+| `pnpm db:migrate:staging` | Applies new migrations to the staging database                      |
 
 Rerun only what failed with `pnpm verify --last-failed`. Details are in [Development](docs/development.md).
 `pnpm smoke:production` exists but fails with "not deployed yet" until production is
@@ -68,6 +72,7 @@ deployed.
 apps/
   web/          Next.js static export: entry routes / and /r/[code], screens, lib
   server/       Cloudflare Worker: static assets, /api/*, later the Durable Objects
+    migrations/ generated D1 migrations, committed, never edited
 packages/
   engine/       the pure game engine (empty so far)
   protocol/     shared schemas and product values (src/config.ts)

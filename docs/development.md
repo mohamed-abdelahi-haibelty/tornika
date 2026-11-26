@@ -56,6 +56,55 @@ in staging or production.
   `pnpm --filter @tornika/server exec wrangler types`; rerun it after changing
   `wrangler.jsonc` and commit the result.
 
+## Database
+
+The durable data (accounts, coins, friends, progress) lives in Cloudflare D1, a SQLite
+database. There is one database per environment:
+
+| Environment | Database                                                 | Migrated by                                                           |
+| ----------- | -------------------------------------------------------- | --------------------------------------------------------------------- |
+| Local       | Miniflare's local D1 in `apps/server/.wrangler/state`    | `pnpm db:migrate:local`                                               |
+| Staging     | D1 `tornika-staging` (`env.staging` in `wrangler.jsonc`) | `pnpm db:migrate:staging` (needs `wrangler login`)                    |
+| Production  | D1 `tornika` (the default environment)                   | only the production deploy command, on merge to `main`; never by hand |
+
+The Worker reaches its database through the `DB` binding. Code uses it only through
+Drizzle: `getDb(env)` in `apps/server/src/lib/db.ts` returns the typed client, and the
+tables are declared in `apps/server/src/lib/db/schema.ts`. The only table so far is
+`_meta (key, value)`, which proves the flow end to end.
+
+### Changing the schema
+
+1. Edit `apps/server/src/lib/db/schema.ts`.
+2. `pnpm db:generate` writes the next numbered SQL file (and drizzle-kit's snapshot in
+   `meta/`) into `apps/server/migrations/`. Pass a name with
+   `pnpm db:generate --name <topic>`. Read the SQL before committing it.
+3. Commit the migration on its own. **A committed migration is never edited**; fix a
+   mistake with a new migration.
+4. `pnpm db:migrate:local` applies it to the local database; `pnpm db:migrate:staging`
+   applies it to staging. Both apply only what is missing, so running one again is a
+   no-op. Wrangler records applied migrations in the `d1_migrations` table.
+
+### Writes that must all succeed together
+
+D1 has no interactive transactions: a Worker cannot open a transaction, read, decide and
+write. Work that must be all-or-nothing goes through `runGuardedBatch(db, steps)` in
+`apps/server/src/lib/db/batch.ts`, which sends the statements as one atomic D1 batch.
+Wrap a statement in `guarded(...)` when it must change at least one row (for example
+`UPDATE coin_account SET balance = balance - ? WHERE id = ? AND balance >= ?`). The
+helper adds a check right after each guarded statement that fails when SQLite's
+`changes()` is 0. The whole batch then rolls back and `GuardFailedError` is thrown. Any
+other database error also rolls the batch back and is rethrown unchanged.
+
+### Integration tests and the database
+
+`vitest.config.ts` reads the committed migrations (`readD1Migrations`) and passes them to
+the Workers runtime as the test-only binding `TEST_MIGRATIONS`. Before each integration
+test file, `tests/integration/setup.ts` applies them (`applyD1Migrations`) and deletes
+every row from the app's tables, so **each file starts from a migrated, empty database**.
+Tests in the same file share that database, so each test creates its own rows with the
+factories in `tests/integration/factories.ts` (`testId()` for unique keys,
+`createMeta()`); add a factory there when a feature adds a table.
+
 ## Quality gate
 
 Every check runs on the laptop; there is no hosted CI. `scripts/gate.ts` runs four
