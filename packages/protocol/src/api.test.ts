@@ -30,6 +30,12 @@ describe("API schemas", () => {
     );
     expect(createTableRequestSchema.safeParse({ mode: "1v1" }).success).toBe(false);
     expect(
+      createTableRequestSchema.safeParse({ mode: "1v1", guestToken: token, seed: 42 }).success,
+    ).toBe(true);
+    expect(
+      createTableRequestSchema.safeParse({ mode: "1v1", guestToken: token, seed: -1 }).success,
+    ).toBe(false);
+    expect(
       createTableRequestSchema.safeParse({ mode: "1v1", guestToken: token, stake: 100 }).success,
     ).toBe(false);
     expect(createTableResponseSchema.safeParse({ code: "K7MPQ2" }).success).toBe(true);

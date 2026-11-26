@@ -13,6 +13,12 @@ export const createTableRequestSchema = z.strictObject({
   mode: modeSchema,
   /** The host's identity, until accounts exist (then the session cookie). */
   guestToken: guestTokenSchema,
+  /** Test runs only (`E2E=1`): a seeded deck. Refused everywhere else. */
+  seed: z
+    .int()
+    .min(0)
+    .max(2 ** 31 - 1)
+    .optional(),
 });
 export type CreateTableRequest = z.infer<typeof createTableRequestSchema>;
 

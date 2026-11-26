@@ -86,6 +86,10 @@ export const TIMERS = {
   quickPlayTurnMs: 30_000,
   /** Quick play offers a bot practice game after this long without a match. */
   quickPlayBotOfferMs: 20_000,
+  /** A bot-played seat waits this long before each move, so people can follow. */
+  botTurnDelayMs: 1_200,
+  /** Interpretation 15: with every human gone this long, the bots play the match out. */
+  allAwayPlayoutMs: 30 * 60_000,
   /** Table storage is deleted this long after the table empties. */
   emptyTableDeleteMs: 30 * 60_000,
   /** A chat bubble shows over the sender's avatar for this long. */
