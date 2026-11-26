@@ -486,3 +486,61 @@ the decision, the alternatives considered, and why.
   player list and timed bans.
 - **Alternatives**: the earlier minimal black direction with drawn avatars and SVG cards.
 - **Why**: the owner's choice in the design session.
+
+## 2026-11-26 — Rule rulings for cases the rules left open
+
+- **Chosen** (owner): any misplay against an Ace attack, not only a spent Ace, costs
+  1 + 3 = 4 cards and ends the attack; a Last card call lapses whenever the hand is not
+  exactly one card; after the empty-hand draw (R11.2, R11.4) the player must call Last
+  card before playing that card; in 2v2 the partner may win only on the turn right after
+  the sleep last card.
+- **Alternatives**: 1 card and the attack stays; a call that lasts the match; no call
+  after the empty-hand draw; a partner win on any partner turn while the hand is empty.
+- **Why**: each follows the written rule most literally (R14.3, R10.1, R11.3).
+
+## 2026-11-26 — Misplays are accepted actions; refusals are only structural
+
+- **Chosen**: `apply` accepts every card play and penalizes a misplay; it refuses only
+  `NOT_YOUR_TURN` and `INVALID_ACTION` (second draw, pass before drawing, card not held,
+  Valet without a suit, a Last card call without exactly one card). A declaration where
+  none is allowed is ignored.
+- **Alternatives**: refuse illegal cards; refuse a stray declaration.
+- **Why**: R14.5 allows every misplay, and refusing illegal cards would act as a hint.
+
+## 2026-11-26 — The partner's winning turn is a state field
+
+- **Chosen**: `partnerMayWin` in `GameState`, set when a 2v2 player's sleep last card
+  hands the turn to the partner and cleared at the next turn change.
+- **Alternatives**: derive the window from the other fields.
+- **Why**: after an opponent's sleep card the partner can get a second turn before the
+  empty-handed player's, and nothing else in the state tells the two apart.
+
+## 2026-11-26 — The bot reuses the engine's legality with its own memory
+
+- **Chosen**: the legality helpers take only the fields they read; the bot fills the
+  played-Ace field from the Aces it saw hit the table (opening card, plays, misplays).
+- **Alternatives**: a separate bot rule set; giving the bot the full state.
+- **Why**: one rule implementation, and Invariant 18. Every played Ace is a public
+  event, so an attentive player's memory equals the hidden set.
+
+## 2026-11-26 — Client actions carry no seat
+
+- **Chosen**: the `action` message carries `PlayCard`, `Draw`, `Pass` or `CallLastCard`
+  without a seat; the table adds the socket's bound seat before calling the engine.
+- **Alternatives**: send the seat and compare it on the server.
+- **Why**: a client can never name another seat (Invariant 4, never trust client seat IDs).
+
+## 2026-11-26 — 4 KB message cap, 16 KB for voice SDP
+
+- **Chosen** (owner): every socket message is capped at 4 KB of UTF-8, except
+  `voice.offer` and `voice.answer`, which may reach 16 KB.
+- **Alternatives**: 4 KB for everything.
+- **Why**: SDP offers are often 3–6 KB (Safari more), so a strict 4 KB cap would break
+  voice on some phones; every other message keeps the flood protection.
+
+## 2026-11-26 — Property-test arbitraries live in the property test file
+
+- **Chosen**: the fast-check arbitraries sit in `packages/engine/src/properties.test.ts`.
+- **Alternatives**: a separate `arbitraries.ts`.
+- **Why**: a non-test engine file may not import fast-check (the engine purity lint),
+  and widening that lint's ignore list is not allowed.
