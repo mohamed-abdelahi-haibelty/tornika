@@ -33,6 +33,11 @@ export interface GameState {
   lastCardCalled: boolean[];
   /** The seat that emptied its hand with a sleep card and owes a turn (R11.2–R11.4), or `null`. */
   pendingEmptyHandTurn: Seat | null;
+  /**
+   * 2v2 (R11.3): true only during the partner's turn right after `pendingEmptyHandTurn`'s
+   * sleep last card; a legal play by that partner then wins for the team.
+   */
+  partnerMayWin: boolean;
   winner: Team | null;
   /** Grows by one with every applied action, across rematches at the same table. */
   version: number;

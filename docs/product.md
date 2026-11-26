@@ -19,6 +19,15 @@ characters, and every shared component in all three languages (see
 measures live voice between phones (delay, loss, recovery after switching apps); players
 never see it.
 
+The game's rules exist inside the server's engine, not yet on a screen: every Tornika
+rule and worked example (Ace attacks and counters, sleep cards, suit changes, recycling,
+the Last card call, every misplay and its penalty, every way to win in 1v1 and 2v2), a
+bot that plays any seat without seeing hidden cards, and the message formats between
+phone and server. Rulings settled by the owner while building it: a wrong card against
+an Ace attack costs 4 cards and ends the attack; a Last card call lapses when the hand
+grows past one card; after an empty-hand draw the player must call Last card again; in
+2v2 a partner can win only on the turn right after the last sleep card.
+
 ## Planned
 
 - **The game**: the full Tornika rules enforced by the server, in 1v1 and 2v2; every

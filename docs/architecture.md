@@ -93,10 +93,11 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   [Development](development.md#database).
 - **Shared values**: `packages/protocol/src/config.ts` holds the product name, the
   feature flags (`iosHaptics`, `spectatorAudio`, `quickPlay`, `push`, `shop`, all off
-  until their features exist) and the body limit; `apps/web/src/lib/config.ts` and
-  `apps/server/src/lib/config.ts` re-export them as `flags` and add app-only flags.
-  `packages/protocol` also holds the error codes, reference IDs and the telemetry
-  schema.
+  until their features exist), size limits, stake tiers and private-stake rules, coin
+  amounts, progression, shop prices, timers, rate limits, name rules and the table-code
+  alphabet; `apps/web/src/lib/config.ts` and `apps/server/src/lib/config.ts` re-export
+  them as `flags` and add app-only flags. `packages/protocol` also holds the error codes,
+  reference IDs and the telemetry schema.
 
 - **Voice lab (staging only)**: the staging Worker's entry (`apps/server/src/staging.ts`,
   `env.staging.main`) is the production Worker plus `GET /api/lab/rooms/<CODE>/ws`, which
@@ -130,6 +131,36 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   hand, everyone's card counts and the public table, and never another hand, the
   draw-pile order or the played-Ace flags; a spectator gets no hand. `projectEvent`
   shows drawn faces only to the drawer (`project.ts`, `events.ts`).
+- **Game engine rules** (`packages/engine/src`): `apply(state, action, rng)` returns
+  `{ state, events }` or `{ error }` and never changes its input; each accepted action
+  raises `version` by one (`apply.ts`). Actions are `PlayCard { card, declareSuit? }`,
+  `Draw`, `Pass` and `CallLastCard`, each with its seat (`actions.ts`); a refusal is
+  `NOT_YOUR_TURN` (wrong seat, not in play, match over) or `INVALID_ACTION` (a second
+  draw, a pass before drawing, a card not held, a Valet without a suit, a Last card call
+  without exactly one card). A misplay is never refused: the card lies on top with no
+  effect, the requirement stays, the player draws 1, or 4 under an attack. The rules
+  live in `rules/r<N>-<topic>.ts` by rule group: turn and draws (R2), legality (R3),
+  Valet (R4), Ace attacks (R5), suit change (R6), sleep (R7, R8), recycling (R9), Last
+  card (R10), winning and the empty-hand turn (R11), misplays (R14). `partnerMayWin` in
+  the state marks the one partner turn in 2v2 that can win after a sleep last card.
+  `legalMoves(state, seat)` lists accepted non-misplay actions, for the bot and tests.
+- **Bot** (`bot.ts`, `simulate.ts`): `chooseBotAction({ projection, memory }, rng)`
+  decides from its seat's projection and its memory of the Aces it saw played
+  (`createBotMemory`, `rememberEvents`), never the full state (Invariant 18). It calls
+  Last card on one card, counters with a live Ace or takes the penalty, prefers plain
+  legal cards, declares its longest suit, else draws, then passes; it never misplays.
+  `simulateMatch(mode, seed)` plays a seeded match with bots in every seat. The table
+  must keep each seat's memory from the deal, so a bot that takes over mid-match knows
+  which Aces are spent.
+- **Protocol** (`packages/protocol/src`): strict Zod schemas (unknown fields refused) for
+  the table socket in both directions (`table.ts`: `hello`, `sit`, `stand`, `ready`,
+  `start`, `action`, `rematch`, `leave`, `chat.*`, `voice.*`, `telemetry`; `welcome`,
+  `snapshot`, `events`, `ack`, `error`, `lobby`, `chat.*`, `voice.*`), the UserHub socket
+  (`hub.ts`) and the API replies (`api.ts`). A client action has no seat: the table
+  binds the socket's seat. `PROTOCOL_VERSION` (`version.ts`) refuses another major.
+  `encode` and `decode` (`codec.ts`) refuse a message over 4 KB of UTF-8, or 16 KB for
+  `voice.offer` and `voice.answer`, which carry SDP. The protocol depends on the engine
+  (types and the projection shape); the engine depends on nothing.
 - **Quality gate**: `scripts/gate.ts` runs four levels locally (`pnpm test:related`,
   `pnpm check`, `pnpm verify`, `pnpm verify:full`) with Vitest projects for unit,
   component and Workers-runtime integration tests, Playwright e2e against the built app,
@@ -137,11 +168,6 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
 
 ## Planned
 
-- **Game engine rules** (`packages/engine`): the pure reducer `apply(state, action, rng)`
-  for turns, attacks, recycling and winning, `legalMoves`, property tests over random
-  games, and a bot that sees only its own projection.
-- **Protocol** (`packages/protocol`): Zod schemas for every WebSocket message, versioned;
-  snapshots under 2 KB, messages capped at 4 KB.
 - **Tables**: each table is a Durable Object that owns seats, the engine state, chat and
   voice brokering. Actions carry an `actionId` and a `baseVersion`; the table applies
   them one at a time and broadcasts projections. Reconnects receive a snapshot; an

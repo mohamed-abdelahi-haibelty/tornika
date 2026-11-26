@@ -14,8 +14,9 @@ Arabic (right-to-left), French and English.
 > (local, staging and production). The local quality gate and the design system exist.
 > Every merge to `main` deploys production
 > (`https://tornika.mohamedabdelahi2002.workers.dev`), checked by a smoke test that rolls
-> back on failure; no game feature is playable yet (the rules engine's core exists:
-> cards, shuffle, the deal and per-player views). Staging also serves a voice lab (`/lab`,
+> back on failure; no game feature is playable yet on a phone, but the rules engine is
+> complete (every Tornika rule, misplays and penalties, per-player views, a bot player)
+> and the protocol package defines every table and hub message. Staging also serves a voice lab (`/lab`,
 > with an Arabic tester guide at `/lab/guide`) that measures live voice through Cloudflare
 > Realtime SFU on real phones; production does not contain it. See [Product](docs/product.md) for the plan.
 
@@ -92,11 +93,13 @@ apps/
                 the staging-only voice lab (LabRoomDO and its SFU broker)
     migrations/ generated D1 migrations, committed, never edited
 packages/
-  engine/       the pure game engine: cards, injected randomness and shuffle, seats
-                and teams, match state, the deal and rematch, per-viewer projections
-                and the event list (no I/O; turn rules come next)
-  protocol/     shared product values and flags (config.ts), error codes, reference IDs,
-                the telemetry schema
+  engine/       the pure game engine: cards, injected randomness and shuffle, seats,
+                the deal and rematch, apply (every rule, one module per rule group in
+                rules/), legalMoves, per-viewer projections, the bot and bot-vs-bot
+                simulation (no I/O)
+  protocol/     shared constants and flags (config.ts), error codes, reference IDs,
+                Zod schemas for the table and hub sockets and the API, the protocol
+                version and the 4 KB message size guard
 scripts/        the quality gate (gate.ts), deploy.ts, smoke-production.ts,
                 csp-headers.ts (writes the static `_headers` after the web build) and
                 hash-probe.ts (measured password-hash CPU on staging)

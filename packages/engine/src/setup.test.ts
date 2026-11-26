@@ -133,6 +133,7 @@ describe("R1 setup", () => {
       declaredBy: null,
       lastCardCalled: [false, false, false, false],
       pendingEmptyHandTurn: null,
+      partnerMayWin: false,
       winner: null,
       version: 0,
       drewThisTurn: false,

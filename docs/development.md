@@ -74,6 +74,23 @@ dev` does not. A new inline script needs no manual step: the next build hashes i
   (`packages/protocol/src/telemetry.ts`); unknown fields are refused, so nothing
   personal can be logged.
 
+### Engine and protocol
+
+- Rule tests start with the rule ID or example they prove (`R5.3 …`, `EX20 …`) and sit
+  next to their module in `packages/engine/src/rules/`. Build positions with
+  `scenario({ mode, turnSeat, hands, top, … })` and card codes such as `"9S"` (rank, then
+  `D`, `C`, `S`, `H`); it places all 52 cards exactly once. `applyOk` throws on a
+  refusal; `NO_RANDOMNESS` fails a test that needed a shuffle.
+- `properties.test.ts` plays 10,000 random games on every run (about 12 s) and checks the
+  engine invariants; a failure prints the fast-check seed to replay it.
+- `simulateMatch(mode, seed)` plays a full bot-vs-bot match, for tests and later bot
+  tables.
+- Every socket message has a strict schema in `packages/protocol/src` (`table.ts`,
+  `hub.ts`); send with `encode` and read with `decode`, which enforce the size caps.
+  Add a new message type with a sample in the schema's test, which then checks its
+  accepting and rejecting cases. Shared numbers go in `packages/protocol/src/config.ts`,
+  never in an app.
+
 ### Static checks
 
 - `pnpm typecheck`: `tsc -b` over the root `tsconfig.json`, which references every

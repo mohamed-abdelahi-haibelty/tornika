@@ -81,6 +81,7 @@ export function dealFromDeck(options: {
     playedAces,
     lastCardCalled: seats.map(() => false),
     pendingEmptyHandTurn: null,
+    partnerMayWin: false,
     winner: null,
     version: 0,
     drewThisTurn: false,
