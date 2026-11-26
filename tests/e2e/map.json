@@ -27,5 +27,14 @@
     "apps/server/src",
     "scripts/deploy.ts"
   ],
+  "tests/e2e/lobby.spec.ts": [
+    "apps/web/src/screens",
+    "apps/web/src/features/table",
+    "apps/web/src/lib",
+    "apps/web/src/components",
+    "apps/web/src/i18n",
+    "apps/server/src",
+    "packages/protocol/src"
+  ],
   "tests/e2e/prod.spec.ts": []
 }

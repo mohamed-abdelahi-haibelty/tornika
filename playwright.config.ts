@@ -46,10 +46,11 @@ export default defineConfig({
     // `@prod` specs, run only by `pnpm smoke:production` against a deployed URL.
     { name: "prod", use: { ...devices["iPhone 15"] }, grep: /@prod/ },
   ],
-  // The production build served by the Worker, with the test-only helpers enabled.
+  // The production build served by the Worker, with the test-only helpers enabled. The
+  // local D1 gets the committed migrations first, so match rows can be written.
   ...(REMOTE_URL === undefined && {
     webServer: {
-      command: "pnpm dev:worker --var E2E:1",
+      command: "pnpm db:migrate:local && pnpm dev:worker --var E2E:1",
       env: { WORKER_PORT: String(E2E_PORT), E2E: "1" },
       url: `${LOCAL_URL}/api/health`,
       reuseExistingServer: false,

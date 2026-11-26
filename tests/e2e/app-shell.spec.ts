@@ -1,17 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
 import { APP_READY, messages } from "./catalogues.ts";
+import { seedDevice } from "./device.ts";
 
 const { ar, fr, en } = messages;
 
 async function open(page: Page, path = "/"): Promise<void> {
   await page.goto(path);
   await page.locator(APP_READY).waitFor();
-}
-
-async function useLanguage(page: Page, locale: "ar" | "fr" | "en"): Promise<void> {
-  await page.addInitScript((value) => {
-    localStorage.setItem("app.locale", value);
-  }, locale);
 }
 
 test.describe("app shell", { tag: "@smoke" }, () => {
@@ -42,22 +37,19 @@ test.describe("app shell", { tag: "@smoke" }, () => {
     await open(page);
     await page.getByRole("radio", { name: /English/ }).check();
     await page.getByRole("button", { name: en.language.continue }).click();
-    await expect(
-      page.getByRole("heading", { level: 1, name: en.screens.play.title }),
-    ).toBeVisible();
+    // The character comes next on a first launch; the language is already kept.
+    await expect(page.getByRole("heading", { level: 1, name: en.character.title })).toBeVisible();
 
     await page.reload();
     await page.locator(APP_READY).waitFor();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(
-      page.getByRole("heading", { level: 1, name: en.screens.play.title }),
-    ).toBeVisible();
-    await expect(page.getByRole("radiogroup")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1, name: en.character.title })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /English/ })).toHaveCount(0);
   });
 
   test("the URL never changes while navigating tabs", async ({ page }) => {
-    await useLanguage(page, "fr");
-    await open(page, "/r/ABC123");
+    await seedDevice(page, "fr");
+    await open(page);
     const url = page.url();
     const historyLength = await page.evaluate(() => history.length);
     const tabs = page.getByRole("navigation", { name: fr.tabs.label });
@@ -71,14 +63,14 @@ test.describe("app shell", { tag: "@smoke" }, () => {
       await expect(
         page.getByRole("heading", { level: 1, name: fr.screens[tab].title }),
       ).toBeVisible();
-      await expect(page.getByText(fr.screens[tab].emptyTitle)).toBeVisible();
+      if (tab !== "play") await expect(page.getByText(fr.screens[tab].emptyTitle)).toBeVisible();
       expect(page.url()).toBe(url);
     }
     expect(await page.evaluate(() => history.length)).toBe(historyLength);
   });
 
   test("the Arabic tab bar mirrors: Play sits at the start, on the right", async ({ page }) => {
-    await useLanguage(page, "ar");
+    await seedDevice(page, "ar");
     await open(page);
     const tabs = page.getByRole("navigation", { name: ar.tabs.label });
     const play = await tabs.getByRole("button", { name: ar.tabs.play }).boundingBox();
@@ -89,7 +81,7 @@ test.describe("app shell", { tag: "@smoke" }, () => {
   test("a screen that throws shows the friendly error screen with a reference", async ({
     page,
   }) => {
-    await useLanguage(page, "en");
+    await seedDevice(page, "en");
     // Make Home's render fail in a real browser, without any test hook in the app.
     await page.addInitScript(() => {
       Object.defineProperty(Navigator.prototype, "onLine", {
@@ -119,7 +111,7 @@ test.describe("app shell", { tag: "@smoke" }, () => {
   });
 
   test("going offline shows the offline notice on Home", async ({ page, context }) => {
-    await useLanguage(page, "en");
+    await seedDevice(page, "en");
     await open(page);
     await context.setOffline(true);
     await expect(page.getByText(en.connection.offlineTitle)).toBeVisible();
