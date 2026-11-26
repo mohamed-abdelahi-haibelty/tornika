@@ -16,7 +16,10 @@ Arabic (right-to-left), French and English.
 > (`https://tornika.mohamedabdelahi2002.workers.dev`), checked by a smoke test that rolls
 > back on failure; no game feature is playable yet on a phone, but the rules engine is
 > complete (every Tornika rule, misplays and penalties, per-player views, a bot player)
-> and the protocol package defines every table and hub message. Staging also serves a voice lab (`/lab`,
+> and the protocol package defines every table and hub message. The server runs real tables:
+> create one with a code, sit, ready, start, play to the end over the table socket (actions
+> applied once and in order), reconnect with a seat token, a bot for absent players,
+> spectators, rematch, and match results in D1; no table screen uses it yet. Staging also serves a voice lab (`/lab`,
 > with an Arabic tester guide at `/lab/guide`) that measures live voice through Cloudflare
 > Realtime SFU on real phones; production does not contain it. See [Product](docs/product.md) for the plan.
 
@@ -88,9 +91,12 @@ apps/
                 (ar/fr/en catalogues), lib, components (ui/ = shadcn), features/table,
                 styles (tokens, fonts), dev/ (the component gallery at /dev/components),
                 lab/ (the staging-only voice lab at /lab)
-  server/       Cloudflare Worker: static assets, /api/* (health, version, telemetry),
-                security headers, later the Durable Objects; staging.ts + lab/ add
-                the staging-only voice lab (LabRoomDO and its SFU broker)
+  server/       Cloudflare Worker: static assets, /api/* (health, version, telemetry,
+                tables), the table socket, security headers; durable/ (TableDO, one per
+                table, with its storage wrapper; RateLimitDO; the CapacityDO stub);
+                features/table (lobby and seat-state rules, routes), features/matches
+                (match results, D1 records); staging.ts + lab/ add the staging-only
+                voice lab (LabRoomDO and its SFU broker)
     migrations/ generated D1 migrations, committed, never edited
 packages/
   engine/       the pure game engine: cards, injected randomness and shuffle, seats,

@@ -544,3 +544,72 @@ the decision, the alternatives considered, and why.
 - **Alternatives**: a separate `arbitraries.ts`.
 - **Why**: a non-test engine file may not import fast-check (the engine purity lint),
   and widening that lint's ignore list is not allowed.
+
+## 2026-11-26 — Rate limits in a Durable Object per key
+
+- **Chosen**: `RateLimitDO`, one object per key (`tableCreate:ip:<address>`,
+  `tableJoin:ip:<address>`), with a sliding window over stored timestamps; it forgets the
+  key once every hit has expired.
+- **Alternatives**: the Workers rate limiting binding; a D1 table.
+- **Why**: the binding only has 10 s and 60 s windows (we need one hour and 10 minutes),
+  and D1 would write a row on every join.
+
+## 2026-11-26 — Guest identity until accounts exist
+
+- **Chosen**: `hello` (and `POST /api/tables`) carry a random 128-bit guest token from the
+  browser; the user ID is a hash of it, so the token is never stored or sent back. Sign-in
+  replaces it behind the same `resolveUser`.
+- **Alternatives**: host = the first socket to say `hello`.
+- **Why**: anyone holding the code could otherwise take the host role.
+
+## 2026-11-26 — Visitors, players and spectators
+
+- **Chosen**: after `hello` a socket is a visitor (lobby only); `sit` makes it a player;
+  `watch` makes it a spectator (at most 8), who cannot sit. New messages `watch`, `close`
+  and `spectatorChat`.
+- **Alternatives**: every unseated socket is a spectator.
+- **Why**: "cannot sit while watching" and the cap of 8 need a distinct spectator role,
+  and a full lobby of watchers must not keep new players from seeing the seats.
+
+## 2026-11-26 — Unknown table codes answer over the socket
+
+- **Chosen**: the upgrade is accepted; `hello` gets `TABLE_NOT_FOUND` and close 4004.
+  Nothing is written for an unknown code.
+- **Alternatives**: refuse the upgrade with 404.
+- **Why**: a browser cannot read a refused upgrade's status, so the phone could not tell a
+  closed table from a network failure.
+
+## 2026-11-26 — Two rows written per action
+
+- **Chosen**: the bots' Ace memories, the next bot move's time and the match counters live
+  in the `snapshot` row, so an accepted action writes that row and one `actions` row.
+- **Alternatives**: a memory column per seat.
+- **Why**: the Durable Object budget targets one snapshot and one action row per action.
+
+## 2026-11-26 — Refused actions come with the current view
+
+- **Chosen**: `STALE` and `NOT_YOUR_TURN` are followed by a fresh `snapshot`; the
+  engine's `INVALID_ACTION` (a card not held, a second draw) is sent as `VALIDATION`.
+- **Alternatives**: a new `INVALID_ACTION` error code.
+- **Why**: the phone only needs to spring the card back; no new user message is needed.
+
+## 2026-11-26 — Leave, rematch and close
+
+- **Chosen**: Leave works during and after a match (in the lobby, `stand`); a left seat is
+  final for the match and its token no longer binds. A rematch needs every present seated
+  player (bot-played seats carry on). The host's close deletes the table at once.
+  With no human left the bots finish at once, the match is `abandoned`, leavers
+  `forfeited`, and the table closes.
+- **Alternatives**: wait for absent players before a rematch; keep a closed table for 30
+  minutes.
+- **Why**: an absent player must not block the others, and a closed table has nothing
+  left to keep.
+
+## 2026-11-26 — Test decks and test clocks
+
+- **Chosen**: a table with `meta.seed` uses a seeded RNG per version; the create route
+  accepts `seed` only with `E2E=1`. Integration tests set the seed and move timers by
+  rewriting stored times, then run the alarm.
+- **Alternatives**: a test-only timer override in the Worker.
+- **Why**: production code keeps the real 60 s, 1.2 s and 30-minute values, and the seed
+  hook is unreachable outside local test runs.

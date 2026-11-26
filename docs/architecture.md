@@ -166,12 +166,36 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   component and Workers-runtime integration tests, Playwright e2e against the built app,
   Lighthouse CI and axe. See [Development](development.md#quality-gate).
 
+- **Tables** (`apps/server/src/durable/table-do.ts`, `table-storage.ts`): one `TableDO`
+  per code (`idFromName(code)`), WebSocket Hibernation, SQLite tables `meta`, `seats`,
+  `snapshot` and `actions` created with the table and deleted with it. `POST /api/tables`
+  (10 per hour per IP, `CapacityDO.canOpenTable()` first) returns `{ code }`;
+  `GET /api/tables/<CODE>/ws` checks the Origin, then 30 joins per IP per 10 minutes
+  (`RateLimitDO`, one per key, sliding window). The first message is `hello` with the
+  guest identity (`lib/identity.ts`, `resolveUser`; the user ID is a hash of the token)
+  and optionally a seat token. A socket is a visitor (lobby only), a player (bound to one
+  seat) or a spectator (`watch`, at most 8, never a hand). Seat tokens are 128-bit, stored
+  as SHA-256, returned once on `sit`. The host starts with every seat filled and ready,
+  closes the table, toggles spectator chat. Every frame passes the 20-per-second limit
+  and `decode` (4 KB) before anything else; a violation closes with 1008.
+- **Action path**: a known `actionId` gets its stored reply; a stale `baseVersion` gets
+  `STALE` and the current view; only the socket's own seat, while taken, may act (a bot
+  only for a seat it plays); `apply`; snapshot and action row in one `transactionSync`;
+  `ack` to the sender, then `events` and `snapshot` per viewer. Refusals come with the
+  current view; the engine's `INVALID_ACTION` is sent as `VALIDATION`.
+- **Seats and the alarm**: a seat is `taken`, `away` (socket closed), `bot` (60 s later)
+  or `left` (Leave); `features/table/lib/seat-state.ts`. One alarm, set to the earliest
+  of: a seat's grace, the next bot move (1.2 s pacing), the playout when no human is left
+  (at once after the last Leave, or 30 minutes away), and storage deletion 30 minutes
+  after the last socket closed. The bot decides from its seat's projection and the Ace
+  memory kept in the snapshot row. Rematch: every present player sends `rematch`, then
+  `engine.rematch`. D1 `match` and `match_player` rows are written at the deal and at the
+  win (`features/matches/service.ts`, guarded batches, safe to repeat); the playout marks
+  the match `abandoned` and leavers `forfeited`. One `match_finished` log line per match.
+
 ## Planned
 
-- **Tables**: each table is a Durable Object that owns seats, the engine state, chat and
-  voice brokering. Actions carry an `actionId` and a `baseVersion`; the table applies
-  them one at a time and broadcasts projections. Reconnects receive a snapshot; an
-  absent seat is held and a bot plays after 60 seconds.
+- **Tables, still to come**: stakes and payouts, chat, voice brokering, quick play.
 - **Coins**: a double-entry ledger in D1. Every movement is one balanced transaction with
   an idempotency key, written in one guarded batch with the balance updates. Stakes move
   to an escrow account when the deal starts and pay out at the end. A daily job

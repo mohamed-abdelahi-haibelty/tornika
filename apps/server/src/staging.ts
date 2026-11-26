@@ -7,6 +7,7 @@ import worker from "./index";
 import { handleLabRequest } from "./lab/routes";
 
 export { LabRoomDO } from "./lab/lab-room-do";
+export { CapacityDO, RateLimitDO, TableDO } from "./index";
 
 export default {
   async fetch(request, env): Promise<Response> {

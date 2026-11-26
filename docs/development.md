@@ -91,6 +91,20 @@ dev` does not. A new inline script needs no manual step: the next build hashes i
   accepting and rejecting cases. Shared numbers go in `packages/protocol/src/config.ts`,
   never in an app.
 
+### Tables
+
+- Table tests (`tests/integration/table/`) drive real sockets through the Worker with the
+  helpers in `helpers.ts`. Use `randomIp()` per test: the per-IP limits (10 tables an
+  hour, 30 joins per 10 minutes) are real and shared by every test in a file.
+- Inspect or prepare a table's storage with `tableSql(code, sql, ...)`. Move a table's
+  clock by rewriting a stored time, then run the alarm (`runDurableObjectAlarm`):
+  `meta.empty_since` (cleanup), `seats.last_seen` (the 60 s grace), `snapshot.bot_due_at`
+  (the bot's next move).
+- A repeatable deck: set `meta.seed` before `start`. Over HTTP, `POST /api/tables` takes
+  `seed` only when the Worker runs with `E2E=1` (local e2e); it is refused elsewhere.
+- Later e2e specs share one address, so the per-IP join limit counts every socket the
+  whole suite opens.
+
 ### Static checks
 
 - `pnpm typecheck`: `tsc -b` over the root `tsconfig.json`, which references every
