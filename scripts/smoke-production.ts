@@ -116,7 +116,12 @@ const rollback = spawnSync(
   ],
   { cwd: "apps/server", stdio: "inherit" },
 );
-const nowServing = await fetchSha();
+// A rollback takes a few seconds to reach every edge: report once the failed SHA is gone.
+let nowServing = await fetchSha();
+for (let i = 0; rollback.status === 0 && nowServing === expected && i < 12; i += 1) {
+  await new Promise((resolve) => setTimeout(resolve, 5_000));
+  nowServing = await fetchSha();
+}
 console.error(
   `${name}: FAIL — ${failed.length > 0 ? failed.join("; ") : "see the Playwright output above"}`,
 );
