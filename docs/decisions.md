@@ -3,6 +3,28 @@
 Notable technical and product choices, newest first. One entry per decision: the date,
 the decision, the alternatives considered, and why.
 
+## 2026-11-26 — Guarded D1 batches fail through an in-SQL check
+
+- **Chosen**: `runGuardedBatch` follows each guarded statement with
+  `SELECT CASE WHEN changes() = 0 THEN json('guard') END` in the same D1 batch. A 0-row
+  change makes that statement raise an error, so D1 rolls the whole batch back.
+- **Alternatives**: read the changed-row counts after the batch and undo with a second
+  write (not atomic: a crash in between leaves a partial write); SQLite `RAISE()` (only
+  allowed inside triggers); a trigger per table (hidden logic spread across migrations).
+- **Why**: D1 has no interactive transactions, and a 0-row `UPDATE` is not an error by
+  itself. Checking inside the batch is the only way to fail the batch atomically with no
+  extra rows written. The helper recognises the check's error ("malformed JSON") and
+  throws `GuardFailedError`.
+
+## 2026-11-26 — Each integration file empties the database itself
+
+- **Chosen**: a Vitest setup file applies the committed migrations and deletes every app
+  row before each integration test file.
+- **Alternatives**: rely on the Workers Vitest plugin's storage isolation.
+- **Why**: the plugin has no isolation option to pin this behaviour, so an explicit reset
+  makes "every file starts empty" true whatever the plugin does. It costs a few local
+  statements per file.
+
 ## 2026-11-25 — Gate tooling: Vitest 5 with the Workers Vitest plugin
 
 - **Chosen**: Vitest 5 with `@cloudflare/vitest-plugin`; integration tests call the
