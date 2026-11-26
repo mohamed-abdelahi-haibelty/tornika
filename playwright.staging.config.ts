@@ -26,7 +26,6 @@ export default defineConfig({
       name: "chromium-voice",
       use: {
         ...devices["Desktop Chrome"],
-        permissions: ["microphone", "clipboard-read", "clipboard-write"],
         launchOptions: {
           args: [
             "--use-fake-ui-for-media-stream",

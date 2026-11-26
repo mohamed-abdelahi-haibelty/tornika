@@ -7,7 +7,7 @@
  *                                       with the voice lab (`TORNIKA_LAB=1`) first
  */
 import { execFileSync } from "node:child_process";
-import { rmSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 
 const arg = process.argv[2];
 if (arg !== "production" && arg !== "staging") {
@@ -33,6 +33,8 @@ if (target === "production") {
   }
   sha = process.env["WORKERS_CI_COMMIT_SHA"] ?? fail("WORKERS_CI_COMMIT_SHA is not set");
 } else {
+  // The laptop's wrangler credentials (`CLOUDFLARE_API_TOKEN`, see .env.example), if any.
+  if (existsSync(".env.local")) process.loadEnvFile(".env.local");
   // A dirty tree would serve code that the reported SHA does not describe.
   if (git("status", "--porcelain") !== "") fail("commit your changes first");
   sha = git("rev-parse", "HEAD");

@@ -6,8 +6,11 @@ function roomCode(): string {
   return `T${String(Math.floor(Math.random() * 1e6)).padStart(6, "0")}`;
 }
 
+/** Contexts made with `browser.newContext()` do not inherit the config's `use` options. */
+const PERMISSIONS = ["microphone", "clipboard-read", "clipboard-write"];
+
 async function sit(browser: Browser, room: string, name: string, listen = false): Promise<Page> {
-  const context = await browser.newContext();
+  const context = await browser.newContext({ permissions: PERMISSIONS });
   const page = await context.newPage();
   await page.goto(`/lab?room=${room}&name=${name}${listen ? "&listen=1" : ""}`);
   await page.getByTestId("lab-join").click();

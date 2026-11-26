@@ -44,13 +44,15 @@ committed.
 | File                            | Copy to                 | Holds                                                                                                                                                                                                                                                                     |
 | ------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/server/.dev.vars.example` | `apps/server/.dev.vars` | Worker variables and secrets for local development: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SFU_APP_ID`, `SFU_APP_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `HASH_SALT`, `ADMIN_USER_IDS`, `ALLOWED_ORIGINS`, `E2E` |
-| `.env.example`                  | `.env.local`            | Shell values for checks against deployed environments: `PROD_URL`, `STAGING_URL`, and optionally `CLOUDFLARE_API_TOKEN` (otherwise the `wrangler login` session is used)                                                                                                  |
+| `.env.example`                  | `.env.local`            | Shell values for the scripts that reach deployed environments: `PROD_URL`, `STAGING_URL`, and optionally `CLOUDFLARE_API_TOKEN` with `CLOUDFLARE_ACCOUNT_ID` (otherwise the `wrangler login` session is used)                                                             |
 
-Only `ALLOWED_ORIGINS` and `E2E` are read so far. `ALLOWED_ORIGINS` (comma-separated)
+Only `ALLOWED_ORIGINS`, `E2E` and, in staging, `SFU_APP_ID` and `SFU_APP_SECRET` (the
+voice lab's SFU app, stored as Worker secrets) are read so far. `ALLOWED_ORIGINS` (comma-separated)
 adds origins allowed to call the JSON API besides the Worker's own; production and
 staging leave it unset. `E2E` is for local test runs only and is never set in staging or
 production. `BUILD_SHA` and `BUILT_AT` are not in these files: they are
-set by the deploy (see Deployment).
+set by the deploy (see Deployment). `TORNIKA_LAB=1` is a build flag, not a Worker
+variable: only the staging deploy sets it (see Voice lab).
 
 ### App shell, languages and headers
 
@@ -133,6 +135,12 @@ every row from the app's tables, so **each file starts from a migrated, empty da
 Tests in the same file share that database, so each test creates its own rows with the
 factories in `tests/integration/factories.ts` (`testId()` for unique keys,
 `createMeta()`); add a factory there when a feature adds a table.
+
+Two Vitest projects run integration tests: `integration` (the production Worker, every
+file except `tests/integration/lab/`) and `integration-lab` (the same configuration with
+the wrangler `staging` environment, whose entry adds the voice lab and binds
+`LAB_ROOM`). The gate runs both. `evictDurableObject(stub, { webSockets })` from
+`cloudflare:test` resets a Durable Object's memory to test hibernation and reconnects.
 
 ## Quality gate
 
@@ -306,7 +314,10 @@ old schema; this is also why migrations only add (a rollback does not undo them)
 
 - **Staging**: `pnpm deploy:staging` builds, then deploys with the local `HEAD` as the
   SHA. It refuses to run on a dirty working tree, because the reported SHA would not
-  describe the deployed code. Needs `wrangler login`.
+  describe the deployed code. It builds with `TORNIKA_LAB=1` (the voice lab) and deletes
+  `apps/web/out` afterwards, even on failure, so the gate never reuses a lab build.
+  Wrangler credentials come from `.env.local` (`CLOUDFLARE_API_TOKEN` and
+  `CLOUDFLARE_ACCOUNT_ID`) or the `wrangler login` session.
 - **Production**: never deployed from a laptop. Workers Builds watches `main` (builds for
   other branches are off) with build command `pnpm build`, deploy command
   `pnpm deploy:production`, root directory `/` and the build variable `NODE_VERSION=24`.
@@ -337,7 +348,25 @@ from `.env.local`. The rollback uses the `wrangler login` session, or
 deployment; the fix then goes forward through a normal PR.
 
 `@prod` specs live in `tests/e2e/` and are never run by the gate. The gate refuses to
-start while `E2E_BASE_URL` is set, so it always tests the local build.
+start while `E2E_BASE_URL` is set, so it always tests the local build. The `@prod` check
+that production has no voice lab is skipped when the target is `STAGING_URL`.
+
+### Voice lab (staging)
+
+Open `https://tornika-staging.mohamedabdelahi2002.workers.dev/lab` on two or more
+devices with the same room code (`?room=ABC123&name=Ali`, `&listen=1` for a listener),
+press **Join**, then **Sit** (the tap that unlocks audio, sets the iPhone audio session
+to play-and-record, captures the microphone and requests Wake Lock). The panel shows the
+room and ICE states, RTT, jitter, packet loss, concealed audio, audio level and remote
+tracks once a second, and "Time to recover": it starts when the page is hidden and stops
+at the first sample with audio flowing after it is visible again. DTX and 32/24 kbps
+apply to the next publication (**Apply settings**); FEC is always on. **Copy results**
+copies a plain-text report for the device results table.
+
+`pnpm test:voice` runs `tests/staging/*.spec.ts` (tag `@voice`) with
+`playwright.staging.config.ts` in Chromium with a fake microphone against `STAGING_URL`:
+two players hear each other, the panel measures and copies, and a listener is refused a
+publishing track. Deploy the branch to staging first; the gate does not run these specs.
 
 ## Workflow
 

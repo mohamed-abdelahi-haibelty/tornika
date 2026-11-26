@@ -3,6 +3,64 @@
 Notable technical and product choices, newest first. One entry per decision: the date,
 the decision, the alternatives considered, and why.
 
+## 2026-11-26 — The voice lab exists only in the staging build
+
+- **Chosen**: the staging Worker has its own entry (`src/staging.ts` = the production
+  Worker plus `/api/lab/*` and `LabRoomDO`, bound only in `env.staging`); the `/lab` page
+  is a page only when the web build adds the `lab.tsx` page extension (`TORNIKA_LAB=1`,
+  set by the staging deploy). An e2e spec in the gate and a `@prod` spec in the production
+  smoke prove the production build has neither.
+- **Alternatives**: one bundle with the lab hidden behind a runtime flag or a 404 (the
+  code would still ship to production); a separate lab Worker (a second deploy, URL and
+  set of secrets to keep in sync).
+- **Why**: the task requires that production does not contain the lab, and a separate
+  entry keeps the staging Worker identical to production everywhere else.
+
+## 2026-11-26 — One SDP exchange per SFU session, enforced on both sides
+
+- **Chosen**: the phone queues its own subscriptions and publishes one at a time; the
+  room also records "busy" per session in the socket attachment and answers an
+  overlapping request with `SFU_BUSY`. A subscription stays busy until the phone's answer
+  is accepted by `renegotiate`.
+- **Alternatives**: a promise queue in the Durable Object (lost when it hibernates
+  between the offer and the answer); trusting the client alone.
+- **Why**: the SFU can reject overlapping exchanges with HTTP 406, and Durable Object
+  input gates do not hold across the SFU `fetch`; the attachment survives hibernation.
+
+## 2026-11-26 — Voice specs against staging run outside the gate
+
+- **Chosen**: `pnpm test:voice` (`playwright.staging.config.ts`, `tests/staging/`) runs
+  the `@voice` lab specs in Chromium against `STAGING_URL`; the lab's server logic is in
+  the gate through the `integration-lab` Vitest project (the staging Worker in the
+  Workers runtime).
+- **Alternatives**: running them in the gate (the gate tests the local production build
+  and refuses deployed URLs); a local SFU stand-in (would not prove the real SFU).
+- **Why**: the lab exists only on staging, and the point is to prove the real SFU path.
+
+## 2026-11-26 — Only the staging SFU app exists for now
+
+- **Chosen**: the Realtime SFU app `tornika-staging` was created through the account API
+  and its ID and secret stored as Worker secrets of `tornika-staging`. The production app
+  is created by the task that brings voice to production tables.
+- **Alternatives**: create the production app now as well.
+- **Why**: an app secret is shown only once, at creation; its only proper home is the
+  production Worker's secrets, and production changes only through a merge to `main`.
+
+## 2026-11-26 — Wrangler runs with an account API token on the laptop
+
+- **Chosen**: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in `.env.local`, loaded
+  by the staging deploy and the production smoke test (rollback).
+- **Alternatives**: the `wrangler login` session (it stopped authenticating on this
+  machine).
+- **Why**: the token works unattended and its permissions are listed in `.env.example`.
+
+## 2026-11-26 — The voice lab's screen is in English only
+
+- **Chosen**: the `/lab` texts are hard-coded English, outside the catalogues.
+- **Alternatives**: catalogue keys in `ar`, `fr` and `en`.
+- **Why**: it is a staging-only measurement tool for the team, never shown to players,
+  and is replaced by the real voice client.
+
 ## 2026-11-26 — The first paint carries only the splash cards
 
 - **Chosen**: the client app is its own chunk (`next/dynamic`, no server render), and

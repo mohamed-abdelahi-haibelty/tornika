@@ -32,7 +32,7 @@ function Metric({ label, value, id }: { label: string; value: string; id: string
   );
 }
 
-const show = (value: number | null | undefined, unit = "") =>
+const show = (value: number | string | null | undefined, unit = "") =>
   value === null || value === undefined ? "—" : `${String(value)}${unit}`;
 
 const noSubscription = () => () => undefined;
@@ -227,7 +227,11 @@ function Lab({ search }: { search: string }) {
             <Metric id="lab-jitter" label="Jitter" value={show(sample?.jitterMs, " ms")} />
             <Metric id="lab-loss" label="Packet loss" value={show(sample?.lossPct, "%")} />
             <Metric id="lab-concealed" label="Concealed" value={show(sample?.concealedPct, "%")} />
-            <Metric id="lab-audio-level" label="Audio level" value={show(sample?.audioLevel)} />
+            <Metric
+              id="lab-audio-level"
+              label="Audio level"
+              value={show(sample?.audioLevel === null ? null : sample?.audioLevel.toFixed(2))}
+            />
             <Metric
               id="lab-remote-tracks"
               label="Remote tracks"
