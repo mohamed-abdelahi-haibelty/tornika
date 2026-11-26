@@ -1,0 +1,113 @@
+import { PROTOCOL_VERSION, type TableServerMessage } from "@tornika/protocol";
+import { describe, expect, it } from "vitest";
+import { INITIAL_TABLE, reduceTable, type TableData } from "./store";
+
+type Projection = Extract<TableServerMessage, { type: "snapshot" }>["view"];
+
+const view = (version: number, hand: number[]): Projection => ({
+  mode: "1v1",
+  viewer: 0,
+  dealerSeat: 1,
+  turnSeat: 0,
+  hand,
+  handCounts: [hand.length, 5],
+  drawPileCount: 41,
+  topCard: 12,
+  requiredSuit: 0,
+  requiredRank: 12,
+  declaredBy: null,
+  pendingAttack: null,
+  lastCardCalled: [false, false],
+  pendingEmptyHandTurn: null,
+  drewThisTurn: false,
+  winner: null,
+  version,
+});
+
+const lobby: Extract<TableServerMessage, { type: "lobby" }> = {
+  type: "lobby",
+  seats: [
+    {
+      userId: null,
+      name: "Seira",
+      avatar: "seira",
+      guest: true,
+      bot: false,
+      ready: false,
+      connected: true,
+    },
+    null,
+  ],
+  spectators: 2,
+  host: 0,
+  settings: { mode: "1v1", stake: "friendly", spectatorChat: true },
+};
+
+const start: TableData = { ...INITIAL_TABLE, code: "K7TQ2M" };
+
+describe("reduceTable", () => {
+  it("welcome sets the role and seat; a seat token is kept until a new one arrives", () => {
+    const seated = reduceTable(start, {
+      type: "welcome",
+      protocol: PROTOCOL_VERSION,
+      role: "player",
+      seat: 1,
+      seatToken: "f".repeat(32),
+    });
+    expect(seated).toMatchObject({ role: "player", seat: 1, seatToken: "f".repeat(32) });
+
+    const again = reduceTable(seated, {
+      type: "welcome",
+      protocol: PROTOCOL_VERSION,
+      role: "player",
+      seat: 1,
+    });
+    expect(again.seatToken).toBe("f".repeat(32));
+  });
+
+  it("leaving the seat drops the seat token", () => {
+    const seated: TableData = { ...start, role: "player", seat: 1, seatToken: "f".repeat(32) };
+    const visitor = reduceTable(seated, {
+      type: "welcome",
+      protocol: PROTOCOL_VERSION,
+      role: "visitor",
+      seat: null,
+    });
+    expect(visitor).toMatchObject({ role: "visitor", seat: null, seatToken: null });
+  });
+
+  it("a snapshot replaces the view and version wholesale", () => {
+    const first = reduceTable(start, { type: "snapshot", version: 4, view: view(4, [1, 2, 3]) });
+    const second = reduceTable(first, { type: "snapshot", version: 5, view: view(5, [9]) });
+    expect(second.view?.hand).toEqual([9]);
+    expect(second.version).toBe(5);
+  });
+
+  it("keeps the latest events for animation and their version", () => {
+    const next = reduceTable(start, {
+      type: "events",
+      version: 6,
+      events: [{ type: "TurnChanged", seat: 1 }],
+    });
+    expect(next.events).toEqual([{ type: "TurnChanged", seat: 1 }]);
+    expect(next.version).toBe(6);
+  });
+
+  it("stores the lobby as sent", () => {
+    expect(reduceTable(start, lobby).lobby).toEqual(lobby);
+  });
+
+  it("TABLE_NOT_FOUND marks the table gone; other errors are kept for the screen", () => {
+    expect(reduceTable(start, { type: "error", code: "TABLE_NOT_FOUND" }).gone).toBe(true);
+    const full = reduceTable(start, { type: "error", code: "TABLE_FULL", actionId: "abcdefgh" });
+    expect(full.gone).toBe(false);
+    expect(full.error).toEqual({ code: "TABLE_FULL", actionId: "abcdefgh" });
+  });
+
+  it("an older snapshot never overwrites a newer one", () => {
+    const newer = reduceTable(start, { type: "snapshot", version: 9, view: view(9, [1]) });
+    const older = reduceTable(newer, { type: "snapshot", version: 8, view: view(8, [1, 2]) });
+    expect(older.version).toBe(9);
+    expect(older.view?.hand).toEqual([1]);
+  });
+});
