@@ -9,3 +9,5 @@ export * from "./project";
 export type * from "./actions";
 export * from "./apply";
 export * from "./legal-moves";
+export * from "./bot";
+export * from "./simulate";

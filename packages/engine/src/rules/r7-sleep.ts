@@ -6,7 +6,7 @@ import { passTurnTo } from "./r2-turn";
 import { isSpentAce } from "./r3-legal";
 
 /** Terms, R7, R8.1: a 7, a 9 or a spent Ace. Ask before the card is played. */
-export function isSleepCard(state: GameState, card: Card): boolean {
+export function isSleepCard(state: Pick<GameState, "playedAces">, card: Card): boolean {
   return isSevenOrNine(card) || isSpentAce(state, card);
 }
 

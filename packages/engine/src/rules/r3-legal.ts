@@ -1,8 +1,17 @@
 import { ACE, NINE, SEVEN, isAce, isJack, rankOf, suitOf, type Card, type Rank } from "../cards";
 import type { GameState } from "../state";
 
+/**
+ * What legality depends on: the requirement, a pending attack and which Aces were played.
+ * The full state satisfies it; the bot builds one from its projection and its memory.
+ */
+export type LegalityView = Pick<
+  GameState,
+  "requiredSuit" | "requiredRank" | "pendingAttack" | "playedAces"
+>;
+
 /** R5.7, Terms: a live Ace has not been played in this match. */
-export function isLiveAce(state: GameState, card: Card): boolean {
+export function isLiveAce(state: Pick<GameState, "playedAces">, card: Card): boolean {
   return isAce(card) && !state.playedAces.includes(suitOf(card));
 }
 
@@ -12,7 +21,7 @@ export function markAcePlayed(state: GameState, card: Card): void {
 }
 
 /** Terms, R8: a spent Ace was played earlier and came back through recycling. */
-export function isSpentAce(state: GameState, card: Card): boolean {
+export function isSpentAce(state: Pick<GameState, "playedAces">, card: Card): boolean {
   return isAce(card) && state.playedAces.includes(suitOf(card));
 }
 
@@ -29,7 +38,7 @@ export function matchesRank(card: Card, rank: Rank): boolean {
  * (R3.4); otherwise the active suit (declared or not, R3.3), the requirement's rank (7 and
  * 9 alike, R3.2; a spent Ace only as an Ace, R3.5), or a Valet.
  */
-export function isLegalCard(state: GameState, card: Card): boolean {
+export function isLegalCard(state: LegalityView, card: Card): boolean {
   if (state.pendingAttack !== null) return isLiveAce(state, card);
   return (
     isJack(card) || suitOf(card) === state.requiredSuit || matchesRank(card, state.requiredRank)

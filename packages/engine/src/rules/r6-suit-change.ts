@@ -10,7 +10,7 @@ import { mustDeclareSuit } from "./r4-valet";
  * declare any suit. The rank is the requirement's, not the top card's, after a misplay
  * (R14.2).
  */
-export function mayDeclareSuit(state: GameState, card: Card): boolean {
+export function mayDeclareSuit(state: Pick<GameState, "requiredRank">, card: Card): boolean {
   return mustDeclareSuit(card) || matchesRank(card, state.requiredRank);
 }
 
