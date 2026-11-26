@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import { messages } from "./catalogues.ts";
+import { type Locale, seedDevice } from "./device.ts";
+import { createTable, newPlayer, open } from "./players.ts";
+import { aceChainPolicy, findPlan } from "./script.ts";
+import { play, seatPlayers } from "./table-driver.ts";
 
 interface A11yPage {
   name: string;
@@ -9,18 +14,23 @@ interface A11yPage {
   ready?: string;
   /** A language already chosen on this device (skips the first-launch picker). */
   locale?: string;
+  /** A guest with a character exists on this device (Home instead of the character picker). */
+  guest?: boolean;
 }
 
 const pages = JSON.parse(
   readFileSync(new URL("a11y-pages.json", import.meta.url), "utf8"),
 ) as A11yPage[];
 
-for (const { name, path, ready, locale } of pages) {
+for (const { name, path, ready, locale, guest } of pages) {
   test(`${name} has no axe violations`, { tag: "@a11y" }, async ({ page }) => {
     if (locale !== undefined) {
-      await page.addInitScript((value) => {
-        localStorage.setItem("app.locale", value);
-      }, locale);
+      if (guest === true) await seedDevice(page, locale as Locale);
+      else {
+        await page.addInitScript((value) => {
+          localStorage.setItem("app.locale", value);
+        }, locale);
+      }
     }
     await page.goto(path);
     if (ready !== undefined) await page.locator(ready).first().waitFor();
@@ -28,3 +38,43 @@ for (const { name, path, ready, locale } of pages) {
     expect(results.violations).toEqual([]);
   });
 }
+
+async function expectNoViolations(page: Page) {
+  // Run inside the page: the blank page axe opens to merge results misreads extra contexts.
+  const results = await new AxeBuilder({ page }).setLegacyMode().analyze();
+  expect(results.violations).toEqual([]);
+}
+
+test(
+  "the lobby, sit view, table and results have no axe violations",
+  { tag: "@a11y" },
+  async ({ browser }) => {
+    test.setTimeout(120_000);
+    const host = await newPlayer(browser, "en", { name: "Seira", character: "seira", named: true });
+    await open(host, "/");
+    const code = await createTable(host, "1v1");
+    await expectNoViolations(host);
+    await host.getByRole("button", { name: messages.en.common.close }).click();
+    await expectNoViolations(host);
+    const visitor = await newPlayer(browser, "ar", {
+      name: "Mika",
+      character: "mika",
+      named: true,
+    });
+    await open(visitor, `/r/${code}`);
+    await visitor.getByRole("button", { name: messages.ar.lobby.sit }).waitFor();
+    await expectNoViolations(visitor);
+    await host.context().close();
+    await visitor.context().close();
+
+    const plan = findPlan("1v1", aceChainPolicy, () => true);
+    const players = await seatPlayers(browser, "1v1", plan.seed, [
+      { locale: "ar", name: "Seira", character: "seira" },
+      { locale: "en", name: "Mika", character: "mika" },
+    ]);
+    for (const { page } of players) await expectNoViolations(page);
+    await play(plan, players);
+    for (const { page } of players) await expectNoViolations(page);
+    for (const { page } of players) await page.context().close();
+  },
+);

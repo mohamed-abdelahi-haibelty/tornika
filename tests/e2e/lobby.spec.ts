@@ -34,11 +34,15 @@ async function journey(browser: Browser): Promise<void> {
     const record = (name: string) => {
       seen[name] = tapping;
     };
-    const resume = AudioContext.prototype.resume;
-    AudioContext.prototype.resume = function (this: AudioContext) {
-      record("resume");
-      return resume.call(this);
-    };
+    const prototype = AudioContext.prototype;
+    const original = Object.getOwnPropertyDescriptor(prototype, "resume");
+    Object.defineProperty(prototype, "resume", {
+      configurable: true,
+      value(this: AudioContext): Promise<void> {
+        record("resume");
+        return Reflect.apply(original?.value as () => Promise<void>, this, []);
+      },
+    });
     const request = (): Promise<unknown> => {
       record("wakeLock");
       return Promise.resolve({ release: () => Promise.resolve() });

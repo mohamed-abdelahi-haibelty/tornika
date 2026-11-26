@@ -5,16 +5,24 @@
     "ready": "html[data-ready=true]"
   },
   {
+    "name": "Character picker (en)",
+    "path": "/",
+    "ready": "html[data-ready=true]",
+    "locale": "en"
+  },
+  {
     "name": "Home (ar)",
     "path": "/",
     "ready": "html[data-ready=true]",
-    "locale": "ar"
+    "locale": "ar",
+    "guest": true
   },
   {
     "name": "Home (en)",
     "path": "/",
     "ready": "html[data-ready=true]",
-    "locale": "en"
+    "locale": "en",
+    "guest": true
   },
   {
     "name": "Component gallery (ar)",

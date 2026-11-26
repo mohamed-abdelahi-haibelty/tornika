@@ -35,7 +35,7 @@ const ENGINE_RANKS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 
 /** The uniform scale that fits the stage inside the element. */
 function useStageScale() {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLElement>(null);
   const [box, setBox] = useState({ scale: 1, top: 0 });
   useLayoutEffect(() => {
     const element = ref.current;
@@ -230,7 +230,7 @@ export function GameView({
     : null;
 
   return (
-    <div
+    <main
       ref={stageRef}
       data-version={version ?? ""}
       data-dealer={view.dealerSeat}
@@ -536,6 +536,6 @@ export function GameView({
           </>
         )}
       </div>
-    </div>
+    </main>
   );
 }
