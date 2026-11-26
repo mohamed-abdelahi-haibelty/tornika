@@ -162,6 +162,27 @@ describe("table message details", () => {
     ).toBe(false);
   });
 
+  it("R10.5 v1 has no Caught action for a missed Last card call", () => {
+    const caught = {
+      type: "action",
+      actionId: ACTION_ID,
+      baseVersion: 0,
+      action: { type: "Caught" },
+    };
+    expect(tableClientMessageSchema.safeParse(caught).success).toBe(false);
+  });
+
+  it("R13.1 there is no private team channel: chat goes to the table or the spectators", () => {
+    const chat = (channel: string) => ({
+      type: "chat.send",
+      actionId: ACTION_ID,
+      channel,
+      text: "hi",
+    });
+    expect(tableClientMessageSchema.safeParse(chat("table")).success).toBe(true);
+    expect(tableClientMessageSchema.safeParse(chat("team")).success).toBe(false);
+  });
+
   it("a private stake is Friendly or a multiple of 100 from 100 to 1,000,000", () => {
     const lobby = serverSamples["lobby"]?.message ?? {};
     const withStake = (stake: unknown) => ({

@@ -37,7 +37,7 @@ describe("R10 last card", () => {
     });
   });
 
-  it("R10.1 a call lapses once the hand holds more than one card", () => {
+  it("R10.6 a call lapses once the hand holds more than one card", () => {
     const called = scenario({
       mode: "1v1",
       turnSeat: 1,
@@ -50,7 +50,7 @@ describe("R10 last card", () => {
     expect(state.lastCardCalled[1]).toBe(false);
   });
 
-  it("R10.1 a call stays while the hand holds one card", () => {
+  it("R10.6 a call stays while the hand holds one card", () => {
     const called = scenario({
       mode: "1v1",
       turnSeat: 0,

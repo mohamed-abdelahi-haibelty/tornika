@@ -85,7 +85,7 @@ describe("R14 misplays and penalties", () => {
     ]);
   });
 
-  it("R14.3 any other card against an attack, a Valet included, is also a 4-card misplay", () => {
+  it("R5.9 R14.3 any other card against an attack, a Valet included, is also a 4-card misplay", () => {
     for (const play of ["JS", "7S"]) {
       const { state, events } = applyOk(attacked(`${play} 9C`), {
         type: "PlayCard",

@@ -102,7 +102,7 @@ describe("R11 winning", () => {
     expect(drawn.pendingEmptyHandTurn).toBeNull();
   });
 
-  it("R11.2 the drawn card wins only once announced", () => {
+  it("R10.6 R11.2 the drawn card wins only once announced", () => {
     const empty = applyOk(lastCard("9H"), { type: "PlayCard", seat: 0, card: card("9H") }).state;
     const drawn = applyOk(empty, { type: "Draw", seat: 0 }).state;
     const unannounced = applyOk(drawn, { type: "PlayCard", seat: 0, card: card("KH") });
