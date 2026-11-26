@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type LabState, VoiceLab } from "./lab-client";
-import { formatResults } from "./results";
+import { type LaunchMode, formatResults } from "./results";
 import type { OpusSettings } from "./sdp";
 
 /**
@@ -36,6 +36,14 @@ const show = (value: number | string | null | undefined, unit = "") =>
   value === null || value === undefined ? "—" : `${String(value)}${unit}`;
 
 const noSubscription = () => () => undefined;
+
+/** iOS Safari reports the Home Screen web app through `navigator.standalone`, others through the media query. */
+function launchMode(): LaunchMode {
+  const iosStandalone = "standalone" in navigator && navigator.standalone === true;
+  return iosStandalone || matchMedia("(display-mode: standalone)").matches
+    ? "installed app"
+    : "browser tab";
+}
 
 /** Renders on the client only: the URL pre-fills the form (`?room=ABC123&name=A&listen=1`). */
 export function LabScreen() {
@@ -78,6 +86,7 @@ function Lab({ search }: { search: string }) {
       formatResults({
         at: new Date(),
         userAgent: navigator.userAgent,
+        launch: launchMode(),
         room,
         mode: listenOnly ? "listener" : "player",
         settings: s.settings,
