@@ -7,7 +7,9 @@ play money only: they can never be bought, sold or cashed out.
 ## Built
 
 No player-facing feature yet: the app shows a placeholder page, and invite links
-(`/r/<CODE>`) already open the app.
+(`/r/<CODE>`) already open the app. The visual system exists: the night-table look, the
+owner's deck and characters, and every shared component in Arabic (right-to-left),
+French and English, ready for the screens (see [Design system](design-system.md)).
 
 ## Planned
 

@@ -9,7 +9,8 @@ Arabic (right-to-left), French and English.
 
 > **Status:** Foundation. The workspace, a placeholder page, the Worker that serves it and
 > its D1 database (local, staging and production, with migrations) exist, with the local
-> quality gate. Every merge to `main` deploys production
+> quality gate and the design system (tokens, fonts, shared and table components, and a
+> test-only component gallery). Every merge to `main` deploys production
 > (`https://tornika.mohamedabdelahi2002.workers.dev`), checked by a smoke test that rolls
 > back on failure; no game feature is built yet. See [Product](docs/product.md) for the plan.
 
@@ -75,7 +76,9 @@ Production is deployed only by Cloudflare Workers Builds on merge to `main`
 
 ```
 apps/
-  web/          Next.js static export: entry routes / and /r/[code], screens, lib
+  web/          Next.js static export: entry routes / and /r/[code], screens, lib,
+                components (ui/ = shadcn), features/table, styles (tokens, fonts),
+                dev/ (the component gallery at /dev/components)
   server/       Cloudflare Worker: static assets, /api/*, later the Durable Objects
     migrations/ generated D1 migrations, committed, never edited
 packages/
@@ -91,4 +94,5 @@ docs/           developer documentation
 - [Product](docs/product.md): what the product does, built and planned
 - [Architecture](docs/architecture.md): stack, boundaries, invariants
 - [Development](docs/development.md): setup, environment, tests and the quality gate
+- [Design system](docs/design-system.md): tokens, fonts, components and the gallery
 - [Decisions](docs/decisions.md): notable choices and why

@@ -1,0 +1,58 @@
+/* Tornika design tokens — Tailwind v4 (@theme) for shadcn/ui. Generated with the design handoff. */
+@import "./fonts/fonts.css";
+
+@theme {
+  --color-background: #151922;
+  --color-background-2: #1b202b;
+  --color-surface: #1f2531;
+  --color-surface-2: #272e3b;
+  --color-ink: #efe6d8;
+  --color-ink-2: #cfc5b4;
+  --color-muted: #9a9284;
+  --color-line: rgba(214,186,150,.16);
+  --color-line-2: rgba(214,186,150,.30);
+  --color-copper: #e2763f;
+  --color-copper-deep: #c45a2c;
+  --color-copper-text: #f0a173;
+  --color-sage: #86b38c;
+  --color-red: #e46356;
+  --color-red-text: #f08a7f;
+  --color-gold: #e2a24f;
+  --color-gold-text: #f3c98a;
+  --color-team-b: #8fa6c9;
+  --color-suit-red: #c83a2e;
+  --color-suit-black: #1d1f26;
+
+  --font-sans: "EB Garamond", "Noto Naskh Arabic", Georgia, serif;
+  --font-display: "Cormorant Garamond", "Amiri", serif;
+  --font-arabic: "Noto Naskh Arabic", "EB Garamond", serif;
+  --font-arabic-display: "Amiri", "Noto Naskh Arabic", serif;
+
+  --text-caption: 12.5px;  --text-small: 13.5px;  --text-body: 16px;  --text-body-lg: 17px;
+  --text-title: 19px;  --text-h2: 24px;  --text-h1: 34px;  --text-hero: 44px;
+
+  --spacing: 4px;
+  --radius-xs: 5px;   /* card back */
+  --radius-sm: 7px;   /* card face */
+  --radius-md: 12px;  /* buttons, header buttons, game action */
+  --radius-lg: 14px;  /* app buttons, fields */
+  --radius-xl: 18px;  /* panels, lists */
+  --radius-2xl: 26px; /* sheets */
+  --radius-table: 38px; /* table frame */
+
+  --shadow-card: 0 8px 18px -6px rgb(0 0 0 / .65);
+  --shadow-sheet: 0 -24px 60px rgb(0 0 0 / .6);
+  --shadow-glow-copper: 0 0 0 2px rgb(226 118 63 / .5), 0 0 26px 4px rgb(226 118 63 / .45);
+  --shadow-glow-sage: 0 0 0 2.5px #86b38c, 0 0 18px rgb(134 179 140 / .4);
+  --shadow-glow-red: 0 0 0 3px #e46356, 0 0 26px 6px rgb(228 99 86 / .5);
+
+  --ease-spring: cubic-bezier(.3, 1.4, .5, 1);
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --duration-turn: 200ms;  --duration-play: 250ms;  --duration-suit: 250ms;  --duration-attack: 500ms;
+  --duration-sleep: 600ms; --duration-deal: 1500ms; --duration-coins: 1500ms; --duration-reaction: 2000ms;
+}
+
+:root { color-scheme: dark; }
+html[lang="ar"] { font-family: var(--font-arabic); }
+.num { font-variant-numeric: lining-nums tabular-nums; direction: ltr; unicode-bidi: isolate; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }

@@ -1,5 +1,14 @@
 {
   "tests/e2e/a11y.spec.ts": [],
+  "tests/e2e/design-system.spec.ts": [
+    "apps/web/src/components",
+    "apps/web/src/features/table",
+    "apps/web/src/dev",
+    "apps/web/src/app/dev",
+    "apps/web/src/styles",
+    "apps/web/src/lib",
+    "apps/server/src/index.ts"
+  ],
   "tests/e2e/entry.spec.ts": ["apps/web/src/app", "apps/server/src"],
   "tests/e2e/prod.spec.ts": []
 }

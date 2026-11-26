@@ -3,6 +3,57 @@
 Notable technical and product choices, newest first. One entry per decision: the date,
 the decision, the alternatives considered, and why.
 
+## 2026-11-26 — The Tailwind theme is exactly the design tokens
+
+- **Chosen**: the design's `tokens.css` is copied unchanged as the theme, after a reset
+  that removes Tailwind's default palette; a test keeps it equal to `tokens.json`, and
+  another rejects raw hex colours and arbitrary pixel classes in components. Design
+  sizes off the type scale use the nearest token.
+- **Alternatives**: extra tokens for every size in the mockups; keeping the default
+  palette alongside.
+- **Why**: one vocabulary for every screen; a colour or size that is not in the design
+  cannot slip in unnoticed. Rounding stays within the design's ±2 px tolerance.
+
+## 2026-11-26 — shadcn/ui components restyled in place
+
+- **Chosen**: shadcn/ui (Radix, style `radix-nova`) generated into
+  `src/components/ui/` and rewritten with the tokens: unused variants removed, sheets
+  only from the bottom, no built-in close buttons (they carried hard-coded English
+  text; Escape and the dialog's own buttons close). Class merging uses `cn` configured
+  with the design's type scale. The Google font and theme that the shadcn init adds were
+  removed.
+- **Alternatives**: mapping shadcn's semantic colour names onto the tokens and keeping
+  the default styles.
+- **Why**: the design's buttons, sheets and tags differ from the defaults in size and
+  colour, and a second set of colour names would let screens bypass the tokens.
+
+## 2026-11-26 — Self-hosted OFL fonts
+
+- **Chosen**: EB Garamond, Cormorant Garamond, Noto Naskh Arabic and Amiri as the
+  design's woff2 subsets, bundled by Next.js with `font-display: swap`. All four are SIL
+  Open Font License 1.1 (licence texts in `apps/web/src/styles/fonts/`), which allows
+  bundling and redistribution with the app.
+- **Alternatives**: Google Fonts at runtime; `next/font/google`.
+- **Why**: no third-party request (privacy and offline shell), and the subsets are
+  already cut to latin, latin-ext and arabic.
+
+## 2026-11-26 — Component gallery served only in e2e runs
+
+- **Chosen**: `/dev/components` is part of the static export, but the Worker runs first
+  for `/dev/*` and answers 404 unless `E2E=1`; `next dev` always shows it.
+- **Alternatives**: a separate build for tests; a client-side check.
+- **Why**: the gate tests the same build that ships, and the gallery never reaches
+  players.
+
+## 2026-11-26 — Four-colour suits borrow existing tokens, behind a flag
+
+- **Chosen**: `SuitSymbol` and `SuitBadge` accept a four-colour palette (diamonds use
+  `team-b`, clubs use `sage`), hidden behind `flags.fourColourDeck` (off). Card faces
+  keep the two-colour art.
+- **Alternatives**: new colours not in the design; no palette until the art exists.
+- **Why**: the design has no four-colour colours or art yet (open question 12); the
+  switch stays in one place for when they arrive.
+
 ## 2026-11-26 — Deployed commit baked in as Worker variables
 
 - **Chosen**: the deploy script passes `--var BUILD_SHA:<sha> --var BUILT_AT:<time>` to
