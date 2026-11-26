@@ -16,7 +16,11 @@ function sources(pattern: string): { file: string; text: string }[] {
     .map((file) => ({ file, text: withoutComments(readFileSync(`${SRC}/${file}`, "utf8")) }));
 }
 
-const COMPONENTS = [...sources("components/**/*.tsx"), ...sources("features/**/*.tsx")];
+const COMPONENTS = [
+  ...sources("components/**/*.tsx"),
+  ...sources("features/**/*.tsx"),
+  ...sources("screens/**/*.tsx"),
+];
 const RAW_HEX = /#[0-9a-fA-F]{3,8}\b/;
 const ARBITRARY_PX = /\[[^\]\s"'`]*\d(?:\.\d+)?px[^\]\s"'`]*\]/;
 const PHYSICAL =

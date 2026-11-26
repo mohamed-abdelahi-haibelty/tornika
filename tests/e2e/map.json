@@ -1,5 +1,15 @@
 {
   "tests/e2e/a11y.spec.ts": [],
+  "tests/e2e/app-shell.spec.ts": [
+    "apps/web/src/screens",
+    "apps/web/src/i18n",
+    "apps/web/src/lib",
+    "apps/web/src/components",
+    "apps/web/src/app",
+    "apps/server/src",
+    "scripts/csp-headers.ts",
+    "scripts/lib/csp.ts"
+  ],
   "tests/e2e/design-system.spec.ts": [
     "apps/web/src/components",
     "apps/web/src/features/table",
@@ -9,6 +19,6 @@
     "apps/web/src/lib",
     "apps/server/src/index.ts"
   ],
-  "tests/e2e/entry.spec.ts": ["apps/web/src/app", "apps/server/src"],
+  "tests/e2e/entry.spec.ts": ["apps/web/src/app", "apps/web/src/screens", "apps/server/src"],
   "tests/e2e/prod.spec.ts": []
 }

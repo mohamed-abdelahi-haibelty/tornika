@@ -1,0 +1,101 @@
+{
+  "app": {
+    "tagline": "Cards, voice and friends"
+  },
+  "language": {
+    "title": "Choose your language",
+    "hint": "You can change it any time in your profile.",
+    "continue": "Continue",
+    "names": { "ar": "العربية", "fr": "Français", "en": "English" },
+    "descriptions": { "ar": "Arabic · RTL", "fr": "French", "en": "English" }
+  },
+  "tabs": {
+    "label": "Main sections",
+    "play": "Play",
+    "friends": "Friends",
+    "leaderboard": "Leaderboard",
+    "shop": "Shop",
+    "profile": "Profile"
+  },
+  "screens": {
+    "play": {
+      "title": "Play",
+      "emptyTitle": "No tables yet",
+      "emptyBody": "New tables and quick play will appear here."
+    },
+    "friends": {
+      "title": "Friends",
+      "emptyTitle": "No friends yet",
+      "emptyBody": "Friends you add will appear here."
+    },
+    "leaderboard": {
+      "title": "Leaderboard",
+      "emptyTitle": "The board is empty",
+      "emptyBody": "Finished matches will fill this week’s board."
+    },
+    "shop": {
+      "title": "Shop",
+      "emptyTitle": "Nothing for sale yet",
+      "emptyBody": "Card backs and frames will appear here."
+    },
+    "profile": {
+      "title": "Profile",
+      "emptyTitle": "Your profile",
+      "emptyBody": "Your level, wins and settings will appear here."
+    }
+  },
+  "connection": {
+    "offlineTitle": "You’re offline",
+    "offlineBody": "Tables need a connection. We’ll reconnect as soon as we can.",
+    "lost": "No connection — your seat is held"
+  },
+  "common": {
+    "close": "Close",
+    "home": "Home"
+  },
+  "errors": {
+    "screen": {
+      "title": "Something went wrong",
+      "body": "Your coins and seat are safe. Try again in a moment.",
+      "retry": "Try again",
+      "reference": "Reference {ref}"
+    },
+    "generic": "Something went wrong. Reference {ref}",
+    "validation": "Check what you entered and try again.",
+    "signIn": "Sign in to continue.",
+    "forbidden": "You can’t do that.",
+    "notFound": "We couldn’t find that.",
+    "conflict": "That changed in the meantime. Refresh and try again.",
+    "rateLimited": "Too many tries. Wait a moment and try again.",
+    "tableClosed": "This table is closed",
+    "tableFull": "This table is full",
+    "spectatorsFull": "This table already has 8 spectators. Try again later.",
+    "matchRunning": "The match has already started.",
+    "signInForCoins": "Sign in to play with coins.",
+    "notEnoughCoins": "You don’t have enough coins.",
+    "blocked": "You can’t do that with this player.",
+    "full": "{product} is full today — try again after midnight UTC"
+  },
+  "wallet": {
+    "alreadyClaimed": "Already claimed today. Come back tomorrow.",
+    "notEligible": "You can’t do this yet.",
+    "transferLimit": "You’ve reached today’s sending limit."
+  },
+  "friends": {
+    "notFriends": "You can only do this with friends."
+  },
+  "account": {
+    "usernameTaken": "That username is taken.",
+    "usernameInvalid": "That username can’t be used."
+  },
+  "shop": {
+    "owned": "You already own this.",
+    "locked": "This item is locked."
+  },
+  "chat": {
+    "muted": "You’re muted until {until, time, short}."
+  },
+  "voice": {
+    "unavailable": "Voice is unavailable. The game goes on."
+  }
+}

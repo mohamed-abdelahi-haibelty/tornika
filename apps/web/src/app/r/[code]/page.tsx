@@ -1,4 +1,4 @@
-import { PlaceholderScreen } from "@/screens/placeholder-screen";
+import { AppEntry } from "@/screens/app-entry";
 
 /**
  * A static export needs at least one known parameter. Real invite codes are not known at
@@ -10,5 +10,5 @@ export function generateStaticParams() {
 }
 
 export default function InviteEntry() {
-  return <PlaceholderScreen />;
+  return <AppEntry />;
 }
