@@ -1,0 +1,4 @@
+/* Drops Tailwind's default palette, so only the design colours exist as utilities. */
+@theme {
+  --color-*: initial;
+}

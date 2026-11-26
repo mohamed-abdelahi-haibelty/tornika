@@ -1,0 +1,30 @@
+/* The Tailwind entry: the theme is exactly the design tokens, with no default palette. */
+@import "tailwindcss";
+@import "../styles/theme-reset.css";
+@import "../styles/tokens.css";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@layer base {
+  html {
+    background-color: var(--color-background);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: lining-nums tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :lang(ar) {
+    font-family: var(--font-arabic);
+  }
+
+  /* Arabic text inside Latin chrome (and the reverse) keeps its own script's fonts. */
+  :lang(ar) .font-display,
+  .font-display:lang(ar) {
+    font-family: var(--font-arabic-display);
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
