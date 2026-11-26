@@ -3,6 +3,19 @@
 Notable technical and product choices, newest first. One entry per decision: the date,
 the decision, the alternatives considered, and why.
 
+## 2026-11-26 — The first paint carries only the splash cards
+
+- **Chosen**: the client app is its own chunk (`next/dynamic`, no server render), and
+  the splash's wordmark and tagline fade in 150 ms after the cards, in space reserved
+  from the start. The app's code and the splash's web fonts then download after the
+  first paint instead of competing with it. Lighthouse LCP on `/` went from 3.35 s to
+  2.3 s (performance 0.97).
+- **Alternatives**: inlining the stylesheet (`experimental.inlineCss`: measured worse,
+  3.0 s); system fonts on the splash (loses the design's type); an SVG wordmark (needs
+  font tooling for little gain, since the tagline still needs its font).
+- **Why**: about 100 KB of fonts and 100 KB of app code started before the first paint
+  on slow 4G; the cards alone paint as fast as the old placeholder page.
+
 ## 2026-11-26 — Page CSP from build-time script hashes in `_headers`
 
 - **Chosen**: after `next build`, a script hashes every inline `<script>` of the static

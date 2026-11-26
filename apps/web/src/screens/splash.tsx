@@ -7,16 +7,22 @@ import fr from "@/i18n/fr.json";
 /**
  * Critical CSS, inline so the splash paints with the HTML: it shows only the tagline of
  * `<html lang>` (set before paint by the boot script) and fades out when the app marks
- * `<html data-ready>`. Never on a timer.
+ * `<html data-ready>`, never on a timer. The cards paint first; the wordmark and tagline
+ * fade in a moment later in space reserved for them, so their web fonts download after
+ * the first paint instead of competing with it (browsers that cannot animate `display`
+ * show them at once).
  */
 const SPLASH_CSS = `
 #splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .25s var(--ease-out),visibility 0s linear .25s}
 html[data-ready] #splash{opacity:0;visibility:hidden}
 #splash .cards{position:relative;width:170px;height:150px}
 #splash .cards img{position:absolute;width:84px;height:122px;border-radius:var(--radius-sm);box-shadow:var(--shadow-card)}
+#splash .words{height:88px}
+#splash .reveal{display:flex;flex-direction:column;align-items:center;gap:18px;animation:splash-reveal .3s var(--ease-out) .15s both}
+@keyframes splash-reveal{from{display:none;opacity:0}to{opacity:1}}
 #splash .tagline{display:none;font-size:15px;color:var(--color-muted)}
 html[lang=ar] #splash .tagline[lang=ar],html[lang=fr] #splash .tagline[lang=fr],html[lang=en] #splash .tagline[lang=en]{display:block}
-@media (prefers-reduced-motion:reduce){#splash{transition:none}}
+@media (prefers-reduced-motion:reduce){#splash{transition:none}#splash .reveal{animation-duration:0s}}
 `;
 
 /** The three splash cards: a back, the Ace of spades and the Jack of hearts, fanned. */
@@ -45,15 +51,19 @@ export function Splash() {
           />
         ))}
       </div>
-      <Wordmark className="text-hero" />
-      {[ar, fr, en].map((messages, index) => {
-        const lang = (["ar", "fr", "en"] as const)[index];
-        return (
-          <p key={lang} lang={lang} className="tagline">
-            {messages.app.tagline}
-          </p>
-        );
-      })}
+      <div className="words">
+        <div className="reveal">
+          <Wordmark className="text-hero" />
+          {[ar, fr, en].map((messages, index) => {
+            const lang = (["ar", "fr", "en"] as const)[index];
+            return (
+              <p key={lang} lang={lang} className="tagline">
+                {messages.app.tagline}
+              </p>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
