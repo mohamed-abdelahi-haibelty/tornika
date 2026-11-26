@@ -1,7 +1,9 @@
 /**
  * Production smoke test, run after every merge to `main`:
  *
- *   1. wait until `PROD_URL/api/version` reports the local `main` HEAD (10 min timeout);
+ *   1. wait until `PROD_URL/api/version` reports the local `main` HEAD on three polls in a
+ *      row (10 min timeout),
+ *      stopping at once if GitHub shows that commit's Workers Build failed;
  *   2. run the `@prod` Playwright specs on WebKit against `PROD_URL`;
  *   3. if a spec fails, `wrangler rollback` to the previous version and exit non-zero.
  *
@@ -16,9 +18,17 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { acquireLock, isProcessAlive, releaseLock } from "./lib/lock.ts";
-import { failedSpecs, readReportedSha, waitForSha } from "./lib/smoke.ts";
+import {
+  failedSpecs,
+  readBuildResult,
+  readReportedSha,
+  waitForSha,
+  type BuildResult,
+} from "./lib/smoke.ts";
 
 const POLL_MS = 10_000;
+/** Polls in a row that must report the new commit before the specs run (rollout spread). */
+const CONFIRMATIONS = 3;
 const TIMEOUT_MS = 10 * 60_000;
 const REPORT = ".verify/smoke-report.json";
 const MACHINE_LOCK = join(homedir(), ".cache", "dev-gate.lock");
@@ -51,13 +61,28 @@ async function fetchSha(): Promise<string | null> {
   }
 }
 
+/** The Workers Build result GitHub records for the merge commit (needs the `gh` login). */
+function fetchBuild(): Promise<BuildResult> {
+  const result = spawnSync("gh", ["api", `repos/{owner}/{repo}/commits/${expected}/check-runs`], {
+    encoding: "utf8",
+  });
+  if (result.status !== 0) return Promise.resolve({ state: "unknown", url: null });
+  try {
+    return Promise.resolve(readBuildResult(JSON.parse(result.stdout)));
+  } catch {
+    return Promise.resolve({ state: "unknown", url: null });
+  }
+}
+
 console.log(`${name}: waiting for ${baseUrl} to serve ${expected}`);
 const waited = await waitForSha(expected, {
   fetchSha,
+  ...(staging ? {} : { fetchBuild }),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   now: () => Date.now(),
   pollMs: POLL_MS,
   timeoutMs: TIMEOUT_MS,
+  confirmations: CONFIRMATIONS,
 });
 if (waited.kind === "fail") fail(`${waited.message} (no rollback: the new version is not serving)`);
 console.log(`${name}: ${expected} is serving; running the @prod specs on WebKit`);
