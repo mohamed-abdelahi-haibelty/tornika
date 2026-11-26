@@ -3,6 +3,43 @@
 Notable technical and product choices, newest first. One entry per decision: the date,
 the decision, the alternatives considered, and why.
 
+## 2026-11-26 — No username and password sign-in: scrypt does not fit 10 ms of CPU
+
+- **Chosen**: sign-in is Google and passkeys only (plus anonymous guests); usernames stay
+  as public handles for friends and tables, never as a credential. No password is
+  hashed in the Worker.
+- **Measured** (staging, Workers free plan, 2026-11-26): 200 requests per setting, each
+  hashing one random password with Better Auth 1.7.28's key derivation (`node:crypto`
+  scrypt on workerd, NFKC, 16-byte hex salt, 64-byte key). CPU from `wrangler tail`,
+  which samples events, so the CPU columns cover the samples shown; failed requests count
+  every reply (HTTP 503 = killed for exceeding CPU). Script: `scripts/hash-probe.ts`.
+
+  | Setting (N, r, p)                 | Memory  | CPU samples | CPU p50 | CPU p99 | Failed requests |
+  | --------------------------------- | ------- | ----------- | ------- | ------- | --------------- |
+  | 2^10, 8, 1                        | 1 MiB   | 75          | 2 ms    | 7 ms    | 0 of 200        |
+  | 2^11, 8, 1                        | 2 MiB   | 70          | 5 ms    | 20 ms   | 0 of 200        |
+  | 2^12, 8, 1                        | 4 MiB   | 71          | 10 ms   | 19 ms   | 0 of 200        |
+  | 2^13, 8, 1                        | 8 MiB   | 71          | 19 ms   | 33 ms   | 0 of 200        |
+  | 2^14, 8, 1                        | 16 MiB  | 76          | 33 ms   | 78 ms   | 110 of 200      |
+  | 2^14, 16, 1 (Better Auth default) | 32 MiB  | 90          | killed  | 140 ms  | 183 of 200      |
+  | 2^15, 8, 1                        | 32 MiB  | 90          | killed  | killed  | 200 of 200      |
+  | 2^16, 8, 1                        | 64 MiB  | 121         | killed  | 268 ms  | 193 of 200      |
+  | 2^17, 8, 1 (OWASP minimum)        | 128 MiB | 164         | killed  | killed  | 200 of 200      |
+
+  "Killed" means the percentile falls on an invocation stopped at the CPU limit (tail
+  reports about 10 ms for those). The free plan lets some requests run past 10 ms, which
+  is why 2^11–2^13 returned 200 while their p99 is over the limit; it kills them once
+  the overrun repeats.
+
+- **Alternatives**: the strongest setting under 8 ms p99, N 2^10 r 8 (1 MiB, 1/128 of
+  the OWASP minimum work and 1/256 of Better Auth's default: an offline attacker with a
+  leaked hash tries passwords 128 times faster than at the minimum); a weaker hash such
+  as PBKDF2 or SHA-256 (worse); hashing on Workers Paid (costs money, refused by the $0
+  rule); a separate hashing service (new provider, cost and secrets).
+- **Why**: no setting that is safe to store passwords with fits the free plan's CPU
+  limit, and the recorded default for this case is to drop username + password and keep
+  recovery through Google or a passkey. The owner can still revisit it (tracker question).
+
 ## 2026-11-26 — The voice lab exists only in the staging build
 
 - **Chosen**: the staging Worker has its own entry (`src/staging.ts` = the production

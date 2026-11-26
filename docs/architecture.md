@@ -11,7 +11,8 @@
   table, the authoritative game server), `LobbyDO` (quick-play queues), `UserHubDO`
   (presence and live notices per account), `CapacityDO` (daily free-budget counters)
 - D1 with Drizzle ORM and committed migrations
-- Better Auth: anonymous guests, Google, passkeys, username and password
+- Better Auth: anonymous guests, Google, passkeys (no password sign-in: scrypt does not fit
+  the free plan's 10 ms CPU, see [decisions](decisions.md))
 - Cloudflare Realtime SFU for voice, behind a `VoiceTransport` interface
 - Serwist service worker; Web Push with VAPID sent directly from the Worker
 - Vitest, fast-check, `@cloudflare/vitest-plugin`, Testing Library, Playwright, Lighthouse CI, axe

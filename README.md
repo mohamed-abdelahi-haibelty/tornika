@@ -22,7 +22,7 @@ Arabic (right-to-left), French and English.
 
 - Next.js 16 (static export), React 19, TypeScript, Tailwind CSS v4, shadcn/ui, Motion
 - Cloudflare Workers with Durable Objects (one per table), D1 with Drizzle ORM
-- Better Auth (guest, Google, passkey, username)
+- Better Auth (guest, Google, passkey; no password sign-in)
 - Cloudflare Realtime SFU for voice, Web Push with VAPID, Serwist service worker
 - Vitest, fast-check, Playwright, Lighthouse CI
 - Node 24, pnpm 10
@@ -94,8 +94,9 @@ packages/
   engine/       the pure game engine (empty so far)
   protocol/     shared product values and flags (config.ts), error codes, reference IDs,
                 the telemetry schema
-scripts/        the quality gate (gate.ts), deploy.ts, smoke-production.ts and
-                csp-headers.ts (writes the static `_headers` after the web build)
+scripts/        the quality gate (gate.ts), deploy.ts, smoke-production.ts,
+                csp-headers.ts (writes the static `_headers` after the web build) and
+                hash-probe.ts (measured password-hash CPU on staging)
 tests/          integration (Workers runtime; lab/ runs against the staging Worker), e2e
                 (Playwright), staging (the voice lab specs), Lighthouse pages
 docs/           developer documentation
