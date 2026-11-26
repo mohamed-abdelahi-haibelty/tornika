@@ -4,3 +4,5 @@ export * from "./rng";
 export * from "./seats";
 export * from "./setup";
 export type * from "./state";
+export type * from "./events";
+export * from "./project";
