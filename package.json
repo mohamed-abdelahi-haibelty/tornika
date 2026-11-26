@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "concurrently --names web,worker --kill-others-on-fail \"pnpm --filter @tornika/web dev\" \"pnpm --filter @tornika/server dev\"",
-    "build": "pnpm --filter @tornika/web build && pnpm --filter @tornika/server build",
+    "build": "tsc -b packages/protocol && pnpm --filter @tornika/web build && pnpm --filter @tornika/server build",
     "dev:worker": "pnpm --filter @tornika/server dev:worker",
     "typecheck": "tsc -b",
     "lint": "eslint --max-warnings 0 .",
