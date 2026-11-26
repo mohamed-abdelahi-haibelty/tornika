@@ -6,6 +6,7 @@ describe("lab results text", () => {
     const text = formatResults({
       at: new Date("2026-11-26T10:00:00Z"),
       userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X)",
+      launch: "installed app",
       room: "ABC123",
       mode: "player",
       settings: { dtx: false, bitrateKbps: 32 },
@@ -36,6 +37,7 @@ describe("lab results text", () => {
       [
         "Voice lab results — 2026-11-26T10:00:00.000Z",
         "Device: Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X)",
+        "Launch: installed app",
         "Room: ABC123 · mode: player · Opus 32 kbps, FEC on, DTX off",
         "Samples: 2 · RTT avg 50 ms (max 60) · jitter avg 15 ms · loss avg 1.0% · concealed avg 2.0%",
         "ICE: 0.0s publish checking; 0.4s publish connected",
@@ -50,6 +52,7 @@ describe("lab results text", () => {
       at: new Date("2026-11-26T10:00:00Z"),
       userAgent: "UA",
       room: "ABC123",
+      launch: "browser tab",
       mode: "listener",
       settings: { dtx: true, bitrateKbps: 24 },
       samples: [],

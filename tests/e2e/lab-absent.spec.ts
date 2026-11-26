@@ -17,6 +17,11 @@ async function expectNoLab(page: Page, request: APIRequestContext): Promise<void
   expect(response?.status()).toBe(200);
   await page.locator(APP_READY).waitFor();
   expect(await page.content()).not.toContain("Voice lab");
+
+  // Nor is the device-test guide.
+  await page.goto("/lab/guide");
+  await page.locator(APP_READY).waitFor();
+  expect(await page.content()).not.toContain("guide-open-lab");
 }
 
 test("the voice lab is not in this build", async ({ page, request }) => {
@@ -24,6 +29,7 @@ test("the voice lab is not in this build", async ({ page, request }) => {
   // The files the gate built and serves: the production Worker bundle and web export.
   expect(readFileSync("apps/server/dist/index.js", "utf8")).not.toContain("LabRoomDO");
   expect(existsSync("apps/web/out/lab.html")).toBe(false);
+  expect(existsSync("apps/web/out/lab/guide.html")).toBe(false);
 });
 
 test.describe("deployed environment", { tag: "@prod" }, () => {

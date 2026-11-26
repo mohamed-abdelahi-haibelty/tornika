@@ -2,9 +2,13 @@ import type { Recovery } from "./recovery";
 import type { OpusSettings } from "./sdp";
 import type { LabSample } from "./stats";
 
+/** How the page was opened: a browser tab, or from the Home Screen (`display-mode: standalone`). */
+export type LaunchMode = "browser tab" | "installed app";
+
 export interface LabResults {
   at: Date;
   userAgent: string;
+  launch: LaunchMode;
   room: string;
   mode: "player" | "listener";
   settings: OpusSettings;
@@ -31,6 +35,7 @@ export function formatResults(results: LabResults): string {
   return [
     `Voice lab results — ${results.at.toISOString()}`,
     `Device: ${results.userAgent}`,
+    `Launch: ${results.launch}`,
     `Room: ${results.room} · mode: ${results.mode} · Opus ${String(bitrateKbps)} kbps, FEC on, DTX ${dtx ? "on" : "off"}`,
     `Samples: ${String(results.samples.length)} · RTT avg ${rtt} · jitter avg ${ms(average(results.samples.map((s) => s.jitterMs)))} · loss avg ${pct(average(results.samples.map((s) => s.lossPct)))} · concealed avg ${pct(average(results.samples.map((s) => s.concealedPct)))}`,
     `ICE: ${results.iceLog.length === 0 ? "—" : results.iceLog.join("; ")}`,

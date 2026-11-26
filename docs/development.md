@@ -361,7 +361,15 @@ room and ICE states, RTT, jitter, packet loss, concealed audio, audio level and 
 tracks once a second, and "Time to recover": it starts when the page is hidden and stops
 at the first sample with audio flowing after it is visible again. DTX and 32/24 kbps
 apply to the next publication (**Apply settings**); FEC is always on. **Copy results**
-copies a plain-text report for the device results table.
+copies a plain-text report for the device results table; its `Launch:` line says
+whether the page ran in a browser tab or as an installed Home Screen app. The lab page
+carries `apple-mobile-web-app-capable`, so adding it to the iPhone Home Screen opens it as
+a web app (iOS 18 included).
+
+`/lab/guide?room=ABC123` is an Arabic guide for testers: how to open the lab in a tab and
+as an installed app, the scenarios of the device protocol, and how to copy and send
+results. Its button opens the lab in that room. Note that iOS 26 Safari freezes its user
+agent at `iPhone OS 18_7`; the real version is the `Version/26.x` part.
 
 `pnpm test:voice` runs `tests/staging/*.spec.ts` (tag `@voice`) with
 `playwright.staging.config.ts` in Chromium with a fake microphone against `STAGING_URL`:

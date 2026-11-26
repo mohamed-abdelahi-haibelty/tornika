@@ -14,9 +14,9 @@ Arabic (right-to-left), French and English.
 > (local, staging and production). The local quality gate and the design system exist.
 > Every merge to `main` deploys production
 > (`https://tornika.mohamedabdelahi2002.workers.dev`), checked by a smoke test that rolls
-> back on failure; no game feature is built yet. Staging also serves a voice lab (`/lab`)
-> that measures live voice through Cloudflare Realtime SFU on real phones; production does
-> not contain it. See [Product](docs/product.md) for the plan.
+> back on failure; no game feature is built yet. Staging also serves a voice lab (`/lab`,
+> with an Arabic tester guide at `/lab/guide`) that measures live voice through Cloudflare
+> Realtime SFU on real phones; production does not contain it. See [Product](docs/product.md) for the plan.
 
 ## Stack
 

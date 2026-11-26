@@ -70,6 +70,14 @@ test.describe("voice lab on staging", { tag: "@voice" }, () => {
     expect(text).toMatch(/RTT avg \d+ ms/);
     expect(text).toMatch(/loss avg \d+\.\d%/);
     expect(text).toContain("Recoveries: 1");
+    expect(text).toContain("Launch: browser tab");
+  });
+
+  test("the Arabic guide opens the lab in the room it was given", async ({ page }) => {
+    await page.goto("/lab/guide?room=abc123");
+    await expect(page.locator("main")).toHaveAttribute("dir", "rtl");
+    await page.getByTestId("guide-open-lab").click();
+    await expect(page.getByTestId("lab-room")).toHaveValue("ABC123");
   });
 
   test("a listen-only participant hears the room but is refused a publishing track", async ({
