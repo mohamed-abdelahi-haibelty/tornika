@@ -3,6 +3,40 @@
 Notable technical and product choices, newest first. One entry per decision: the date,
 the decision, the alternatives considered, and why.
 
+## 2026-11-26 — On iPhone, play with voice in the Safari tab; install for notifications
+
+- **Chosen**: both launch modes stay supported. The app recommends the Safari tab for
+  playing with voice and the installed web app for notifications (ADR-8 as first set),
+  now backed by a first device run.
+- **Evidence** (2026-11-26, one iPhone on iOS 26.6.1 plus a Mac, run by one person in the
+  staging voice lab): switching to WhatsApp kept the microphone on in the Safari and
+  Chrome tabs, and turned it off at once in the installed web app. In both modes the
+  publishing connection re-checked ICE on each return and reconnected in 0.2–0.3 s.
+  Uplink RTT to the SFU: 45 ms (Mac), 75–117 ms average with peaks of 241–684 ms
+  (iPhone).
+- **Not yet measured**: hearing between two phones, recovery time to incoming audio, loss
+  and jitter, Android, iOS 18, mobile operators, echo and battery. These need several
+  phones at once and move to the device round with the voice and chat build. A
+  receive-only participant on the iPhone heard nothing in one run; this was not
+  reproduced on desktop and is checked again there.
+- **Alternatives**: recommend the installed app for everything (it loses the microphone
+  in the background), or wait for the full group round before deciding (blocks nothing
+  either way, since the recommendation can change before the install flow is built).
+
+## 2026-11-26 — Voice stays at Opus 32 kbps with DTX off
+
+- **Chosen**: Opus about 32 kbps, in-band FEC on, DTX off.
+- **Alternatives**: 24 kbps, or DTX on to save bandwidth during silence.
+- **Why**: the first device run had no two-way listening, so there is no evidence that DTX
+  does not clip speech; the documented default stays until a group round compares them.
+
+## 2026-11-26 — The device-test guide is in Arabic only, outside the catalogues
+
+- **Chosen**: the staging `/lab/guide` page is hard-coded Arabic, RTL.
+- **Alternatives**: catalogue keys in `ar`, `fr` and `en`.
+- **Why**: it is a one-off instruction sheet for the Arabic-speaking testers, staging only,
+  like the English lab screen.
+
 ## 2026-11-26 — No username and password sign-in: scrypt does not fit 10 ms of CPU
 
 - **Chosen**: sign-in is Google and passkeys only (plus anonymous guests); usernames stay
