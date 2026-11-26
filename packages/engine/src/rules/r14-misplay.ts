@@ -2,9 +2,9 @@ import type { Card } from "../cards";
 import { nextSeat, type Seat } from "../seats";
 import type { Draft } from "./draft";
 import { drawCards, passTurnTo } from "./r2-turn";
+import { ATTACK_PENALTY } from "./r5-ace-attack";
 
 export const MISPLAY_PENALTY = 1;
-export const ATTACK_PENALTY = 3;
 
 /**
  * R14.1–R14.4, R10.3: the misplayed card already lies on top and has no effect; the

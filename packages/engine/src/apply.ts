@@ -5,13 +5,13 @@ import { nextSeat } from "./seats";
 import type { GameState } from "./state";
 import { cloneState, handOf, type Draft } from "./rules/draft";
 import { drawForTurn, passAfterDraw, passTurnTo } from "./rules/r2-turn";
-import { isLegalCard } from "./rules/r3-legal";
+import { isLegalCard, isLiveAce } from "./rules/r3-legal";
 import { mustDeclareSuit } from "./rules/r4-valet";
+import { attackNext, markAcePlayed, takeAttackPenalty } from "./rules/r5-ace-attack";
 import { setRequirement } from "./rules/r6-suit-change";
 import { isSleepCard, sleepNext } from "./rules/r7-sleep";
 import { callLastCard, isUnannouncedFinalCard, lapseLastCardCalls } from "./rules/r10-last-card";
 import { penalizeMisplay } from "./rules/r14-misplay";
-import { isAce, suitOf } from "./cards";
 
 export type ApplyResult = { state: GameState; events: GameEvent[] } | { error: ApplyError };
 
@@ -39,7 +39,9 @@ function dispatch(draft: Draft, action: Action): ApplyError | null {
     case "PlayCard":
       return playCard(draft, action);
     case "Draw":
-      return drawForTurn(draft, action.seat);
+      if (draft.state.pendingAttack === null) return drawForTurn(draft, action.seat);
+      takeAttackPenalty(draft, action.seat);
+      return null;
     case "Pass":
       return passAfterDraw(draft, action.seat);
     case "CallLastCard":
@@ -60,9 +62,10 @@ function playCard(draft: Draft, action: Extract<Action, { type: "PlayCard" }>): 
     return "INVALID_ACTION";
   }
   const sleeps = isSleepCard(state, card);
+  const attacks = isLiveAce(state, card);
   hand.splice(at, 1);
   state.discard.push(card);
-  if (isAce(card) && !state.playedAces.includes(suitOf(card))) state.playedAces.push(suitOf(card));
+  markAcePlayed(state, card);
   if (misplayed) {
     penalizeMisplay(draft, seat, card);
     return null;
@@ -70,6 +73,7 @@ function playCard(draft: Draft, action: Extract<Action, { type: "PlayCard" }>): 
   draft.events.push({ type: "CardPlayed", seat, card });
   setRequirement(draft, seat, card, action.declareSuit);
   if (sleeps) sleepNext(draft, seat);
+  else if (attacks) attackNext(draft, seat);
   else passTurnTo(draft, nextSeat(seat, state.mode));
   return null;
 }
