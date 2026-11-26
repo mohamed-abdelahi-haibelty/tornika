@@ -62,3 +62,22 @@ describe("R6 same-rank suit change", () => {
     expect(state.turnSeat).toBe(2);
   });
 });
+
+describe("R6 with special cards", () => {
+  it("R6.3 a 9 on a 7 sleeps the next player and declares a suit", () => {
+    const { state, events } = applyOk(onTop("7H", "9C"), {
+      type: "PlayCard",
+      seat: 1,
+      card: card("9C"),
+      declareSuit: 0,
+    });
+    expect(state.requiredSuit).toBe(0);
+    expect(state.turnSeat).toBe(3);
+    expect(events.map((e) => e.type)).toEqual([
+      "CardPlayed",
+      "SuitDeclared",
+      "PlayerSlept",
+      "TurnChanged",
+    ]);
+  });
+});

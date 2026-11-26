@@ -8,6 +8,9 @@ import { drawForTurn, passAfterDraw, passTurnTo } from "./rules/r2-turn";
 import { isLegalCard } from "./rules/r3-legal";
 import { mustDeclareSuit } from "./rules/r4-valet";
 import { setRequirement } from "./rules/r6-suit-change";
+import { isSleepCard, sleepNext } from "./rules/r7-sleep";
+import { callLastCard, lapseLastCardCalls } from "./rules/r10-last-card";
+import { isAce, suitOf } from "./cards";
 
 export type ApplyResult = { state: GameState; events: GameEvent[] } | { error: ApplyError };
 
@@ -19,10 +22,13 @@ export type ApplyResult = { state: GameState; events: GameEvent[] } | { error: A
 export function apply(state: GameState, action: Action, rng: Rng): ApplyResult {
   if (state.winner !== null || !state.seats.includes(action.seat))
     return { error: "NOT_YOUR_TURN" };
-  if (action.seat !== state.turnSeat) return { error: "NOT_YOUR_TURN" };
+  if (action.type !== "CallLastCard" && action.seat !== state.turnSeat) {
+    return { error: "NOT_YOUR_TURN" };
+  }
   const draft: Draft = { state: cloneState(state), events: [], rng };
   const error = dispatch(draft, action);
   if (error !== null) return { error };
+  lapseLastCardCalls(draft.state);
   draft.state.version += 1;
   return { state: draft.state, events: draft.events };
 }
@@ -36,7 +42,7 @@ function dispatch(draft: Draft, action: Action): ApplyError | null {
     case "Pass":
       return passAfterDraw(draft, action.seat);
     case "CallLastCard":
-      return "INVALID_ACTION";
+      return callLastCard(draft, action.seat);
     default:
       return assertNever(action);
   }
@@ -50,11 +56,14 @@ function playCard(draft: Draft, action: Extract<Action, { type: "PlayCard" }>): 
   if (at < 0) return "INVALID_ACTION";
   if (!isLegalCard(state, card)) return "INVALID_ACTION";
   if (mustDeclareSuit(card) && action.declareSuit === undefined) return "INVALID_ACTION";
+  const sleeps = isSleepCard(state, card);
   hand.splice(at, 1);
   state.discard.push(card);
+  if (isAce(card) && !state.playedAces.includes(suitOf(card))) state.playedAces.push(suitOf(card));
   draft.events.push({ type: "CardPlayed", seat, card });
   setRequirement(draft, seat, card, action.declareSuit);
-  passTurnTo(draft, nextSeat(seat, state.mode));
+  if (sleeps) sleepNext(draft, seat);
+  else passTurnTo(draft, nextSeat(seat, state.mode));
   return null;
 }
 
