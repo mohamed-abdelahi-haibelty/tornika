@@ -7,21 +7,17 @@ opposite) play while talking over live voice, chat when they cannot speak, and p
 play-money coins with friends or with strangers through quick play. The interface is in
 Arabic (right-to-left), French and English.
 
-> **Status:** Foundation complete. The app shell runs: an inline splash, the first-launch
-> language picker (Arabic, French, English, with right-to-left Arabic), the Home tab bar
-> with empty tabs, an in-memory screen stack, error screens with reference IDs, and a
-> Worker that serves it with security headers, a telemetry endpoint and its D1 database
-> (local, staging and production). The local quality gate and the design system exist.
-> Every merge to `main` deploys production
-> (`https://tornika.mohamedabdelahi2002.workers.dev`), checked by a smoke test that rolls
-> back on failure; no game feature is playable yet on a phone, but the rules engine is
-> complete (every Tornika rule, misplays and penalties, per-player views, a bot player)
-> and the protocol package defines every table and hub message. The server runs real tables:
-> create one with a code, sit, ready, start, play to the end over the table socket (actions
-> applied once and in order), reconnect with a seat token, a bot for absent players,
-> spectators, rematch, and match results in D1; no table screen uses it yet. Staging also serves a voice lab (`/lab`,
-> with an Arabic tester guide at `/lab/guide`) that measures live voice through Cloudflare
-> Realtime SFU on real phones; production does not contain it. See [Product](docs/product.md) for the plan.
+> **Status:** Friendly tables are playable end to end. A guest picks a language and a
+> character, creates a 1v1 or 2v2 friendly table, shares it by link, code or QR, and
+> friends join, sit, mark ready and play full matches on a portrait table with
+> lift-and-play and drag-to-play, suit choice, Last card, misplays and penalties. Results,
+> Play again, Leave, a held seat with a bot after a disconnect, reconnecting, and
+> spectators work. The server engine enforces every rule; the local quality gate, the
+> design system and the deploy pipeline exist, and every merge to `main` deploys
+> production (`https://tornika.mohamedabdelahi2002.workers.dev`), checked by a smoke test
+> that rolls back on failure. Staging also serves a voice lab (`/lab`, with an Arabic
+> tester guide at `/lab/guide`); production does not contain it. Voice, chat, accounts and
+> coins are next. See [Product](docs/product.md) for the plan.
 
 ## Stack
 
@@ -87,8 +83,11 @@ Production is deployed only by Cloudflare Workers Builds on merge to `main`
 ```
 apps/
   web/          Next.js static export: entry routes / and /r/[code], screens (the
-                in-memory screen stack, splash, language picker, Home shell), i18n
-                (ar/fr/en catalogues), lib, components (ui/ = shadcn), features/table,
+                in-memory screen stack, splash, language and character pickers, Home
+                with its Play tab and sheets, the table screen: guest name, sit, lobby,
+                game, results, closed), i18n (ar/fr/en catalogues), lib (table socket
+                client, guest identity, audio and wake lock), components (ui/ = shadcn),
+                features/table (store, session, hand gestures, suit picker, turn ring),
                 styles (tokens, fonts), dev/ (the component gallery at /dev/components),
                 lab/ (the staging-only voice lab at /lab)
   server/       Cloudflare Worker: static assets, /api/* (health, version, telemetry,

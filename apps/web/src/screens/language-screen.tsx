@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Wordmark } from "@/components/wordmark";
 import { useI18n } from "@/lib/i18n-store";
 import { LOCALES } from "@/lib/locale";
-import { goHome } from "./start";
+import { continueLaunch } from "./start";
 
 /**
  * First launch: pick the interface language. Arabic is listed first and preselected;
@@ -66,7 +66,7 @@ export function LanguageScreen() {
         className="mt-auto"
         onClick={() => {
           useI18n.getState().confirmLocale();
-          goHome();
+          continueLaunch();
         }}
       >
         {t("continue")}

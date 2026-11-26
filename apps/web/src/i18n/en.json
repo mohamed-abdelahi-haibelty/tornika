@@ -6,8 +6,16 @@
     "title": "Choose your language",
     "hint": "You can change it any time in your profile.",
     "continue": "Continue",
-    "names": { "ar": "العربية", "fr": "Français", "en": "English" },
-    "descriptions": { "ar": "Arabic · RTL", "fr": "French", "en": "English" }
+    "names": {
+      "ar": "العربية",
+      "fr": "Français",
+      "en": "English"
+    },
+    "descriptions": {
+      "ar": "Arabic · RTL",
+      "fr": "French",
+      "en": "English"
+    }
   },
   "tabs": {
     "label": "Main sections",
@@ -19,9 +27,7 @@
   },
   "screens": {
     "play": {
-      "title": "Play",
-      "emptyTitle": "No tables yet",
-      "emptyBody": "New tables and quick play will appear here."
+      "title": "Play"
     },
     "friends": {
       "title": "Friends",
@@ -97,5 +103,193 @@
   },
   "voice": {
     "unavailable": "Voice is unavailable. The game goes on."
+  },
+  "character": {
+    "title": "Choose your character",
+    "body": "Your face at every table. Friends see it next to your name.",
+    "expressions": "Expressions in play",
+    "all": "All characters",
+    "playAs": "Play as {name}",
+    "pick": "Characters"
+  },
+  "home": {
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "guestName": "Guest · {name}",
+    "newTable": "New table",
+    "newTableHint": "Invite friends",
+    "join": "Join with code",
+    "joinHint": "6 letters or QR",
+    "quickPlay": "Quick play",
+    "quickPlayHint": "Play strangers at your stake",
+    "comingSoon": "Coming soon",
+    "backTitle": "Back to your table",
+    "backTable": "{host}’s table · {mode}",
+    "backCode": "Table {code} · {mode}",
+    "backReturn": "Return"
+  },
+  "newTable": {
+    "title": "New table",
+    "step": "{step} / {total}",
+    "oneVsOne": "You against one player",
+    "twoVsTwo": "Partners sit opposite",
+    "next": "Next",
+    "stakeTitle": "Stake",
+    "friendly": "Friendly",
+    "staked": "Staked",
+    "stakedGuest": "Sign in to play for coins.",
+    "create": "Create table"
+  },
+  "invite": {
+    "title": "Invite to your table",
+    "share": "Share link",
+    "copy": "Copy",
+    "copied": "Link copied",
+    "shareText": "Join my table on {product}: {code}",
+    "qr": "QR code of the table link",
+    "code": "Table code {code}"
+  },
+  "join": {
+    "title": "Join with code",
+    "code": "Table code",
+    "submit": "Join"
+  },
+  "guest": {
+    "invited": "You’re invited",
+    "table": "Table {code}",
+    "name": "Your name at the table",
+    "nameHint": "Asked once on this phone. No account needed.",
+    "nameInvalid": "Use 2 to 20 characters.",
+    "character": "Your character",
+    "continue": "Continue"
+  },
+  "lobby": {
+    "tableOf": "{name}’s table",
+    "tableCode": "Table {code}",
+    "friendly": "Friendly",
+    "spectators": "Spectators: {count}",
+    "invite": "Invite",
+    "back": "Back",
+    "sitHere": "Sit here",
+    "you": "You",
+    "ready": "Ready",
+    "notReady": "Not ready",
+    "imReady": "I’m ready",
+    "start": "Start",
+    "startWaiting": "Start · waiting for players",
+    "waitingHost": "Waiting for the host to start",
+    "invitedBy": "{name} invited you",
+    "mode": "Mode",
+    "stake": "Stake",
+    "sit": "Sit at the table",
+    "watch": "Just watch",
+    "playingAs": "Playing as a guest · {name}",
+    "full": "This table is full",
+    "fullBody": "You can still watch the match.",
+    "watchFull": "Watch",
+    "watching": "You’re watching",
+    "closeTable": "Close the table",
+    "closeTitle": "Close the table for everyone?",
+    "closeBody": "Everyone at the table goes back to Home.",
+    "leaveTitle": "Leave the table?",
+    "leaveBody": "Your seat is freed for someone else.",
+    "leave": "Leave",
+    "cancel": "Cancel",
+    "seats": "Seats"
+  },
+  "closed": {
+    "title": "This table is closed",
+    "body": "The link has expired or the host ended the table.",
+    "newTable": "Start a new table",
+    "home": "Home"
+  },
+  "table": {
+    "hand": "Your hand",
+    "connecting": "Connecting to the table…",
+    "modes": {
+      "oneVsOne": "1v1",
+      "twoVsTwo": "2v2"
+    },
+    "yourTurn": "Your Turn",
+    "turnOf": "{name}’s turn",
+    "you": "You",
+    "drawPile": "Draw pile: {count} cards",
+    "draw": "Draw a card",
+    "discard": "Discard pile: {card}",
+    "play": "Play",
+    "drawThree": "Draw 3",
+    "pass": "Pass",
+    "liftedHint": "Tap again or drag to the pile",
+    "drewHint": "You drew — play or pass",
+    "attackTitle": "Ace attack!",
+    "attackBody": "Counter with a live Ace or draw 3",
+    "chooseSuit": "Choose a suit",
+    "optionalSuit": "Changing suit is optional",
+    "keep": "Keep {suit}",
+    "misplay": "Misplay",
+    "penalty": "{name} draws {count}",
+    "required": "Required: {suit}",
+    "declaredBy": "declared by {name}",
+    "sleeps": "{name} sleeps",
+    "lastCard": "Last card",
+    "lastCardCalled": "Last card!",
+    "stripCount": "{count} cards",
+    "cardCount": "{name}: {count} cards",
+    "wins": "{name} wins",
+    "teamWins": "{first} and {second} win",
+    "youWin": "You win",
+    "yourTeamWins": "Your team wins",
+    "seats": "Players",
+    "controls": "Game controls",
+    "youSleep": "You sleep",
+    "youPenalty": "You draw {count}",
+    "declaredByYou": "declared by you",
+    "leave": "Leave",
+    "leaveTitle": "Leave the table?",
+    "leaveBody": "A bot will play your seat until the match ends.",
+    "stay": "Stay at the table",
+    "away": "Away",
+    "botPlaying": "Bot playing",
+    "paused": "Paused",
+    "watching": "Watching",
+    "spectatorCount": "{count, plural, one {# spectator} other {# spectators}}",
+    "stopWatching": "Stop watching",
+    "youAndPartnerWin": "You and {name} win",
+    "lastCardWin": "{card} as the last card",
+    "goodGame": "Good game.",
+    "hands": "Hands",
+    "playAgain": "Play again",
+    "waitingOthers": "Waiting for the others…",
+    "home": "Home",
+    "closedTitle": "The host closed the table",
+    "closedBody": "Thanks for playing. Start a new table or head home.",
+    "newTable": "New table"
+  },
+  "cards": {
+    "name": "{rank} {suit}",
+    "ranks": {
+      "0": "As",
+      "1": "2",
+      "2": "3",
+      "3": "4",
+      "4": "5",
+      "5": "6",
+      "6": "7",
+      "7": "8",
+      "8": "9",
+      "9": "10",
+      "10": "Valet",
+      "11": "Dame",
+      "12": "Roi"
+    },
+    "suits": {
+      "0": "Carreau",
+      "1": "Trèfle",
+      "2": "Pique",
+      "3": "Cœur"
+    }
   }
 }

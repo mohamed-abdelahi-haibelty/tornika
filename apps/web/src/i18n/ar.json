@@ -6,8 +6,16 @@
     "title": "اختر لغتك",
     "hint": "يمكنك تغييرها متى شئت من ملفك.",
     "continue": "متابعة",
-    "names": { "ar": "العربية", "fr": "Français", "en": "English" },
-    "descriptions": { "ar": "Arabic · RTL", "fr": "French", "en": "English" }
+    "names": {
+      "ar": "العربية",
+      "fr": "Français",
+      "en": "English"
+    },
+    "descriptions": {
+      "ar": "Arabic · RTL",
+      "fr": "French",
+      "en": "English"
+    }
   },
   "tabs": {
     "label": "الأقسام الرئيسية",
@@ -19,9 +27,7 @@
   },
   "screens": {
     "play": {
-      "title": "العب",
-      "emptyTitle": "لا توجد طاولات بعد",
-      "emptyBody": "ستظهر هنا الطاولات الجديدة واللعب السريع."
+      "title": "العب"
     },
     "friends": {
       "title": "الأصدقاء",
@@ -97,5 +103,193 @@
   },
   "voice": {
     "unavailable": "الصوت غير متاح. تستمر اللعبة."
+  },
+  "character": {
+    "title": "اختر شخصيتك",
+    "body": "وجهك على كل طاولة، يراه أصدقاؤك بجانب اسمك.",
+    "expressions": "تعابيره أثناء اللعب",
+    "all": "كل الشخصيات",
+    "playAs": "العب باسم {name}",
+    "pick": "الشخصيات"
+  },
+  "home": {
+    "greeting": {
+      "morning": "صباح الخير",
+      "afternoon": "مساء الخير",
+      "evening": "مساء الخير"
+    },
+    "guestName": "ضيف · {name}",
+    "newTable": "طاولة جديدة",
+    "newTableHint": "ادعُ أصدقاءك",
+    "join": "انضم برمز",
+    "joinHint": "6 أحرف أو رمز QR",
+    "quickPlay": "لعب سريع",
+    "quickPlayHint": "العب مع غرباء بالرهان الذي تختاره",
+    "comingSoon": "قريبًا",
+    "backTitle": "عُد إلى طاولتك",
+    "backTable": "طاولة {host} · {mode}",
+    "backCode": "طاولة {code} · {mode}",
+    "backReturn": "عودة"
+  },
+  "newTable": {
+    "title": "طاولة جديدة",
+    "step": "{step} / {total}",
+    "oneVsOne": "أنت ضد لاعب واحد",
+    "twoVsTwo": "الشريكان متقابلان",
+    "next": "التالي",
+    "stakeTitle": "الرهان",
+    "friendly": "ودّية",
+    "staked": "برهان",
+    "stakedGuest": "سجّل الدخول للعب بالعملات.",
+    "create": "أنشئ الطاولة"
+  },
+  "invite": {
+    "title": "ادعُ إلى طاولتك",
+    "share": "شارك الرابط",
+    "copy": "نسخ",
+    "copied": "تم نسخ الرابط",
+    "shareText": "انضم إلى طاولتي في {product}: {code}",
+    "qr": "رمز QR لرابط الطاولة",
+    "code": "رمز الطاولة {code}"
+  },
+  "join": {
+    "title": "انضم برمز",
+    "code": "رمز الطاولة",
+    "submit": "انضم"
+  },
+  "guest": {
+    "invited": "أنت مدعو",
+    "table": "طاولة {code}",
+    "name": "اسمك على الطاولة",
+    "nameHint": "يُطلب مرة واحدة على هذا الهاتف. لا حاجة إلى حساب.",
+    "nameInvalid": "استخدم من 2 إلى 20 حرفًا.",
+    "character": "شخصيتك",
+    "continue": "متابعة"
+  },
+  "lobby": {
+    "tableOf": "طاولة {name}",
+    "tableCode": "طاولة {code}",
+    "friendly": "ودّية",
+    "spectators": "المشاهدون: {count}",
+    "invite": "دعوة",
+    "back": "رجوع",
+    "sitHere": "اجلس هنا",
+    "you": "أنت",
+    "ready": "جاهز",
+    "notReady": "غير جاهز",
+    "imReady": "أنا جاهز",
+    "start": "ابدأ",
+    "startWaiting": "ابدأ · بانتظار اللاعبين",
+    "waitingHost": "بانتظار أن يبدأ المضيف",
+    "invitedBy": "دعوة من {name}",
+    "mode": "النمط",
+    "stake": "الرهان",
+    "sit": "اجلس على الطاولة",
+    "watch": "شاهد فقط",
+    "playingAs": "تلعب كضيف · {name}",
+    "full": "هذه الطاولة ممتلئة",
+    "fullBody": "ما زال بإمكانك مشاهدة المباراة.",
+    "watchFull": "شاهد",
+    "watching": "أنت تشاهد",
+    "closeTable": "أغلق الطاولة",
+    "closeTitle": "إغلاق الطاولة للجميع؟",
+    "closeBody": "يعود كل من على الطاولة إلى الرئيسية.",
+    "leaveTitle": "مغادرة الطاولة؟",
+    "leaveBody": "يصبح مقعدك متاحًا لغيرك.",
+    "leave": "غادر",
+    "cancel": "إلغاء",
+    "seats": "المقاعد"
+  },
+  "closed": {
+    "title": "هذه الطاولة مغلقة",
+    "body": "انتهت صلاحية الرابط أو أنهى المضيف الطاولة.",
+    "newTable": "أنشئ طاولة جديدة",
+    "home": "الرئيسية"
+  },
+  "table": {
+    "hand": "أوراقك",
+    "connecting": "جارٍ الاتصال بالطاولة…",
+    "modes": {
+      "oneVsOne": "1 ضد 1",
+      "twoVsTwo": "2 ضد 2"
+    },
+    "yourTurn": "دورك",
+    "turnOf": "دور {name}",
+    "you": "أنت",
+    "drawPile": "كومة السحب: {count} ورقة",
+    "draw": "اسحب ورقة",
+    "discard": "كومة الرمي: {card}",
+    "play": "العب",
+    "drawThree": "اسحب 3",
+    "pass": "مرّر",
+    "liftedHint": "اضغط مرة أخرى أو اسحبها إلى الكومة",
+    "drewHint": "سحبت ورقة — العب أو مرّر",
+    "attackTitle": "هجوم الآس!",
+    "attackBody": "ردّ بآس حيّ أو اسحب 3 أوراق",
+    "chooseSuit": "اختر الشكل",
+    "optionalSuit": "تغيير الشكل اختياري",
+    "keep": "أبقِ {suit}",
+    "misplay": "خطأ",
+    "penalty": "{count, plural, one {ورقة عقوبة} two {ورقتا عقوبة} few {# أوراق عقوبة} other {# ورقة عقوبة}} لـ{name}",
+    "required": "المطلوب: {suit}",
+    "declaredBy": "اختيار {name}",
+    "sleeps": "تخطّي دور {name}",
+    "lastCard": "آخر ورقة",
+    "lastCardCalled": "آخر ورقة!",
+    "stripCount": "{count} ورقة",
+    "cardCount": "{name}: {count} ورقة",
+    "wins": "الفوز لـ{name}",
+    "teamWins": "الفوز لـ{first} و{second}",
+    "youWin": "فزت",
+    "yourTeamWins": "فاز فريقك",
+    "seats": "اللاعبون",
+    "controls": "أدوات اللعب",
+    "youSleep": "تخطّي دورك",
+    "youPenalty": "{count, plural, one {ورقة عقوبة} two {ورقتا عقوبة} few {# أوراق عقوبة} other {# ورقة عقوبة}} لك",
+    "declaredByYou": "اخترته أنت",
+    "leave": "غادر",
+    "leaveTitle": "مغادرة الطاولة؟",
+    "leaveBody": "سيلعب البوت مكانك حتى نهاية المباراة.",
+    "stay": "ابقَ على الطاولة",
+    "away": "غائب",
+    "botPlaying": "البوت يلعب",
+    "paused": "متوقف",
+    "watching": "تشاهد",
+    "spectatorCount": "{count, plural, zero {لا متفرجين} one {متفرج واحد} two {متفرجان} few {# متفرجين} many {# متفرجًا} other {# متفرج}}",
+    "stopWatching": "توقّف عن المشاهدة",
+    "youAndPartnerWin": "فزت أنت و{name}",
+    "lastCardWin": "{card} آخر ورقة",
+    "goodGame": "مباراة جيدة.",
+    "hands": "الأوراق المتبقية",
+    "playAgain": "العب مرة أخرى",
+    "waitingOthers": "بانتظار الآخرين…",
+    "home": "الرئيسية",
+    "closedTitle": "أغلق المضيف الطاولة",
+    "closedBody": "شكراً للعب. أنشئ طاولة جديدة أو عد إلى الرئيسية.",
+    "newTable": "طاولة جديدة"
+  },
+  "cards": {
+    "name": "{rank} {suit}",
+    "ranks": {
+      "0": "آس",
+      "1": "2",
+      "2": "3",
+      "3": "4",
+      "4": "5",
+      "5": "6",
+      "6": "7",
+      "7": "8",
+      "8": "9",
+      "9": "10",
+      "10": "فالي",
+      "11": "دام",
+      "12": "روا"
+    },
+    "suits": {
+      "0": "كارو",
+      "1": "تريف",
+      "2": "بيك",
+      "3": "كير"
+    }
   }
 }

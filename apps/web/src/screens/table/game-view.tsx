@@ -1,0 +1,541 @@
+"use client";
+
+import { mayDeclareSuit, mustDeclareSuit } from "@tornika/engine";
+import { Crown, Layers, Play, TriangleAlert } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useTranslations } from "use-intl";
+import { ConnectionBanner } from "@/components/connection-banner";
+import { Wordmark } from "@/components/wordmark";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Pile } from "@/features/table/components/pile";
+import { PlayableHand } from "@/features/table/components/playable-hand";
+import { SeatAvatar } from "@/features/table/components/seat-avatar";
+import { SuitBadge } from "@/features/table/components/suit-badge";
+import { SuitPicker } from "@/features/table/components/suit-picker";
+import { TurnRing } from "@/features/table/components/turn-ring";
+import { artSuit, cardFace, type EngineSuit } from "@/features/table/deck";
+import { type SeatPosition, sameTeam, seatPosition, seatsOf } from "@/features/table/seats";
+import { playCard, sendGameAction } from "@/features/table/session";
+import { type Lobby, type Projection, type Seat, useTable } from "@/features/table/store";
+import { LeaveButton, ResultsPanel, SeatStatus, SpectatorBar } from "./match-controls";
+import { CardBacks, seated } from "./seat-parts";
+import { useCardLabel } from "@/features/table/use-card-label";
+import { useSeatExpressions } from "@/features/table/use-seat-expressions";
+import { avatarSrc } from "@/lib/characters";
+import { cn } from "@/lib/utils";
+
+/** The design's table stage; it scales uniformly to fit the screen (ui-context). */
+const STAGE = { width: 390, height: 844 } as const;
+/** The smallest hit slice per card on screen (accessibility: 44 pt). */
+const MIN_HIT_PX = 44;
+const SUIT_KEYS = ["0", "1", "2", "3"] as const;
+/** Engine ranks, to read the view's plain-number rank as the engine's type. */
+const ENGINE_RANKS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+
+/** The uniform scale that fits the stage inside the element. */
+function useStageScale() {
+  const ref = useRef<HTMLElement>(null);
+  const [box, setBox] = useState({ scale: 1, top: 0 });
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (element === null) return;
+    const measure = () => {
+      const { width, height } = element.getBoundingClientRect();
+      const scale = Math.min(width / STAGE.width, height / STAGE.height);
+      setBox({ scale, top: Math.max(0, (height - STAGE.height * scale) / 2) });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  return [ref, box] as const;
+}
+
+/** Where each seat's block sits on the stage (physical: the table never mirrors). */
+const SEAT_PLACE: Record<Exclude<SeatPosition, "bottom">, string> = {
+  top: "top-23.5 left-1/2 -translate-x-1/2 flex-row items-start",
+  left: "top-64 left-0.5 w-28 flex-col items-center",
+  right: "top-64 right-0.5 w-28 flex-col items-center",
+};
+
+/**
+ * The table during a match (P11–P13): seats with card counts, turn glow and ring, the
+ * piles and the suit to follow, your hand with its gestures, and the game button. Every
+ * card looks the same until lifted: no legal-move hints (R14.5).
+ */
+export function GameView({
+  view,
+  lobby,
+  paused,
+}: {
+  view: Projection;
+  lobby: Lobby;
+  /** The socket is down: the seat is held and actions wait (P15). */
+  paused: boolean;
+}) {
+  const t = useTranslations();
+  const cardLabel = useCardLabel();
+  const events = useTable((state) => state.events);
+  const discard = useTable((state) => state.discard);
+  const optimistic = useTable((state) => state.optimistic);
+  const version = useTable((state) => state.version);
+  const pending = useTable((state) => state.pending);
+  const faces = useSeatExpressions(events);
+  const [stageRef, stage] = useStageScale();
+  const [liftedChoice, setLifted] = useState<number | null>(null);
+  const [picking, setPicking] = useState<{ card: number; required: boolean } | null>(null);
+
+  const mode = view.mode;
+  const viewer: Seat | null = view.viewer === "spectator" ? null : view.viewer;
+  const myTurn = viewer !== null && view.turnSeat === viewer && view.winner === null;
+  const attackOnMe = viewer !== null && view.pendingAttack === viewer && view.winner === null;
+  const hand = (view.hand ?? []).filter((card) => card !== optimistic?.card);
+  const suitName = (suit: EngineSuit) => t(`cards.suits.${SUIT_KEYS[suit]}`);
+  const nameOf = (seat: Seat) => (seat === viewer ? t("table.you") : seated(lobby, seat).name);
+  const busy = pending.length > 0 || paused;
+  // A lifted card that left the hand (played, or the state moved on) is no longer lifted.
+  const lifted = liftedChoice !== null && hand.includes(liftedChoice) ? liftedChoice : null;
+
+  const freshCards = new Set(
+    events.flatMap((event) =>
+      event.type === "CardsDrawn" && event.seat === viewer ? (event.cards ?? []) : [],
+    ),
+  );
+  const misplay = events.find((event) => event.type === "MisplayPenalized");
+  const slept = events.find((event) => event.type === "PlayerSlept");
+
+  const requestPlay = (card: number) => {
+    if (!myTurn || busy) return;
+    if (mustDeclareSuit(card)) {
+      setPicking({ card, required: true });
+      return;
+    }
+    const requiredRank = ENGINE_RANKS[view.requiredRank];
+    if (requiredRank !== undefined && mayDeclareSuit({ requiredRank }, card)) {
+      setPicking({ card, required: false });
+      return;
+    }
+    setLifted(null);
+    playCard(card);
+  };
+
+  const choose = (suit: EngineSuit | undefined) => {
+    if (picking === null) return;
+    setPicking(null);
+    setLifted(null);
+    playCard(picking.card, suit);
+  };
+
+  const pileCards = (optimistic === null ? discard : [...discard, optimistic.card])
+    .slice(-3)
+    .map((card) => ({ ...cardFace(card), label: cardLabel(card) }));
+  const topFace = cardFace(view.topCard);
+  // After a misplay the top card is not the requirement (R14.2): the badge says so in red.
+  const requiredDiffers =
+    misplay !== undefined || (view.declaredBy === null && topFace.suitIndex !== view.requiredSuit);
+
+  const order = seatsOf(mode).map((seat) => seatPosition(seat, viewer, mode));
+  const activeSeat = view.winner === null ? view.turnSeat : null;
+  const team = (seat: Seat) =>
+    mode === "1v1" ? "neutral" : sameTeam(seat, viewer ?? 0) ? "a" : "b";
+
+  const winnerText = (() => {
+    if (view.winner === null) return null;
+    const winners = seatsOf(mode).filter((seat) => seat % 2 === view.winner);
+    if (viewer !== null && winners.includes(viewer)) {
+      return mode === "1v1" ? t("table.youWin") : t("table.yourTeamWins");
+    }
+    const [first, second] = winners;
+    if (first === undefined) return null;
+    return second === undefined
+      ? t("table.wins", { name: nameOf(first) })
+      : t("table.teamWins", { first: nameOf(first), second: nameOf(second) });
+  })();
+
+  const seatAvatar = (seat: Seat, size: "top" | "side" | "me") => {
+    const who = seated(lobby, seat);
+    const occupant = lobby.seats[seat];
+    return (
+      <SeatAvatar
+        character={who.character}
+        expression={faces[seat] ?? "neutral"}
+        name={who.name}
+        size={size}
+        team={team(seat)}
+        turn={activeSeat === seat}
+        attacked={view.pendingAttack === seat && view.winner === null}
+        asleep={slept?.seat === seat}
+        presence={
+          occupant?.bot === true ? "away" : occupant?.connected === false ? "offline" : "connected"
+        }
+        labels={{ away: t("table.botPlaying"), offline: t("table.away") }}
+        {...(view.lastCardCalled[seat] === true && { lastCard: t("table.lastCardCalled") })}
+      />
+    );
+  };
+
+  const primary = (() => {
+    if (attackOnMe) {
+      return (
+        <Button
+          variant="danger"
+          size="bar"
+          disabled={busy}
+          onClick={() => {
+            sendGameAction({ type: "Draw" });
+          }}
+        >
+          <Layers aria-hidden />
+          {t("table.drawThree")}
+        </Button>
+      );
+    }
+    if (myTurn && view.drewThisTurn && lifted === null) {
+      return (
+        <Button
+          size="bar"
+          disabled={busy}
+          onClick={() => {
+            sendGameAction({ type: "Pass" });
+          }}
+        >
+          {t("table.pass")}
+        </Button>
+      );
+    }
+    return (
+      <Button
+        size="bar"
+        disabled={!myTurn || lifted === null || busy}
+        onClick={() => {
+          if (lifted !== null) requestPlay(lifted);
+        }}
+      >
+        <Play aria-hidden />
+        {t("table.play")}
+      </Button>
+    );
+  })();
+
+  const hint = myTurn
+    ? lifted !== null
+      ? t("table.liftedHint")
+      : view.drewThisTurn
+        ? t("table.drewHint")
+        : null
+    : null;
+
+  return (
+    <main
+      ref={stageRef}
+      data-version={version ?? ""}
+      data-dealer={view.dealerSeat}
+      className="relative min-h-0 flex-1 touch-none overflow-hidden select-none [-webkit-touch-callout:none]"
+    >
+      <div
+        dir="ltr"
+        data-table=""
+        className="absolute left-1/2 h-211 w-97.5 origin-top"
+        style={{ top: stage.top, transform: `translateX(-50%) scale(${String(stage.scale)})` }}
+      >
+        <header className="absolute inset-x-4 top-11.75 flex h-12 items-center gap-3">
+          <Wordmark className="text-h2" />
+          <Badge dir="auto" variant="dark" className="h-8 px-3 text-small">
+            {t(mode === "1v1" ? "table.modes.oneVsOne" : "table.modes.twoVsTwo")} ·{" "}
+            {t("lobby.friendly")}
+          </Badge>
+          {viewer !== null && <LeaveButton />}
+        </header>
+
+        <div className="absolute inset-x-1.5 top-47.5 h-85 rounded-table border border-line bg-background-2/40" />
+        <div className="absolute inset-x-23.75 top-53.5 h-74 rounded-2xl bg-background/60 shadow-card" />
+
+        {paused && (
+          <div className="absolute inset-x-2.5 top-24.25 z-20 rounded-xl bg-background shadow-card">
+            <ConnectionBanner title={t("connection.lost")} />
+          </div>
+        )}
+
+        <section
+          aria-label={t("table.seats")}
+          className={cn(paused && "brightness-75 grayscale-80")}
+        >
+          {seatsOf(mode).map((seat) => {
+            const position = seatPosition(seat, viewer, mode);
+            if (position === "bottom") return null;
+            const who = seated(lobby, seat);
+            const count = view.handCounts[seat] ?? 0;
+            return (
+              <div
+                key={seat}
+                data-seat={seat}
+                data-position={position}
+                role="group"
+                aria-label={t("table.cardCount", { name: who.name, count })}
+                className={cn("absolute flex gap-2", SEAT_PLACE[position])}
+              >
+                {seatAvatar(seat, position === "top" ? "top" : "side")}
+                <span
+                  className={cn(
+                    "flex flex-col gap-1.5",
+                    position === "top" ? "items-start pt-2" : "items-center",
+                  )}
+                >
+                  <span dir="auto" className="max-w-28 truncate text-body-lg font-bold">
+                    {who.name}
+                  </span>
+                  <SeatStatus occupant={lobby.seats[seat] ?? null} />
+                  <CardBacks count={count} size={position === "top" ? "seat-top" : "seat-side"} />
+                </span>
+              </div>
+            );
+          })}
+        </section>
+
+        <p className="absolute top-56.5 left-1/2 flex h-9 -translate-x-1/2 items-center gap-2 rounded-lg border border-line-2 bg-background/95 px-3.5 text-title whitespace-nowrap">
+          {winnerText !== null ? (
+            <>
+              <Crown aria-hidden className="size-4.5 text-gold" />
+              <span dir="auto">{winnerText}</span>
+            </>
+          ) : view.turnSeat === viewer ? (
+            <>
+              <Crown aria-hidden className="size-4.5 text-copper-text" />
+              {t("table.yourTurn")}
+            </>
+          ) : (
+            <>
+              <img
+                src={avatarSrc(seated(lobby, view.turnSeat).character)}
+                alt=""
+                width={256}
+                height={256}
+                className="size-6 rounded-full"
+              />
+              <span dir="auto">{t("table.turnOf", { name: nameOf(view.turnSeat) })}</span>
+            </>
+          )}
+        </p>
+
+        <TurnRing
+          order={order}
+          active={activeSeat === null ? null : seatPosition(activeSeat, viewer, mode)}
+          className="absolute top-71 left-26.75 size-44"
+        />
+
+        <div className="absolute top-80.5 left-29.75">
+          <Pile
+            drawCount={view.drawPileCount}
+            drawLabel={t("table.drawPile", { count: view.drawPileCount })}
+            discard={pileCards}
+          />
+          {viewer !== null && (
+            <>
+              <button
+                type="button"
+                aria-label={t("table.draw")}
+                disabled={!myTurn || view.drewThisTurn || busy}
+                onClick={() => {
+                  sendGameAction({ type: "Draw" });
+                }}
+                className="absolute top-2 left-2 h-20 w-16 rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-copper"
+              />
+              <button
+                type="button"
+                aria-label={t("table.discard", { card: cardLabel(view.topCard) })}
+                onClick={() => {
+                  if (lifted !== null) requestPlay(lifted);
+                }}
+                className="absolute top-0 left-16 h-25 w-22 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-copper"
+              />
+            </>
+          )}
+          {misplay !== undefined && (
+            <Badge variant="red" className="absolute -top-4 left-24 bg-background">
+              {t("table.misplay")}
+            </Badge>
+          )}
+        </div>
+
+        {(misplay !== undefined || slept !== undefined) && (
+          <p
+            role="status"
+            className="absolute top-107 left-1/2 -translate-x-1/2 rounded-full border border-red/60 bg-background/95 px-3 py-0.5 text-small whitespace-nowrap text-red-text"
+          >
+            {misplay !== undefined
+              ? misplay.seat === viewer
+                ? t("table.youPenalty", { count: misplay.penalty })
+                : t("table.penalty", { name: nameOf(misplay.seat), count: misplay.penalty })
+              : slept !== undefined
+                ? slept.seat === viewer
+                  ? t("table.youSleep")
+                  : t("table.sleeps", { name: nameOf(slept.seat) })
+                : null}
+          </p>
+        )}
+
+        <div className={cn("absolute top-117 left-1/2 -translate-x-1/2", attackOnMe && "hidden")}>
+          <SuitBadge
+            suit={artSuit(view.requiredSuit)}
+            name={
+              requiredDiffers
+                ? t("table.required", { suit: suitName(view.requiredSuit) })
+                : suitName(view.requiredSuit)
+            }
+            required={requiredDiffers}
+            {...(view.declaredBy !== null &&
+              !requiredDiffers && {
+                note:
+                  view.declaredBy === viewer
+                    ? t("table.declaredByYou")
+                    : t("table.declaredBy", { name: nameOf(view.declaredBy) }),
+              })}
+          />
+        </div>
+
+        {attackOnMe && (
+          <div
+            role="alert"
+            className="absolute inset-x-6 top-115.75 flex items-center gap-3 rounded-xl border border-red/70 bg-red/15 px-4 py-3 backdrop-blur-sm"
+          >
+            <TriangleAlert aria-hidden className="size-6 shrink-0 text-red-text" />
+            <span className="flex flex-col">
+              <span className="font-display text-h2 leading-tight font-bold">
+                {t("table.attackTitle")}
+              </span>
+              <span className="text-small text-ink-2">{t("table.attackBody")}</span>
+            </span>
+          </div>
+        )}
+
+        {viewer !== null && (
+          <PlayableHand
+            cards={hand.map((card) => ({
+              card,
+              label: cardLabel(card),
+              fresh: freshCards.has(card),
+            }))}
+            label={t("table.hand")}
+            lifted={lifted}
+            myTurn={myTurn && !busy}
+            minSlice={MIN_HIT_PX / Math.max(stage.scale, 0.1)}
+            onLift={setLifted}
+            onPlay={requestPlay}
+            className="absolute inset-x-0 top-133 h-37"
+          />
+        )}
+
+        {viewer === null && (
+          <div
+            data-seat={0}
+            data-position="bottom"
+            role="group"
+            aria-label={t("table.cardCount", {
+              name: seated(lobby, 0).name,
+              count: view.handCounts[0] ?? 0,
+            })}
+            className="absolute inset-x-3.5 top-171 flex h-16 items-center gap-3"
+          >
+            {seatAvatar(0, "me")}
+            <span dir="auto" className="text-body-lg font-bold">
+              {seated(lobby, 0).name}
+            </span>
+            <CardBacks count={view.handCounts[0] ?? 0} size="seat-top" />
+          </div>
+        )}
+
+        {viewer !== null && (
+          <div
+            data-seat={viewer}
+            data-position="bottom"
+            className="absolute inset-x-3.5 top-171 flex h-16 items-center gap-3"
+          >
+            {seatAvatar(viewer, "me")}
+            <span className="flex flex-col">
+              <span className="text-body-lg font-bold">
+                {t("table.you")} · <span className="num">{hand.length}</span>
+              </span>
+            </span>
+            <span dir="auto" className="ms-auto text-small text-ink-2">
+              {hand.length > 7 ? (
+                <span className="num">{t("table.stripCount", { count: hand.length })} ⟷</span>
+              ) : (
+                hint
+              )}
+            </span>
+            {hand.length === 1 && view.lastCardCalled[viewer] !== true && view.winner === null && (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  sendGameAction({ type: "CallLastCard" });
+                }}
+                className="ms-auto h-11 rounded-full border border-copper/70 ring-0"
+              >
+                <span
+                  aria-hidden
+                  className="num grid size-6 place-items-center rounded-full bg-copper text-small text-background"
+                >
+                  1
+                </span>
+                {t("table.lastCard")}
+              </Button>
+            )}
+          </div>
+        )}
+
+        <nav
+          aria-label={t("table.controls")}
+          className="absolute inset-x-2 top-188.5 flex h-13.5 items-center justify-end rounded-xl border border-line bg-surface/80 px-1.5"
+        >
+          {viewer === null ? (
+            <SpectatorBar count={lobby.spectators} />
+          ) : paused ? (
+            <Button size="bar" disabled>
+              {t("table.paused")}
+            </Button>
+          ) : (
+            primary
+          )}
+        </nav>
+
+        {view.winner !== null && (
+          <ResultsPanel view={view} lobby={lobby} viewer={viewer} nameOf={nameOf} />
+        )}
+
+        {picking !== null && (
+          <>
+            <button
+              type="button"
+              aria-label={t("common.close")}
+              onClick={() => {
+                setPicking(null);
+              }}
+              className="absolute inset-0 z-40 bg-background/55"
+            />
+            <SuitPicker
+              title={picking.required ? t("table.chooseSuit") : t("table.optionalSuit")}
+              names={[suitName(0), suitName(1), suitName(2), suitName(3)]}
+              keep={
+                picking.required
+                  ? null
+                  : {
+                      label: t("table.keep", {
+                        suit: suitName(cardFace(picking.card).suitIndex),
+                      }),
+                    }
+              }
+              onChoose={choose}
+              className="absolute top-67 left-22.5 z-50 size-56"
+            />
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

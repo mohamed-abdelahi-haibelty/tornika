@@ -28,7 +28,29 @@ an Ace attack costs 4 cards and ends the attack; a Last card call lapses when th
 grows past one card; after an empty-hand draw the player must call Last card again; in
 2v2 a partner can win only on the turn right after the last sleep card.
 
-Tables run on the server, ready for the table screens: a host creates a private
+Friendly tables are playable on phones. On first launch the player picks a language and
+a character (15, all free). Home's Play tab offers New table (1v1 or 2v2, Friendly; coins
+come with accounts), Join with code, a "Back to your table" card while a seat is held,
+and Quick play marked "coming soon". Creating a table seats the host and opens the
+invite panel: the 6-character code, a QR code, and Share (or Copy). A friend who opens the
+link types a name once per device, sees who is at the table, and taps Sit at the table;
+that same tap unlocks sound and keeps the screen awake. In the lobby players tap seats to
+sit or move, mark ready, and the host starts when every seat is ready; a full table
+offers Watch. The table follows the design: the other players with card counts and
+faces that react (surprised when attacked, annoyed after a misplay), the turn ring, the
+piles and the suit to follow ("declared by", or "required" in red after a misplay), and
+your hand: tap to lift, tap again or drag up to play, hold to enlarge; a draw from the
+pile, Pass after drawing, Draw 3 against an Ace attack, four suit buttons after a Valet
+or an optional same-rank change (Keep is the default), and Last card with one card left.
+No card ever hints whether it is playable. Results slide over the table with Play again
+(waits for everyone; the dealer moves right) and Home. Leave asks first. Losing the
+network shows "No connection — your seat is held" and pauses actions; the others see the
+player as away, the bot plays after 60 seconds, and the player comes straight back to
+the live table when the network returns, also on the next launch. Spectators see no hand
+and no controls. The address never changes while seated, and the table never mirrors,
+also in Arabic.
+
+Tables run on the server: a host creates a private
 friendly table (1v1 or 2v2) and gets a 6-character code; players join over the table
 socket, pick a seat, mark ready, and the host starts; the match plays to the end with
 each action applied once and in order. A player who drops keeps the seat: the bot plays
@@ -44,11 +66,9 @@ until accounts exist.
 
 - **The game**: the full Tornika rules enforced by the server, in 1v1 and 2v2; every
   misplay allowed and penalized as at a real table.
-- **Private tables (screens)**: create a table, share it by link (WhatsApp), code or QR;
-  the lobby with seats and ready; the table and results screens; rematch.
-- **Interruptions**: a held seat on disconnect, a bot that plays for an absent player
-  after 60 seconds, and Leave with confirmation; a disconnect never loses a stake.
-- **Spectators**: up to eight per table; they hear the players and see no hand.
+- **Table polish**: dealing and card motion, sound effects and haptics; the How to play
+  walkthrough and rules; stakes on private tables (a disconnect never loses a stake).
+- **Spectators**: hearing the players, and their own chat tab.
 - **Voice**: live voice for seated players, mute, speaking indicators, an away state, and
   fast resume after switching apps.
 - **Chat**: speech bubbles, history, emoji reactions, stickers, a typing indicator;

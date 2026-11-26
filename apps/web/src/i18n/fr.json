@@ -6,8 +6,16 @@
     "title": "Choisis ta langue",
     "hint": "Modifiable à tout moment dans ton profil.",
     "continue": "Continuer",
-    "names": { "ar": "العربية", "fr": "Français", "en": "English" },
-    "descriptions": { "ar": "Arabic · RTL", "fr": "French", "en": "English" }
+    "names": {
+      "ar": "العربية",
+      "fr": "Français",
+      "en": "English"
+    },
+    "descriptions": {
+      "ar": "Arabic · RTL",
+      "fr": "French",
+      "en": "English"
+    }
   },
   "tabs": {
     "label": "Sections principales",
@@ -19,9 +27,7 @@
   },
   "screens": {
     "play": {
-      "title": "Jouer",
-      "emptyTitle": "Aucune table pour l’instant",
-      "emptyBody": "Les nouvelles tables et la partie rapide apparaîtront ici."
+      "title": "Jouer"
     },
     "friends": {
       "title": "Amis",
@@ -97,5 +103,193 @@
   },
   "voice": {
     "unavailable": "La voix est indisponible. La partie continue."
+  },
+  "character": {
+    "title": "Choisis ton personnage",
+    "body": "Ton visage à chaque table. Tes amis le voient près de ton nom.",
+    "expressions": "Expressions en jeu",
+    "all": "Tous les personnages",
+    "playAs": "Jouer avec {name}",
+    "pick": "Personnages"
+  },
+  "home": {
+    "greeting": {
+      "morning": "Bonjour",
+      "afternoon": "Bonjour",
+      "evening": "Bonsoir"
+    },
+    "guestName": "Invité · {name}",
+    "newTable": "Nouvelle table",
+    "newTableHint": "Invite tes amis",
+    "join": "Rejoindre",
+    "joinHint": "6 lettres ou QR",
+    "quickPlay": "Partie rapide",
+    "quickPlayHint": "Joue contre des inconnus à ta mise",
+    "comingSoon": "Bientôt disponible",
+    "backTitle": "Retour à ta table",
+    "backTable": "Table de {host} · {mode}",
+    "backCode": "Table {code} · {mode}",
+    "backReturn": "Revenir"
+  },
+  "newTable": {
+    "title": "Nouvelle table",
+    "step": "{step} / {total}",
+    "oneVsOne": "Toi contre un joueur",
+    "twoVsTwo": "Les partenaires face à face",
+    "next": "Suivant",
+    "stakeTitle": "Mise",
+    "friendly": "Amicale",
+    "staked": "Avec mise",
+    "stakedGuest": "Connecte-toi pour jouer des pièces.",
+    "create": "Créer la table"
+  },
+  "invite": {
+    "title": "Invite à ta table",
+    "share": "Partager",
+    "copy": "Copier",
+    "copied": "Lien copié",
+    "shareText": "Rejoins ma table sur {product} : {code}",
+    "qr": "QR code du lien de la table",
+    "code": "Code de la table {code}"
+  },
+  "join": {
+    "title": "Rejoindre avec un code",
+    "code": "Code de la table",
+    "submit": "Rejoindre"
+  },
+  "guest": {
+    "invited": "Tu es invité",
+    "table": "Table {code}",
+    "name": "Ton nom à la table",
+    "nameHint": "Demandé une seule fois sur ce téléphone. Sans compte.",
+    "nameInvalid": "Utilise de 2 à 20 caractères.",
+    "character": "Ton personnage",
+    "continue": "Continuer"
+  },
+  "lobby": {
+    "tableOf": "Table de {name}",
+    "tableCode": "Table {code}",
+    "friendly": "Amicale",
+    "spectators": "Spectateurs : {count}",
+    "invite": "Inviter",
+    "back": "Retour",
+    "sitHere": "S’asseoir",
+    "you": "Toi",
+    "ready": "Prêt",
+    "notReady": "Pas prêt",
+    "imReady": "Je suis prêt",
+    "start": "Commencer",
+    "startWaiting": "Commencer · en attente",
+    "waitingHost": "En attente de l’hôte",
+    "invitedBy": "{name} t’invite",
+    "mode": "Mode",
+    "stake": "Mise",
+    "sit": "S’asseoir à la table",
+    "watch": "Juste regarder",
+    "playingAs": "Tu joues en invité · {name}",
+    "full": "Cette table est complète",
+    "fullBody": "Tu peux quand même regarder la partie.",
+    "watchFull": "Regarder",
+    "watching": "Tu regardes",
+    "closeTable": "Fermer la table",
+    "closeTitle": "Fermer la table pour tout le monde ?",
+    "closeBody": "Tous les joueurs retournent à l’accueil.",
+    "leaveTitle": "Quitter la table ?",
+    "leaveBody": "Ta place est libérée pour quelqu’un d’autre.",
+    "leave": "Quitter",
+    "cancel": "Annuler",
+    "seats": "Places"
+  },
+  "closed": {
+    "title": "Cette table est fermée",
+    "body": "Le lien a expiré ou l’hôte a fermé la table.",
+    "newTable": "Créer une nouvelle table",
+    "home": "Accueil"
+  },
+  "table": {
+    "hand": "Ta main",
+    "connecting": "Connexion à la table…",
+    "modes": {
+      "oneVsOne": "1c1",
+      "twoVsTwo": "2c2"
+    },
+    "yourTurn": "À toi de jouer",
+    "turnOf": "Au tour de {name}",
+    "you": "Toi",
+    "drawPile": "Pioche : {count} cartes",
+    "draw": "Piocher une carte",
+    "discard": "Défausse : {card}",
+    "play": "Jouer",
+    "drawThree": "Piocher 3",
+    "pass": "Passer",
+    "liftedHint": "Touche encore ou glisse vers la pile",
+    "drewHint": "Tu as pioché — joue ou passe",
+    "attackTitle": "Attaque d’As !",
+    "attackBody": "Contre avec un As vivant ou pioche 3",
+    "chooseSuit": "Choisis une couleur",
+    "optionalSuit": "Changer de couleur est facultatif",
+    "keep": "Garder {suit}",
+    "misplay": "Faute",
+    "penalty": "{name} pioche {count}",
+    "required": "Requis : {suit}",
+    "declaredBy": "annoncé par {name}",
+    "sleeps": "{name} dort",
+    "lastCard": "Dernière carte",
+    "lastCardCalled": "Dernière carte !",
+    "stripCount": "{count} cartes",
+    "cardCount": "{name} : {count} cartes",
+    "wins": "{name} gagne",
+    "teamWins": "{first} et {second} gagnent",
+    "youWin": "Tu gagnes",
+    "yourTeamWins": "Ton équipe gagne",
+    "seats": "Joueurs",
+    "controls": "Commandes du jeu",
+    "youSleep": "Tu dors",
+    "youPenalty": "Tu pioches {count}",
+    "declaredByYou": "annoncé par toi",
+    "leave": "Quitter",
+    "leaveTitle": "Quitter la table ?",
+    "leaveBody": "Un bot jouera ta place jusqu’à la fin.",
+    "stay": "Rester à la table",
+    "away": "Absent",
+    "botPlaying": "Le bot joue",
+    "paused": "En pause",
+    "watching": "Spectateur",
+    "spectatorCount": "{count, plural, one {# spectateur} other {# spectateurs}}",
+    "stopWatching": "Arrêter",
+    "youAndPartnerWin": "{name} et toi gagnez",
+    "lastCardWin": "{card} en dernière carte",
+    "goodGame": "Bien joué.",
+    "hands": "Mains",
+    "playAgain": "Rejouer",
+    "waitingOthers": "En attente des autres…",
+    "home": "Accueil",
+    "closedTitle": "L’hôte a fermé la table",
+    "closedBody": "Merci d’avoir joué. Crée une table ou reviens à l’accueil.",
+    "newTable": "Nouvelle table"
+  },
+  "cards": {
+    "name": "{rank} {suit}",
+    "ranks": {
+      "0": "As",
+      "1": "2",
+      "2": "3",
+      "3": "4",
+      "4": "5",
+      "5": "6",
+      "6": "7",
+      "7": "8",
+      "8": "9",
+      "9": "10",
+      "10": "Valet",
+      "11": "Dame",
+      "12": "Roi"
+    },
+    "suits": {
+      "0": "Carreau",
+      "1": "Trèfle",
+      "2": "Pique",
+      "3": "Cœur"
+    }
   }
 }

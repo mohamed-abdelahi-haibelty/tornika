@@ -195,7 +195,7 @@ export class TableDO extends DurableObject<Env> {
     if (this.store.meta()?.status === "running") {
       const expired = this.store
         .seats()
-        .filter((s) => s.state === "away" && s.lastSeen + TIMERS.reconnectGraceMs <= now);
+        .filter((s) => s.state === "away" && s.lastSeen + this.graceMs() <= now);
       if (expired.length > 0) {
         this.store.transaction(() => {
           for (const s of expired) {
@@ -808,6 +808,11 @@ export class TableDO extends DurableObject<Env> {
    * The RNG for one step: crypto in production; on an `E2E=1` table with a seed, seeded
    * per version so every step is repeatable. `stream` separates the bot's choices.
    */
+  /** The reconnect grace; local test runs (`E2E=1`) use a short one so specs need not wait. */
+  private graceMs(): number {
+    return this.env.E2E === "1" ? TIMERS.e2eReconnectGraceMs : TIMERS.reconnectGraceMs;
+  }
+
   private rngFor(meta: TableMeta, version: number, stream = 0): Rng {
     if (meta.seed === null) return createCryptoRng();
     return createSeededRng((meta.seed + version * 2 + stream) >>> 0);
@@ -842,7 +847,7 @@ export class TableDO extends DurableObject<Env> {
     if (meta.status === "running") {
       const seats = this.store.seats();
       for (const s of seats) {
-        if (s.state === "away") deadlines.push(s.lastSeen + TIMERS.reconnectGraceMs);
+        if (s.state === "away") deadlines.push(s.lastSeen + this.graceMs());
       }
       const gone = allHumansGoneAt(seats, TIMERS.allAwayPlayoutMs);
       if (gone !== null) deadlines.push(gone);

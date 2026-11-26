@@ -1,0 +1,137 @@
+"use client";
+
+import { KeyRound, Plus } from "lucide-react";
+import { useTranslations } from "use-intl";
+import { Panel } from "@/components/panel";
+import { Button } from "@/components/ui/button";
+import { readHeldSeat } from "@/features/table/session";
+import { avatarSrc } from "@/lib/characters";
+import { currentGuest } from "@/lib/guest";
+import { cn } from "@/lib/utils";
+import { useNavigator } from "../navigator";
+
+function greetingOf(hour: number): "morning" | "afternoon" | "evening" {
+  if (hour < 12) return "morning";
+  return hour < 18 ? "afternoon" : "evening";
+}
+
+/** One of Home's two big actions. */
+function ActionCard({
+  icon,
+  title,
+  hint,
+  highlighted = false,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  hint: string;
+  highlighted?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "flex min-h-29.5 flex-col items-start gap-1 rounded-xl border bg-linear-to-b from-surface-2/75 to-surface/75 p-4 text-start outline-none focus-visible:ring-3 focus-visible:ring-copper/50 active:translate-y-px",
+        highlighted ? "border-copper/55" : "border-line",
+      )}
+    >
+      <span aria-hidden className="text-copper-text [&_svg]:size-5.5">
+        {icon}
+      </span>
+      <span className="font-display text-h2 leading-tight font-bold">{title}</span>
+      <span className="text-small text-muted">{hint}</span>
+    </button>
+  );
+}
+
+/** Home's Play tab: back to a held seat, New table, Join with code, and Quick play (soon). */
+export function PlayTab() {
+  const t = useTranslations();
+  const openSheet = useNavigator((state) => state.openSheet);
+  const push = useNavigator((state) => state.push);
+  const guest = currentGuest();
+  const held = readHeldSeat();
+  if (guest === null) return null;
+
+  return (
+    <>
+      <h1 className="sr-only">{t("screens.play.title")}</h1>
+      <header className="flex items-center gap-3">
+        <span className="shrink-0 rounded-full bg-linear-160 from-copper to-copper-deep p-0.5">
+          <img
+            src={avatarSrc(guest.character)}
+            alt=""
+            width={256}
+            height={256}
+            className="size-11 rounded-full border-2 border-background bg-surface object-cover"
+          />
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="text-small text-muted">
+            {t(`home.greeting.${greetingOf(new Date().getHours())}`)}
+          </span>
+          <span dir="auto" className="truncate text-title leading-tight font-bold">
+            {t("home.guestName", { name: guest.name })}
+          </span>
+        </span>
+      </header>
+
+      {held !== null && (
+        <Panel highlighted className="flex items-center gap-3 p-3">
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-title leading-tight font-semibold">{t("home.backTitle")}</span>
+            <span dir="auto" className="truncate text-small text-muted">
+              {held.host === null
+                ? t("home.backCode", { code: held.code, mode: held.mode })
+                : t("home.backTable", { host: held.host, mode: held.mode })}
+            </span>
+          </span>
+          <Button
+            size="sm"
+            className="shrink-0"
+            onClick={() => {
+              push({ name: "table", code: held.code, watch: false });
+            }}
+          >
+            {t("home.backReturn")}
+          </Button>
+        </Panel>
+      )}
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <ActionCard
+          highlighted
+          icon={<Plus />}
+          title={t("home.newTable")}
+          hint={t("home.newTableHint")}
+          onClick={() => {
+            openSheet({ name: "newTable" });
+          }}
+        />
+        <ActionCard
+          icon={<KeyRound />}
+          title={t("home.join")}
+          hint={t("home.joinHint")}
+          onClick={() => {
+            openSheet({ name: "join" });
+          }}
+        />
+      </div>
+
+      <Panel className="flex flex-col gap-3 p-4">
+        <span className="flex flex-col">
+          <span className="font-display text-h2 leading-tight font-bold">
+            {t("home.quickPlay")}
+          </span>
+          <span className="text-small text-muted">{t("home.quickPlayHint")}</span>
+        </span>
+        <Button disabled variant="secondary">
+          {t("home.comingSoon")}
+        </Button>
+      </Panel>
+    </>
+  );
+}

@@ -102,8 +102,19 @@ dev` does not. A new inline script needs no manual step: the next build hashes i
   (the bot's next move).
 - A repeatable deck: set `meta.seed` before `start`. Over HTTP, `POST /api/tables` takes
   `seed` only when the Worker runs with `E2E=1` (local e2e); it is refused elsewhere.
-- Later e2e specs share one address, so the per-IP join limit counts every socket the
-  whole suite opens.
+- E2E specs open each player in its own browser context with `newPlayer`
+  (`tests/e2e/players.ts`). Locally every context sends its own `CF-Connecting-IP`, so the
+  per-IP limits never stack up across the suite; against a deployed site the header is
+  not sent. `seedDevice` (`tests/e2e/device.ts`) stores a language and a guest identity so
+  a page opens on Home.
+- Scripted matches (`tests/e2e/script.ts`, `table-driver.ts`): `findPlan` replays the
+  table's seeded deal with the engine (`seed + version × 2`, as `TableDO` does), picks
+  moves with a policy and searches seeds for the shortest match that shows what the spec
+  needs; `seatPlayers` creates the seeded table through the API and seats the players;
+  `play` performs each move with real gestures and waits for every phone's
+  `data-version`.
+- With `E2E=1` a dropped seat waits 3 s, not 60 s, before the bot plays it. The e2e web
+  server runs `pnpm db:migrate:local` before `wrangler dev`, so match rows are written.
 
 ### Static checks
 
