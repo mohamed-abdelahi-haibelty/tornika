@@ -45,9 +45,8 @@ export function NewTableSheet() {
       openTable(result.code);
       sendTable({ type: "sit", seat: 0 });
       const nav = useNavigator.getState();
-      nav.closeSheet();
       nav.push({ name: "table", code: result.code, watch: false });
-      nav.openSheet({ name: "invite" });
+      nav.replaceSheet({ name: "invite" });
     });
   };
 

@@ -39,6 +39,11 @@ interface NavigatorState {
   openSheet: (sheet: Sheet) => void;
   /** Closes the top sheet. */
   closeSheet: () => void;
+  /**
+   * Swaps the top sheet for another in one step, so the sheet count (and on Android its
+   * history entry) stays as it is. Closing and opening in a row would race the history.
+   */
+  replaceSheet: (sheet: Sheet) => void;
 }
 
 let nextKey = 1;
@@ -68,6 +73,9 @@ export const useNavigator = create<NavigatorState>()((set) => ({
   },
   closeSheet: () => {
     set((state) => ({ sheets: state.sheets.slice(0, -1) }));
+  },
+  replaceSheet: (sheet) => {
+    set((state) => ({ sheets: [...state.sheets.slice(0, -1), sheet] }));
   },
 }));
 

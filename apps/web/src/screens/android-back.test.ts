@@ -64,4 +64,13 @@ describe("Android back", () => {
     popState();
     expect(nav().sheets).toHaveLength(1);
   });
+
+  it("replacing the top sheet keeps its one history entry (no extra back, no extra entry)", () => {
+    const { push, go } = bindAs(ANDROID);
+    nav().openSheet({ name: "newTable" });
+    nav().replaceSheet({ name: "invite" });
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(go).not.toHaveBeenCalled();
+    expect(nav().sheets).toEqual([{ name: "invite" }]);
+  });
 });
