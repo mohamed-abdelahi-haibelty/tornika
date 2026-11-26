@@ -1,0 +1,63 @@
+import type { Action, ApplyError } from "./actions";
+import { rankOf, suitOf } from "./cards";
+import type { GameEvent } from "./events";
+import type { Rng } from "./rng";
+import { nextSeat } from "./seats";
+import type { GameState } from "./state";
+import { cloneState, handOf, type Draft } from "./rules/draft";
+import { drawForTurn, passAfterDraw, passTurnTo } from "./rules/r2-turn";
+import { isLegalCard } from "./rules/r3-legal";
+
+export type ApplyResult = { state: GameState; events: GameEvent[] } | { error: ApplyError };
+
+/**
+ * The engine's reducer (architecture, Key Mechanism 2): the next state and the events of
+ * one action. The input is never changed; an accepted action increases `version` by 1.
+ * Game input never throws: a refusal is `{ error }`, and a misplay is an accepted action.
+ */
+export function apply(state: GameState, action: Action, rng: Rng): ApplyResult {
+  if (state.winner !== null || !state.seats.includes(action.seat))
+    return { error: "NOT_YOUR_TURN" };
+  if (action.seat !== state.turnSeat) return { error: "NOT_YOUR_TURN" };
+  const draft: Draft = { state: cloneState(state), events: [], rng };
+  const error = dispatch(draft, action);
+  if (error !== null) return { error };
+  draft.state.version += 1;
+  return { state: draft.state, events: draft.events };
+}
+
+function dispatch(draft: Draft, action: Action): ApplyError | null {
+  switch (action.type) {
+    case "PlayCard":
+      return playCard(draft, action);
+    case "Draw":
+      return drawForTurn(draft, action.seat);
+    case "Pass":
+      return passAfterDraw(draft, action.seat);
+    case "CallLastCard":
+      return "INVALID_ACTION";
+    default:
+      return assertNever(action);
+  }
+}
+
+function playCard(draft: Draft, action: Extract<Action, { type: "PlayCard" }>): ApplyError | null {
+  const { state } = draft;
+  const { seat, card } = action;
+  const hand = handOf(state, seat);
+  const at = hand.indexOf(card);
+  if (at < 0) return "INVALID_ACTION";
+  if (!isLegalCard(state, card)) return "INVALID_ACTION";
+  hand.splice(at, 1);
+  state.discard.push(card);
+  state.requiredSuit = suitOf(card);
+  state.requiredRank = rankOf(card);
+  state.declaredBy = null;
+  draft.events.push({ type: "CardPlayed", seat, card });
+  passTurnTo(draft, nextSeat(seat, state.mode));
+  return null;
+}
+
+function assertNever(value: never): never {
+  throw new Error(`unhandled action ${JSON.stringify(value)}`);
+}
