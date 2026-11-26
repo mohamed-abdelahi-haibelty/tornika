@@ -10,19 +10,25 @@ import { useI18n } from "@/lib/i18n-store";
 import { directionOf } from "@/lib/locale";
 import { reportTelemetry } from "@/lib/telemetry";
 import { bindAndroidBack } from "./android-back";
+import { CharacterScreen } from "./character-screen";
 import { HomeScreen } from "./home/home-screen";
 import { LanguageScreen } from "./language-screen";
 import { type Screen, topEntry, useNavigator } from "./navigator";
 import { ScreenErrorBoundary } from "./screen-error-boundary";
 import { SheetOutlet } from "./sheet-outlet";
 import { goHome, startApp } from "./start";
+import { TableScreen } from "./table/table-screen";
 
 function renderScreen(screen: Screen) {
   switch (screen.name) {
     case "language":
       return <LanguageScreen />;
+    case "character":
+      return <CharacterScreen />;
     case "home":
       return <HomeScreen tab={screen.tab} />;
+    case "table":
+      return <TableScreen code={screen.code} watch={screen.watch} />;
   }
 }
 

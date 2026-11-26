@@ -1,0 +1,90 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useTranslations } from "use-intl";
+import { ConnectionBanner } from "@/components/connection-banner";
+import { openTable, readHeldSeat, sendTable } from "@/features/table/session";
+import { useTable } from "@/features/table/store";
+import { currentGuest } from "@/lib/guest";
+import { ClosedView } from "./closed-view";
+import { GameView } from "./game-view";
+import { GuestNameView } from "./guest-name-view";
+import { LobbyView } from "./lobby-view";
+import { usePresentError } from "../use-present-error";
+import { SitView } from "./sit-view";
+
+/** The name is asked once per device, unless this device already sits at the table. */
+function needsName(code: string): boolean {
+  const guest = currentGuest();
+  if (guest === null) return true;
+  if (guest.named) return false;
+  return readHeldSeat()?.code !== code && useTable.getState().code !== code;
+}
+
+/** Opens the socket unless it is already open for this table (the host's create tap opens it). */
+function join(code: string, watch: boolean): void {
+  if (useTable.getState().code === code) return;
+  openTable(code);
+  if (watch) sendTable({ type: "watch" });
+}
+
+/**
+ * One screen for the whole visit to a table, so the address never changes (Invariant 17):
+ * the guest name, then the table's own state decides the view: sit, lobby, game, closed.
+ */
+export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
+  const t = useTranslations();
+  const [askName, setAskName] = useState(() => needsName(code));
+  const gone = useTable((state) => state.gone);
+  const lobby = useTable((state) => state.lobby);
+  const role = useTable((state) => state.role);
+  const view = useTable((state) => state.view);
+  const connection = useTable((state) => state.connection);
+  const error = useTable((state) => state.error);
+  const presentError = usePresentError();
+
+  useEffect(() => {
+    if (!askName) join(code, watch);
+  }, [askName, code, watch]);
+
+  // Refusals are shown once. A full table needs no message: the sit view offers Watch.
+  useEffect(() => {
+    if (error === null) return;
+    useTable.setState({ error: null });
+    if (error.code !== "TABLE_FULL") presentError(error.code);
+  }, [error, presentError]);
+
+  if (askName) {
+    return (
+      <GuestNameView
+        code={code}
+        onDone={() => {
+          setAskName(false);
+        }}
+      />
+    );
+  }
+  if (gone) return <ClosedView />;
+
+  const seated = role === "player" || role === "spectator";
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {connection === "reconnecting" && (
+        <div className="absolute inset-x-4 top-[max(env(safe-area-inset-top),--spacing(3))] z-10">
+          <ConnectionBanner title={t("connection.lost")} />
+        </div>
+      )}
+      {lobby === null ? (
+        <p role="status" className="m-auto text-body text-muted">
+          {t("table.connecting")}
+        </p>
+      ) : seated && view !== null ? (
+        <GameView view={view} />
+      ) : seated ? (
+        <LobbyView code={code} lobby={lobby} />
+      ) : (
+        <SitView lobby={lobby} code={code} />
+      )}
+    </div>
+  );
+}

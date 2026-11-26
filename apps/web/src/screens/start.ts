@@ -1,10 +1,35 @@
+import { tableCodeSchema } from "@tornika/protocol";
+import { currentGuest } from "@/lib/guest";
 import { useI18n } from "@/lib/i18n-store";
 import { DEFAULT_LOCALE, readStoredLocale } from "@/lib/locale";
 import { type Screen, useNavigator } from "./navigator";
 
-/** Home, or the language picker while no language has been chosen yet. */
+/** The table an invite link points at: `/r/<CODE>`, with `?watch` to watch. */
+export function parseEntry(
+  pathname: string,
+  search: string,
+): { code: string; watch: boolean } | null {
+  const match = /^\/r\/([^/]+)\/?$/.exec(pathname);
+  if (match?.[1] === undefined) return null;
+  const code = tableCodeSchema.safeParse(match[1].toUpperCase());
+  if (!code.success) return null;
+  return { code: code.data, watch: new URLSearchParams(search).has("watch") };
+}
+
+/** The link this page was opened with; read once, so Home later stays Home. */
+let entry: ReturnType<typeof parseEntry> | undefined;
+
+function takeEntry(): ReturnType<typeof parseEntry> {
+  if (entry !== undefined) return null;
+  entry = parseEntry(location.pathname, location.search);
+  return entry;
+}
+
+/** Home, or the first-launch screen still missing: language, then character. */
 export function homeScreen(): Screen {
-  return useI18n.getState().confirmed ? { name: "home", tab: "play" } : { name: "language" };
+  if (!useI18n.getState().confirmed) return { name: "language" };
+  if (currentGuest() === null) return { name: "character" };
+  return { name: "home", tab: "play" };
 }
 
 /** Back to the start of the app: closes every sheet and empties the stack. */
@@ -13,12 +38,29 @@ export function goHome(): void {
 }
 
 /**
+ * After the language is known: an invite link opens its table (whose guest-name view
+ * also asks the character); otherwise Home or the character picker.
+ */
+export function continueLaunch(): void {
+  if (!useI18n.getState().confirmed) {
+    goHome();
+    return;
+  }
+  const link = takeEntry();
+  if (link === null) {
+    goHome();
+    return;
+  }
+  useNavigator.getState().reset({ name: "table", code: link.code, watch: link.watch });
+}
+
+/**
  * Launch: the stored language (or Arabic) is loaded first, then the first screen opens:
- * the language picker on a first launch, Home afterwards.
+ * the language picker on a first launch, an invite link's table, or Home.
  */
 export async function startApp(): Promise<void> {
   const stored = readStoredLocale();
   await useI18n.getState().setLocale(stored ?? DEFAULT_LOCALE);
   if (stored !== null) useI18n.setState({ confirmed: true });
-  goHome();
+  continueLaunch();
 }

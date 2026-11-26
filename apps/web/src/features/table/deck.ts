@@ -29,3 +29,21 @@ export const CARD_BACK_SRC = "/cards/card_back.webp";
 /** Card backs: the classic art and the shop's hue-tinted placeholders (`Deck-Backs`). */
 export const CARD_BACKS = ["classic", "midnight", "sage", "ember"] as const;
 export type CardBack = (typeof CARD_BACKS)[number];
+
+/** The engine's suit order (Carreau, Trèfle, Pique, Cœur) in art-file names. */
+const ENGINE_SUITS = ["diamonds", "clubs", "spades", "hearts"] as const satisfies readonly Suit[];
+
+/** The face of an engine card 0–51 (`suit × 13 + rank`) and its engine indices. */
+export function cardFace(card: number): {
+  rank: Rank;
+  suit: Suit;
+  rankIndex: number;
+  suitIndex: number;
+} {
+  const suitIndex = Math.floor(card / 13);
+  const rankIndex = card % 13;
+  const suit = ENGINE_SUITS[suitIndex];
+  const rank = RANKS[rankIndex];
+  if (suit === undefined || rank === undefined) throw new RangeError(`not a card: ${String(card)}`);
+  return { rank, suit, rankIndex, suitIndex };
+}

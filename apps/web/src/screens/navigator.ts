@@ -5,11 +5,19 @@ import { create } from "zustand";
 export const TABS = ["play", "friends", "leaderboard", "shop", "profile"] as const;
 export type Tab = (typeof TABS)[number];
 
-/** A full screen. Later screens (lobby, table, results) join this union. */
-export type Screen = { name: "language" } | { name: "home"; tab: Tab };
+/**
+ * A full screen. `table` is one screen for the whole visit to a table: it shows the guest
+ * name, sit, lobby, game or closed view from the table's state, so the URL never changes.
+ */
+export type Screen =
+  | { name: "language" }
+  | { name: "character" }
+  | { name: "home"; tab: Tab }
+  | { name: "table"; code: string; watch: boolean };
 
 /** A bottom sheet over the current screen. */
-export type Sheet = { name: "error"; code: ErrorCode };
+export type Sheet =
+  { name: "error"; code: ErrorCode } | { name: "newTable" } | { name: "join" } | { name: "invite" };
 
 /** A screen on the stack; `key` is unique, so a screen's state resets when it is re-pushed. */
 export interface StackEntry {
