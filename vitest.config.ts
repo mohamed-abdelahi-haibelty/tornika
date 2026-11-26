@@ -1,6 +1,11 @@
 import { fileURLToPath } from "node:url";
-import { cloudflareTest } from "@cloudflare/vitest-plugin";
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
+
+/** Committed D1 migrations, applied to the pool's database before each integration file. */
+const migrations = await readD1Migrations(
+  fileURLToPath(new URL("apps/server/migrations", import.meta.url)),
+);
 
 /**
  * Three projects: `unit` (Node, pure rules and tooling), `component` (jsdom, web
@@ -34,10 +39,16 @@ export default defineConfig({
         },
       },
       {
-        plugins: [cloudflareTest({ wrangler: { configPath: "./apps/server/wrangler.jsonc" } })],
+        plugins: [
+          cloudflareTest({
+            wrangler: { configPath: "./apps/server/wrangler.jsonc" },
+            miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+          }),
+        ],
         test: {
           name: "integration",
           include: ["tests/integration/**/*.test.ts"],
+          setupFiles: ["tests/integration/setup.ts"],
         },
       },
     ],

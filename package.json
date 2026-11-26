@@ -43,6 +43,7 @@
     "@types/node": "^24.19.4",
     "@vitest/coverage-v8": "5.1.2",
     "concurrently": "10.0.7",
+    "drizzle-orm": "0.45.4",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
     "fast-check": "4.11.0",
