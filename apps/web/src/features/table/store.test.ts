@@ -110,4 +110,32 @@ describe("reduceTable", () => {
     expect(older.version).toBe(9);
     expect(older.view?.hand).toEqual([1]);
   });
+
+  it("a snapshot settles an optimistic play; a refusal of that action springs it back", () => {
+    const moved: TableData = { ...start, optimistic: { card: 7, actionId: "abcdefgh" } };
+    expect(
+      reduceTable(moved, { type: "snapshot", version: 4, view: view(4, [1]) }).optimistic,
+    ).toBeNull();
+    expect(
+      reduceTable(moved, { type: "error", code: "STALE", actionId: "abcdefgh" }).optimistic,
+    ).toBeNull();
+    expect(
+      reduceTable(moved, { type: "error", code: "STALE", actionId: "zzzzzzzz" }).optimistic,
+    ).toEqual({ card: 7, actionId: "abcdefgh" });
+  });
+
+  it("keeps the last three discards from played and misplayed cards", () => {
+    const seeded = reduceTable(start, { type: "snapshot", version: 1, view: view(1, [1]) });
+    expect(seeded.discard).toEqual([12]);
+    const next = reduceTable(seeded, {
+      type: "events",
+      version: 3,
+      events: [
+        { type: "CardPlayed", seat: 0, card: 20 },
+        { type: "MisplayPenalized", seat: 1, card: 30, penalty: 1 },
+        { type: "CardPlayed", seat: 0, card: 40 },
+      ],
+    });
+    expect(next.discard).toEqual([20, 30, 40]);
+  });
 });

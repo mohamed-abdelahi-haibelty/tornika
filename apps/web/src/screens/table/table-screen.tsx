@@ -79,7 +79,7 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
           {t("table.connecting")}
         </p>
       ) : seated && view !== null ? (
-        <GameView view={view} />
+        <GameView view={view} lobby={lobby} />
       ) : seated ? (
         <LobbyView code={code} lobby={lobby} />
       ) : (

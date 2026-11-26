@@ -16,7 +16,7 @@ export function useCardLabel(): (card: number) => string {
       const face = cardFace(card);
       return t("name", {
         rank: t(`ranks.${RANK_KEYS[face.rankIndex] ?? "0"}`),
-        suit: t(`suits.${SUIT_KEYS[face.suitIndex] ?? "0"}`),
+        suit: t(`suits.${SUIT_KEYS[face.suitIndex]}`),
       });
     },
     [t],

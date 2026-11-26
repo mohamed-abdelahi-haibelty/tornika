@@ -1,4 +1,5 @@
 import {
+  type ClientAction,
   createTableResponseSchema,
   type ErrorCode,
   ERROR_CODES,
@@ -117,6 +118,26 @@ export function sendTable(message: OutgoingAction): string | null {
   const actionId = socket.send(message);
   useTable.setState({ pending: socket.pending });
   return actionId;
+}
+
+/** A game action at the version this phone last saw (`STALE` if the table moved on). */
+export function sendGameAction(action: ClientAction): string | null {
+  const { version } = useTable.getState();
+  if (version === null) return null;
+  return sendTable({ type: "action", baseVersion: version, action });
+}
+
+/**
+ * Plays a card optimistically: it leaves the hand at once, and the server's answer settles
+ * it (a snapshot keeps it, a refusal springs it back). Draws are never predicted.
+ */
+export function playCard(card: number, declareSuit?: 0 | 1 | 2 | 3): void {
+  const actionId = sendGameAction({
+    type: "PlayCard",
+    card,
+    ...(declareSuit !== undefined && { declareSuit }),
+  });
+  if (actionId !== null) useTable.setState({ optimistic: { card, actionId } });
 }
 
 /** How long to wait for the table's answer before moving on anyway. */

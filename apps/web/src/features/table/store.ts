@@ -25,11 +25,18 @@ export interface TableData {
   events: readonly ProjectedEvent[];
   /** Actions sent and not yet answered. */
   pending: readonly string[];
+  /** The last few cards on the discard pile, oldest first (the view has only the top). */
+  discard: readonly number[];
+  /** A card this phone played and moved to the pile before the server answered. */
+  optimistic: { card: number; actionId: string } | null;
   /** The table no longer exists (closed, expired, or an unknown code). */
   gone: boolean;
   /** The last refusal, for the screen to present. */
   error: { code: ErrorCode; actionId?: string } | null;
 }
+
+/** Cards of the discard pile kept for its fan. */
+const DISCARD_SHOWN = 3;
 
 export const INITIAL_TABLE: TableData = {
   code: null,
@@ -42,6 +49,8 @@ export const INITIAL_TABLE: TableData = {
   version: null,
   events: [],
   pending: [],
+  discard: [],
+  optimistic: null,
   gone: false,
   error: null,
 };
@@ -61,15 +70,34 @@ export function reduceTable(state: TableData, message: TableServerMessage): Tabl
       };
     case "lobby":
       return { ...state, lobby: message };
-    case "snapshot":
+    case "snapshot": {
       if (state.version !== null && message.version < state.version) return state;
-      return { ...state, view: message.view, version: message.version };
+      const top = message.view.topCard;
+      return {
+        ...state,
+        view: message.view,
+        version: message.version,
+        // The server's state wins: whatever this phone moved ahead of time is settled.
+        optimistic: null,
+        discard: state.discard.at(-1) === top ? state.discard : [top],
+      };
+    }
     case "events":
-      return { ...state, events: message.events, version: message.version };
+      return {
+        ...state,
+        events: message.events,
+        version: message.version,
+        discard: message.events
+          .flatMap((event) =>
+            event.type === "CardPlayed" || event.type === "MisplayPenalized" ? [event.card] : [],
+          )
+          .reduce((pile, card) => [...pile, card].slice(-DISCARD_SHOWN), state.discard),
+      };
     case "error":
       if (message.code === "TABLE_NOT_FOUND") return { ...state, gone: true };
       return {
         ...state,
+        optimistic: state.optimistic?.actionId === message.actionId ? null : state.optimistic,
         error: {
           code: message.code,
           ...(message.actionId === undefined ? {} : { actionId: message.actionId }),
