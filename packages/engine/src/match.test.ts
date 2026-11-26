@@ -94,19 +94,22 @@ describe("scripted matches", () => {
       playedAces: [2, 3],
       restTo: 1,
     });
-    const steps: [Action, (events: string[]) => void][] = [
-      [{ type: "Draw", seat: 0 }, (e) => expect(e).toEqual(["PileRecycled", "CardsDrawn"])],
-      [{ type: "Pass", seat: 0 }, () => undefined],
-      [{ type: "PlayCard", seat: 1, card: card("6H") }, () => undefined],
-      [{ type: "PlayCard", seat: 0, card: card("AH") }, (e) => expect(e).toContain("PlayerSlept")],
+    const steps: [Action, string[]][] = [
+      [{ type: "Draw", seat: 0 }, ["PileRecycled", "CardsDrawn"]],
+      [{ type: "Pass", seat: 0 }, ["TurnChanged"]],
+      [{ type: "PlayCard", seat: 1, card: card("6H") }, ["CardPlayed", "TurnChanged"]],
+      [
+        { type: "PlayCard", seat: 0, card: card("AH") },
+        ["CardPlayed", "PlayerSlept", "TurnChanged"],
+      ],
       [
         { type: "PlayCard", seat: 0, card: card("AD") },
-        (e) => expect(e).toContain("AttackStarted"),
+        ["CardPlayed", "AttackStarted", "TurnChanged"],
       ],
     ];
-    for (const [action, check] of steps) {
+    for (const [action, expected] of steps) {
       const result = applyOk(state, action, keepOrder);
-      check(result.events.map((e) => e.type));
+      expect(result.events.map((e) => e.type)).toEqual(expected);
       state = result.state;
       expect(allCards(state)).toEqual(fullDeck());
     }
