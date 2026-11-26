@@ -9,7 +9,8 @@ import { isLegalCard } from "./rules/r3-legal";
 import { mustDeclareSuit } from "./rules/r4-valet";
 import { setRequirement } from "./rules/r6-suit-change";
 import { isSleepCard, sleepNext } from "./rules/r7-sleep";
-import { callLastCard, lapseLastCardCalls } from "./rules/r10-last-card";
+import { callLastCard, isUnannouncedFinalCard, lapseLastCardCalls } from "./rules/r10-last-card";
+import { penalizeMisplay } from "./rules/r14-misplay";
 import { isAce, suitOf } from "./cards";
 
 export type ApplyResult = { state: GameState; events: GameEvent[] } | { error: ApplyError };
@@ -54,12 +55,18 @@ function playCard(draft: Draft, action: Extract<Action, { type: "PlayCard" }>): 
   const hand = handOf(state, seat);
   const at = hand.indexOf(card);
   if (at < 0) return "INVALID_ACTION";
-  if (!isLegalCard(state, card)) return "INVALID_ACTION";
-  if (mustDeclareSuit(card) && action.declareSuit === undefined) return "INVALID_ACTION";
+  const misplayed = !isLegalCard(state, card) || isUnannouncedFinalCard(state, seat);
+  if (!misplayed && mustDeclareSuit(card) && action.declareSuit === undefined) {
+    return "INVALID_ACTION";
+  }
   const sleeps = isSleepCard(state, card);
   hand.splice(at, 1);
   state.discard.push(card);
   if (isAce(card) && !state.playedAces.includes(suitOf(card))) state.playedAces.push(suitOf(card));
+  if (misplayed) {
+    penalizeMisplay(draft, seat, card);
+    return null;
+  }
   draft.events.push({ type: "CardPlayed", seat, card });
   setRequirement(draft, seat, card, action.declareSuit);
   if (sleeps) sleepNext(draft, seat);

@@ -6,3 +6,6 @@ export * from "./setup";
 export type * from "./state";
 export type * from "./events";
 export * from "./project";
+export type * from "./actions";
+export * from "./apply";
+export * from "./legal-moves";
