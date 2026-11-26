@@ -1,16 +1,9 @@
-import { isAce, suitOf, type Card } from "../cards";
 import { nextSeat, type Seat } from "../seats";
-import type { GameState } from "../state";
 import type { Draft } from "./draft";
 import { drawCards, passTurnTo } from "./r2-turn";
 
 /** R5.2, R5.4: what the final target draws, however long the chain. */
 export const ATTACK_PENALTY = 3;
-
-/** R5.7, R1.5: an Ace counts as played the moment it hits the table, misplayed or not. */
-export function markAcePlayed(state: GameState, card: Card): void {
-  if (isAce(card) && !state.playedAces.includes(suitOf(card))) state.playedAces.push(suitOf(card));
-}
 
 /**
  * R5.1, R5.3: a live Ace attacks the next seat. Played as a counter, it passes the attack

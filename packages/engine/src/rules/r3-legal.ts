@@ -6,6 +6,11 @@ export function isLiveAce(state: GameState, card: Card): boolean {
   return isAce(card) && !state.playedAces.includes(suitOf(card));
 }
 
+/** R5.7, R1.5, R9.2: an Ace counts as played the moment it hits the table, misplayed or not. */
+export function markAcePlayed(state: GameState, card: Card): void {
+  if (isAce(card) && !state.playedAces.includes(suitOf(card))) state.playedAces.push(suitOf(card));
+}
+
 /** Terms, R8: a spent Ace was played earlier and came back through recycling. */
 export function isSpentAce(state: GameState, card: Card): boolean {
   return isAce(card) && state.playedAces.includes(suitOf(card));

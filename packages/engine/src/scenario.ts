@@ -45,6 +45,8 @@ export interface ScenarioSpec {
   pendingEmptyHandTurn?: Seat;
   declaredBy?: Seat;
   drewThisTurn?: boolean;
+  /** Put the cards not named into this seat's hand instead of the piles. */
+  restTo?: Seat;
 }
 
 /**
@@ -63,8 +65,10 @@ export function scenario(spec: ScenarioSpec): GameState {
   const placed = hands.flat().length + 1 + under.length + (given?.length ?? 0);
   if (named.size !== placed) throw new RangeError("a card is placed twice in the scenario");
   const rest = fullDeck().filter((c) => !named.has(c));
-  const drawPile = given ?? rest;
-  const discard = given === null ? [...under, top] : [...rest, ...under, top];
+  if (spec.restTo !== undefined) hands[spec.restTo]?.push(...rest);
+  const spare = spec.restTo === undefined ? rest : [];
+  const drawPile = given ?? spare;
+  const discard = given === null ? [...under, top] : [...spare, ...under, top];
   return {
     mode: spec.mode,
     seats,
