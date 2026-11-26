@@ -34,6 +34,7 @@ import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isBuildInput, isTestFile } from "./lib/build-hash.ts";
+import { remoteTargetProblem } from "./lib/e2e.ts";
 import {
   coverageOutcome,
   inputKey,
@@ -814,6 +815,11 @@ async function main(): Promise<number> {
     full: "full",
   };
   if (levelArg === "stats") return stats();
+  const remote = remoteTargetProblem(process.env);
+  if (remote !== null) {
+    console.error(remote);
+    return 2;
+  }
   const chosen = levels[levelArg];
   if (chosen === undefined || flags.some((f) => !known.includes(f))) {
     console.error(
