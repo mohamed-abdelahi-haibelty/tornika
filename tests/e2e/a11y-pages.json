@@ -1,1 +1,23 @@
-[{ "name": "Home", "path": "/" }]
+[
+  { "name": "Home", "path": "/" },
+  {
+    "name": "Component gallery (ar)",
+    "path": "/dev/components?lang=ar",
+    "ready": "main[data-ready=true]"
+  },
+  {
+    "name": "Component gallery (en)",
+    "path": "/dev/components?lang=en",
+    "ready": "main[data-ready=true]"
+  },
+  {
+    "name": "Component gallery, dialog open (ar)",
+    "path": "/dev/components?lang=ar&open=alert",
+    "ready": "[role=alertdialog]"
+  },
+  {
+    "name": "Component gallery, sheet open (en)",
+    "path": "/dev/components?lang=en&open=sheet",
+    "ready": "[role=dialog]"
+  }
+]

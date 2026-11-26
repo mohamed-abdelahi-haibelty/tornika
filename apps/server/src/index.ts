@@ -18,6 +18,11 @@ export default {
       return Response.json({ error: "NOT_FOUND" }, { status: 404 });
     }
 
+    // The component gallery is a test fixture: only local test runs (`E2E=1`) serve it.
+    if (url.pathname.startsWith("/dev/") && env.E2E !== "1") {
+      return new Response("Not found", { status: 404 });
+    }
+
     return env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;
