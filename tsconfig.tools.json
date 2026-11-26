@@ -8,6 +8,7 @@
   "include": [
     "scripts",
     "tests/e2e",
+    "tests/staging",
     "tests/component-setup.ts",
     "*.config.ts",
     "apps/server/drizzle.config.ts"

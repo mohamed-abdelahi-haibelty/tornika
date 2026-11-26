@@ -20,5 +20,12 @@
     "apps/server/src/index.ts"
   ],
   "tests/e2e/entry.spec.ts": ["apps/web/src/app", "apps/web/src/screens", "apps/server/src"],
+  "tests/e2e/lab-absent.spec.ts": [
+    "apps/web/next.config.ts",
+    "apps/web/src/app",
+    "apps/web/src/lab",
+    "apps/server/src",
+    "scripts/deploy.ts"
+  ],
   "tests/e2e/prod.spec.ts": []
 }
