@@ -4,11 +4,15 @@ import { Slider as SliderPrimitive } from "radix-ui";
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 
-/** Volume sliders: copper range on a slate track. Direction comes from the Radix provider. */
+/**
+ * Volume sliders: copper range on a slate track. Direction comes from the Radix provider.
+ * `aria-label` names each thumb (the element that takes focus).
+ */
 function Slider({
   className,
   defaultValue,
   value,
+  "aria-label": ariaLabel,
   ...props
 }: React.ComponentProps<typeof SliderPrimitive.Root>) {
   const thumbs = (value ?? defaultValue ?? [0]).length;
@@ -33,6 +37,7 @@ function Slider({
         <SliderPrimitive.Thumb
           data-slot="slider-thumb"
           key={index}
+          {...(ariaLabel !== undefined && { "aria-label": ariaLabel })}
           className="block size-5.5 rounded-full border-2 border-copper bg-ink shadow-card outline-none focus-visible:ring-3 focus-visible:ring-copper/50"
         />
       ))}

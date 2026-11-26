@@ -45,7 +45,11 @@ export function Hand({ cards, label, className }: HandProps) {
         data-layout="strip"
         className={cn("relative h-30", className)}
       >
-        <div className="flex h-full items-start overflow-x-auto ps-3 pe-3 pt-1.5 [scrollbar-width:none]">
+        {/* Focusable so the strip also scrolls with the keyboard. */}
+        <div
+          tabIndex={0}
+          className="flex h-full items-start overflow-x-auto ps-3 pe-3 pt-1.5 outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-copper"
+        >
           {cards.map((card, index) => (
             <Card
               key={`${card.rank}_${card.suit}`}

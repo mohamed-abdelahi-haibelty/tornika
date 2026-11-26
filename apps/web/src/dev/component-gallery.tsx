@@ -209,8 +209,9 @@ function ChromeSections({ t, locale }: { t: GalleryText; locale: Locale }) {
           <Toggle>
             <CoinAmount value={1000} locale={locale} />
           </Toggle>
-          <Toggle disabled aria-label={t.locked}>
+          <Toggle disabled>
             <Lock aria-hidden />
+            <span className="sr-only">{t.locked}</span>
             <CoinAmount value={50000} locale={locale} />
           </Toggle>
         </Row>
