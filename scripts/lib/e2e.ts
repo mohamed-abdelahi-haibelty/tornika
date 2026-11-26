@@ -11,3 +11,15 @@ export function e2eWorkers(requested: string | undefined): number {
   const n = Number.parseInt(requested ?? "", 10);
   return Number.isInteger(n) && n >= 1 ? Math.min(n, MAX_E2E_WORKERS) : MAX_E2E_WORKERS;
 }
+
+/**
+ * Why the gate must not run in this environment, or null. `E2E_BASE_URL` points Playwright
+ * at a deployed URL (the production smoke test); the gate always tests the local build.
+ */
+export function remoteTargetProblem(
+  env: Readonly<Record<string, string | undefined>>,
+): string | null {
+  return env["E2E_BASE_URL"] === undefined
+    ? null
+    : "E2E_BASE_URL is set: the gate tests the local build only; unset it and run again";
+}

@@ -1,14 +1,18 @@
 import { defineConfig, devices } from "@playwright/test";
 import { E2E_PORT, e2eWorkers } from "./scripts/lib/e2e.ts";
 
-const BASE_URL = `http://localhost:${String(E2E_PORT)}`;
+/** A deployed environment to test (set by the production smoke test); no local server then. */
+const REMOTE_URL = process.env["E2E_BASE_URL"];
+const LOCAL_URL = `http://localhost:${String(E2E_PORT)}`;
+const BASE_URL = REMOTE_URL ?? LOCAL_URL;
 /** Tags that only run in their own project. */
-const OWN_PROJECT = /@voice|@a11y/;
+const OWN_PROJECT = /@voice|@a11y|@prod/;
 
 /**
  * Projects: `webkit-iphone` and `webkit-narrow` (task gate and full gate),
  * `chromium-pixel` (full gate), `chromium-voice` (`@voice` specs, fake microphone),
- * `a11y` (`@a11y` axe sweep, full gate). The gate picks projects per level.
+ * `a11y` (`@a11y` axe sweep, full gate), `prod` (`@prod` specs against `E2E_BASE_URL`,
+ * production smoke test only). The gate picks projects per level.
  */
 export default defineConfig({
   testDir: "tests/e2e",
@@ -39,13 +43,17 @@ export default defineConfig({
       grep: /@voice/,
     },
     { name: "a11y", use: { ...devices["Pixel 7"] }, grep: /@a11y/ },
+    // `@prod` specs, run only by `pnpm smoke:production` against a deployed URL.
+    { name: "prod", use: { ...devices["iPhone 15"] }, grep: /@prod/ },
   ],
   // The production build served by the Worker, with the test-only helpers enabled.
-  webServer: {
-    command: "pnpm dev:worker --var E2E:1",
-    env: { WORKER_PORT: String(E2E_PORT), E2E: "1" },
-    url: `${BASE_URL}/api/health`,
-    reuseExistingServer: false,
-    timeout: 60_000,
-  },
+  ...(REMOTE_URL === undefined && {
+    webServer: {
+      command: "pnpm dev:worker --var E2E:1",
+      env: { WORKER_PORT: String(E2E_PORT), E2E: "1" },
+      url: `${LOCAL_URL}/api/health`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  }),
 });

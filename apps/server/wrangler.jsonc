@@ -3,6 +3,8 @@
   "name": "tornika",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-23",
+  // Served at <name>.<subdomain>.workers.dev; no routes and no custom domain.
+  "workers_dev": true,
   "assets": {
     "directory": "../web/out",
     "binding": "ASSETS",
@@ -20,9 +22,12 @@
       "migrations_dir": "migrations",
     },
   ],
+  // Placeholders: the deploy script replaces both with `--var` (see scripts/deploy.ts).
+  "vars": { "BUILD_SHA": "dev", "BUILT_AT": "dev" },
   "env": {
     "staging": {
       "name": "tornika-staging",
+      "vars": { "BUILD_SHA": "dev", "BUILT_AT": "dev" },
       "d1_databases": [
         {
           "binding": "DB",

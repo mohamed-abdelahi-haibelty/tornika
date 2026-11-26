@@ -3,6 +3,35 @@
 Notable technical and product choices, newest first. One entry per decision: the date,
 the decision, the alternatives considered, and why.
 
+## 2026-11-26 — Deployed commit baked in as Worker variables
+
+- **Chosen**: the deploy script passes `--var BUILD_SHA:<sha> --var BUILT_AT:<time>` to
+  `wrangler deploy`; `wrangler.jsonc` holds `dev` placeholders, and `GET /api/version`
+  returns them.
+- **Alternatives**: `--define` compile-time constants (need hand-written global
+  declarations and a second default for tests); reading git at runtime (a Worker has no
+  repository).
+- **Why**: variables are typed by `wrangler types`, visible in the dashboard, and travel
+  with each Worker version, so a rollback also reverts the reported SHA.
+
+## 2026-11-26 — Production deploy guarded to Workers Builds; smoke rollback uses wrangler login
+
+- **Chosen**: `deploy:production` exits unless `WORKERS_CI=1`. `pnpm smoke:production`
+  rolls back with whatever credentials wrangler has: the owner's `wrangler login`
+  session, or `CLOUDFLARE_API_TOKEN` if set. A wait timeout never rolls back.
+- **Alternatives**: a mandatory scoped API token in the shell; rolling back on timeout.
+- **Why**: production must change only through a merge; the login session already has
+  Workers Scripts write access, so a second credential adds no safety; and on a timeout
+  the new version is not serving, so rolling back would replace a good version.
+
+## 2026-11-26 — The gate refuses to run against a deployed URL
+
+- **Chosen**: `E2E_BASE_URL` switches Playwright to a remote target for `@prod` specs;
+  the gate exits with an error while it is set.
+- **Alternatives**: a separate Playwright config for the smoke test.
+- **Why**: one config keeps the devices identical; the refusal keeps the guarantee that
+  no environment variable changes what the gate tests.
+
 ## 2026-11-26 — Guarded D1 batches fail through an in-SQL check
 
 - **Chosen**: `runGuardedBatch` follows each guarded statement with

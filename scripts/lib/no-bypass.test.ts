@@ -1,9 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { e2eWorkers, MAX_E2E_WORKERS } from "./e2e.ts";
+import { e2eWorkers, MAX_E2E_WORKERS, remoteTargetProblem } from "./e2e.ts";
 
-/** Every environment variable the gate and its configs read. Adding one needs review. */
-const ALLOWED = ["E2E_WORKERS"];
+/**
+ * Every environment variable the scripts and configs read. Adding one needs review.
+ * `E2E_WORKERS` can only lower the worker count; `E2E_BASE_URL` (production smoke test)
+ * makes the gate refuse to run; `WORKERS_CI*` are read only by the deploy script.
+ */
+const ALLOWED = ["E2E_BASE_URL", "E2E_WORKERS", "WORKERS_CI", "WORKERS_CI_COMMIT_SHA"];
 
 const sources = [
   ...readdirSync("scripts", { recursive: true, encoding: "utf8" })
@@ -14,7 +18,7 @@ const sources = [
 ];
 
 describe("no check can be bypassed through the environment", () => {
-  it("reads no environment variable except the worker count", () => {
+  it("reads no environment variable outside the reviewed list", () => {
     const read = new Set<string>();
     for (const file of sources) {
       const text = readFileSync(file, "utf8");
@@ -22,7 +26,7 @@ describe("no check can be bypassed through the environment", () => {
         read.add(match[1] ?? match[2] ?? "");
       }
     }
-    expect([...read]).toEqual(ALLOWED);
+    expect([...read].sort()).toEqual(ALLOWED);
   });
 
   it("lets E2E_WORKERS lower the worker count but never raise it", () => {
@@ -31,5 +35,12 @@ describe("no check can be bypassed through the environment", () => {
     expect(e2eWorkers("abc")).toBe(MAX_E2E_WORKERS);
     expect(e2eWorkers(undefined)).toBe(MAX_E2E_WORKERS);
     expect(e2eWorkers("1")).toBe(1);
+  });
+
+  it("refuses to gate against a deployed URL", () => {
+    expect(remoteTargetProblem({})).toBeNull();
+    expect(remoteTargetProblem({ E2E_BASE_URL: "https://example.workers.dev" })).toMatch(
+      /E2E_BASE_URL is set/,
+    );
   });
 });
