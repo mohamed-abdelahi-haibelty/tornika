@@ -69,6 +69,8 @@ describe("table animations", () => {
     expect(kinds()).toEqual(["turn"]);
     vi.advanceTimersByTime(DURATION.turn);
     expect(kinds()).toEqual([]);
+    // Finished animations leave the screen too, not only the running list.
+    expect(useAnimations.getState().jobs).toEqual([]);
   });
 
   it("keeps animating through the snapshot that comes with the events", () => {

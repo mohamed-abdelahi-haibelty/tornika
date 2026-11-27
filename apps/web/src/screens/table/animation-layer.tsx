@@ -204,7 +204,7 @@ export function AnimationLayer({
         if (event?.type !== "PlayerSlept") return null;
         const at = avatar(event.seat);
         return (
-          <At at={{ x: at.x + 34, y: at.y - 40 }}>
+          <At at={{ x: at.x + 30, y: at.y - 28 }}>
             <span
               aria-hidden
               className="tk-anim tk-pop block font-display text-h1 leading-none text-copper-text italic"

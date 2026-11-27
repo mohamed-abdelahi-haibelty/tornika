@@ -1,7 +1,7 @@
 "use client";
 
 import { mayDeclareSuit, mustDeclareSuit } from "@tornika/engine";
-import { Crown, Layers, Moon, Play, Settings2, TriangleAlert } from "lucide-react";
+import { Crown, Layers, Moon, Play, Settings, TriangleAlert } from "lucide-react";
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import type { AnimationJob } from "@/features/table/animation-queue";
 import { skipDeal, useAnimations } from "@/features/table/animations";
@@ -369,7 +369,7 @@ export function GameView({
               openSheet({ name: "tableSettings" });
             }}
           >
-            <Settings2 />
+            <Settings />
           </Button>
         </header>
 

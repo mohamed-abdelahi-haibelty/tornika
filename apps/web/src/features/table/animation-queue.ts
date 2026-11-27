@@ -87,7 +87,7 @@ export class AnimationQueue {
   private nextId = 1;
 
   push(specs: readonly JobSpec[], now: number): AnimationJob[] {
-    this.jobs = this.jobs.filter((job) => job.end > now);
+    this.prune(now);
     let start = Math.max(now, this.jobs.at(-1)?.end ?? now);
     if (start - now > MAX_LAG_MS) {
       this.jobs = [];
@@ -106,6 +106,11 @@ export class AnimationQueue {
     });
     this.jobs.push(...added);
     return added;
+  }
+
+  /** Forgets the jobs that have ended by `now`. */
+  prune(now: number): void {
+    this.jobs = this.jobs.filter((job) => job.end > now);
   }
 
   /** Drops every pending and running job (a resync snapshot replaced the state). */

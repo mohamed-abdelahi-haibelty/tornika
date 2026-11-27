@@ -27,6 +27,7 @@ function refresh(): void {
   if (timer !== null) clearTimeout(timer);
   timer = null;
   const now = Date.now();
+  queue.prune(now);
   const active = queue.active(now);
   const viewer = useTable.getState().view?.viewer ?? null;
   for (const job of active) {

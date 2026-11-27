@@ -158,3 +158,8 @@
 [data-motion="full"] .tk-anim {
   animation-duration: var(--dur) !important;
 }
+
+/* Reduced motion also stops transitions that move things (a lifted card, the pile fan). */
+[data-motion="reduced"] * {
+  transition-property: opacity, color, background-color, border-color, box-shadow !important;
+}
