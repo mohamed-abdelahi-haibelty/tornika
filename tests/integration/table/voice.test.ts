@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { VoiceBroker, voiceStateSchema } from "../../../apps/server/src/features/voice/broker";
 import { actionId, createTable, guest, join, randomIp, sit } from "./helpers";
 
 const SDP = "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=mid:0\r\na=sendonly\r\n";
@@ -10,6 +11,7 @@ function setupSfu() {
   let sessions = 0;
   let pending = 0;
   let largest = 0;
+  let unavailable = false;
   const fetcher: typeof fetch = async (input, init) => {
     if (typeof input !== "string" || !input.startsWith("https://rtc.live.cloudflare.com/")) {
       return original(input, init);
@@ -20,6 +22,7 @@ function setupSfu() {
     const path = new URL(input).pathname.split("/").slice(4).join("/");
     if (path === "sessions/new") {
       operations.push("create");
+      if (unavailable) return Response.json({ errorCode: "unauthorized" }, { status: 401 });
       return Response.json({ sessionId: `session-${String(++sessions)}` });
     }
     if (path.endsWith("/tracks/close")) {
@@ -44,7 +47,13 @@ function setupSfu() {
     });
   };
   vi.stubGlobal("fetch", fetcher);
-  return { operations, maxConcurrent: () => largest };
+  return {
+    operations,
+    maxConcurrent: () => largest,
+    setUnavailable(value: boolean) {
+      unavailable = value;
+    },
+  };
 }
 
 afterEach(() => {
@@ -103,3 +112,84 @@ it("brokers a single seated publication, sends no credentials, and removes it on
   player.socket.close();
   other.socket.close();
 }, 10_000);
+
+it("gives a spectator a receiving session and refuses voice requests from visitors", async () => {
+  const sfu = setupSfu();
+  const ip = randomIp();
+  const host = guest("Spectator Host");
+  const code = await createTable("1v1", host, ip);
+  const { client: visitor } = await join(code, ip, host);
+  visitor.send({ type: "voice.join" });
+  expect(await visitor.next("error")).toMatchObject({ code: "FORBIDDEN" });
+  expect(sfu.operations).toEqual([]);
+
+  visitor.send({ type: "watch", actionId: actionId() });
+  await visitor.next("welcome");
+  visitor.send({ type: "voice.join" });
+  expect(await visitor.next("voice.joined")).toMatchObject({ publish: false, receive: true });
+  visitor.send({ type: "voice.offer", session: "publish", mid: "0", sdp: SDP });
+  expect(await visitor.next("error")).toMatchObject({ code: "FORBIDDEN" });
+  expect(sfu.operations).toEqual(["create"]);
+  visitor.socket.close();
+});
+
+it("keeps the game socket usable if the SFU fails and permits a clean restart", async () => {
+  const sfu = setupSfu();
+  const ip = randomIp();
+  const host = guest("Restart Host");
+  const code = await createTable("1v1", host, ip);
+  const { client } = await join(code, ip, host);
+  await sit(client, 0);
+  sfu.setUnavailable(true);
+  client.send({ type: "voice.join" });
+  expect(await client.next("error")).toMatchObject({ code: "VOICE_UNAVAILABLE" });
+  const ready = actionId();
+  client.send({ type: "ready", actionId: ready, value: true });
+  expect(await client.next("ack")).toMatchObject({ actionId: ready });
+  sfu.setUnavailable(false);
+  client.send({ type: "voice.restart" });
+  expect(await client.next("voice.joined")).toMatchObject({ publish: true, receive: true });
+  expect(sfu.operations).toEqual(["create", "create", "create"]);
+  client.socket.close();
+});
+
+it("does not allocate a receiving session when spectator audio is switched off", async () => {
+  const socket = new WebSocketPair()[1];
+  const save = vi.fn();
+  const send = vi.fn();
+  const newSession = vi.fn<() => Promise<string>>();
+  const broker = new VoiceBroker({
+    sockets: () => [socket],
+    role: () => ({ type: "spectator" }),
+    read: () => null,
+    save,
+    send,
+    waitUntil: vi.fn(),
+    sfu: {
+      newSession,
+      publish: vi.fn(),
+      subscribe: vi.fn(),
+      renegotiate: vi.fn(),
+      closeTracks: vi.fn(),
+    },
+    spectatorAudio: false,
+  });
+  await broker.handle(socket, { type: "voice.join" });
+  expect(newSession).not.toHaveBeenCalled();
+  expect(save).toHaveBeenCalledWith(
+    socket,
+    voiceStateSchema.parse({
+      publish: null,
+      receive: null,
+      publication: null,
+      subscriptions: [],
+      pendingAnswer: null,
+      muted: false,
+    }),
+  );
+  expect(send).toHaveBeenCalledWith(socket, {
+    type: "voice.joined",
+    publish: false,
+    receive: false,
+  });
+});

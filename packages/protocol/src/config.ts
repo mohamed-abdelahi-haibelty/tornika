@@ -9,7 +9,7 @@ export const FLAGS = {
   /** Haptic feedback on iPhone (the vibration API is missing there; a fallback is planned). */
   iosHaptics: false,
   /** Spectators hear the table's voice. */
-  spectatorAudio: false,
+  spectatorAudio: true,
   /** Quick play against strangers at a stake tier. */
   quickPlay: false,
   /** Web Push notifications. */
