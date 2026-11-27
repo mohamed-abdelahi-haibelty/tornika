@@ -196,12 +196,22 @@ helper adds a check right after each guarded statement that fails when SQLite's
 `changes()` is 0. The whole batch then rolls back and `GuardFailedError` is thrown. Any
 other database error also rolls the batch back and is rethrown unchanged.
 
+### Coin ledger
+
+Only `post()` in `apps/server/src/features/economy/service.ts` writes
+`coin_account.balance`; build a transaction with a builder in `lib/ledger.ts` and post
+it. Locally, run the daily reconciliation with
+`curl "http://localhost:8787/cdn-cgi/local/scheduled"` while `pnpm dev:worker` runs.
+The property test (`tests/integration/economy/property.test.ts`) runs 3,500 random
+sequences, the most that fit in about 60 s (10,000 took 177 s).
+
 ### Integration tests and the database
 
 `vitest.config.ts` reads the committed migrations (`readD1Migrations`) and passes them to
 the Workers runtime as the test-only binding `TEST_MIGRATIONS`. Before each integration
 test file, `tests/integration/setup.ts` applies them (`applyD1Migrations`) and deletes
-every row from the app's tables, so **each file starts from a migrated, empty database**.
+every row from the app's tables, so **each file starts from a migrated, empty database**
+(the migration-seeded `mint` and `burn` accounts stay, reset to 0).
 Tests in the same file share that database, so each test creates its own rows with the
 factories in `tests/integration/factories.ts` (`testId()` for unique keys,
 `createMeta()`); add a factory there when a feature adds a table.

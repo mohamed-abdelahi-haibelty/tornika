@@ -26,7 +26,11 @@ Arabic (right-to-left), French and English.
 > with Google or a passkey (no passwords): a guest who signs up keeps their seat and
 > history, and the Profile tab, Edit profile (username, character, language saved to the
 > account), sign out, sign out other devices, account deletion and a privacy page work.
-> Voice, chat and coins are next. See [Product](docs/product.md) for the plan.
+> Accounts hold play-money coins: 10,000 to start, a daily bonus with a streak, rescue
+> coins when broke, a wallet with full history, and staked private tables whose stakes
+> lock in escrow at the deal and pay out once at the end, all on a double-entry ledger
+> reconciled every day. Voice and chat are next. See [Product](docs/product.md) for the
+> plan.
 
 ## Stack
 

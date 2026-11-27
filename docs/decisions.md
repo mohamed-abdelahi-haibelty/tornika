@@ -797,3 +797,51 @@ the decision, the alternatives considered, and why.
   edit-profile frame row shows only the default frame until the shop sells others; the
   test sign-in is a Better Auth plugin registered only when `E2E=1`.
 - **Why**: the smallest set that meets the stories without stubs for later features.
+
+## 2026-11-27 — Coin ledger mechanics
+
+- **Chosen**: the idempotency key is enforced inside the batch by a guarded
+  `INSERT … ON CONFLICT DO NOTHING` on `ledger_txn`; after a failed guard the service
+  looks the key up to return the original result or `INSUFFICIENT_COINS`. Escrow
+  accounts have the fixed ID `escrow:<matchId>`; user accounts random IDs. Account
+  deletion posts a new `account_closure` transaction (key `close:<accountId>`) to `burn`.
+  Builders exist for every kind whose key is defined; `forfeit` and `mission_reward` wait
+  for their features (forfeited shares are a `burn` entry inside the payout).
+- **Alternatives**: reading the balance before writing; catching the unique-key error;
+  a shared kind for deletions.
+- **Why**: the guarded update is a single atomic check; a fixed escrow ID makes opening
+  it repeatable; a random user account ID leaves no user ID in the ledger after
+  deletion.
+
+## 2026-11-27 — Reconciliation and the property test
+
+- **Chosen**: one daily Cron Trigger (00:05 UTC, also on staging) reads balances,
+  transactions and totals in one D1 batch (one consistent snapshot) and records a
+  `reconciliation_run`. The X8 property test runs 3,500 sequences, not 10,000.
+- **Why**: a batch reads a single snapshot; 10,000 sequences took 177 s against the
+  real Workers runtime, 3,500 take about 46 s, inside the 60 s budget.
+
+## 2026-11-27 — Starting coins on every sign-in
+
+- **Chosen**: the starting grant runs on sign-up, guest upgrade and every new session,
+  idempotent by `start:<userId>`.
+- **Alternatives**: only in the sign-up hook.
+- **Why**: an interrupted hook is completed by the next sign-in, and accounts created
+  before coins existed receive their grant.
+
+## 2026-11-27 — Staked table safety
+
+- **Chosen**: the TableDO keeps `deal` and `settle` jobs in its own storage; the alarm
+  refunds a deal that did not complete within 60 s and retries a failed settlement every
+  10 s; storage is not deleted while a job is pending. A running staked match cannot be
+  closed; a staked rematch needs every seat's player present (`CONFLICT` otherwise).
+  `biggest_pot` is the pot of a match the player was paid from.
+- **Alternatives**: in-memory retries; refunding on close; letting a bot stake.
+- **Why**: Durable Object memory is lost on eviction; closing mid-match would strand the
+  escrow; a bot holds no coins.
+
+## 2026-11-27 — Table protocol 3.0.0
+
+- **Chosen**: snapshots carry `pot`; the protocol major moves to 3.0.0.
+- **Why**: phones parse server messages strictly, so a new field breaks an older cached
+  client; a new major makes it refuse cleanly instead.

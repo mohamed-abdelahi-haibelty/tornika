@@ -257,7 +257,8 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   username.
 - **Table identity**: the Worker resolves the session cookie on the socket upgrade and
   passes the user to the TableDO in `X-Tornika-User` (always overwritten); `hello` only
-  says how a guest appears. Protocol version 2.0.0. Table creation needs a session.
+  says how a guest appears. Protocol version 3.0.0 (snapshots carry the `pot`). Table
+  creation needs a session.
 - **Account screens** (`apps/web/src/screens/account`, `features/account`): sign-in sheet
   (Continue with Google, Use a passkey, Create an account), Create account (live username
   check, then a passkey), the Profile tab, Edit profile, Settings rows (Add a passkey,
@@ -265,14 +266,45 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   privacy page. The Better Auth browser client loads only when a sign-in action needs it.
   An account's saved language becomes the language of every phone it signs in on.
 
+- **Coin ledger** (`apps/server/src/features/economy/`): double entry in D1
+  (`coin_account`, `ledger_txn`, `ledger_entry`, `daily_claim`, `reconciliation_run`;
+  migration 0004 seeds the `mint` and `burn` accounts). `lib/ledger.ts` builds each
+  transaction kind (entries sum to 0) with its idempotency key (`start:<userId>`,
+  `bonus:<userId>:<day>`, `rescue:<userId>:<day>`, `stake:<matchId>:<seat>`,
+  `payout:<matchId>`, `transfer:<id>`, `purchase:<userId>:<itemId>`, `admin:<uuid>`,
+  `close:<accountId>`). `service.ts` `post()` is the only writer of `balance`: one batch
+  of the guarded `ledger_txn` insert (an existing key changes 0 rows), the entries, and a
+  guarded balance update per entry (`balance + amount >= 0` for user and escrow
+  accounts). A failed guard writes nothing; the key then tells a repeat (original result
+  returned) from `INSUFFICIENT_COINS`. Guests get no coin account. Escrow accounts are
+  `escrow:<matchId>`; `lock`, `settle` (must leave the escrow at exactly 0) and
+  `refundEscrow` are idempotent by key. A Cron Trigger at 00:05 UTC runs `reconcile()`
+  (each balance against its entries, each transaction sums to 0, no negative user or
+  escrow balance, totals agree) and records a `reconciliation_run`; a mismatch logs
+  `ledger_reconciliation_mismatch`. Deleting an account burns its balance first; the
+  foreign keys then null `coin_account.user_id` and `ledger_txn.actor_user_id`.
+- **Grants and wallet**: the starting 10,000 is granted on sign-up, guest upgrade and
+  every sign-in (once, by key). `GET /api/wallet`, `GET /api/wallet/history?cursor=`,
+  `POST /api/wallet/daily-bonus`, `POST /api/wallet/rescue` (one claim per UTC day by
+  key and `daily_claim`; the rescue batch re-checks the balance). Pure rules in
+  `lib/grants.ts`.
+- **Staked tables**: `POST /api/tables` takes `stake`; sitting needs an account that
+  covers it. At the deal the TableDO locks every seat's stake (a `deal` job in its
+  `stake_jobs` table lets the alarm refund an interrupted deal); a failed lock refunds
+  the others and no match starts. At the win `lib/payout.ts` computes the shares and the
+  TableDO stores a `settle` job before settling, so the alarm retries until it is paid
+  (once, by key); storage is kept while a job is pending. `match_player.net_coins` and
+  `profile.biggest_pot` are recorded. A running staked match cannot be closed by the
+  host; a staked rematch needs every seat's player present.
+- **Wallet screens** (`apps/web/src/features/wallet`, `screens/wallet`): the Home chip,
+  the wallet sheet (bonus, rescue, paged history), the daily greeting, the stake step of
+  New table, stake states in the lobby and invite view, the pot, the results coin
+  count-up and flying coins, and the staked Leave confirmation.
+
 ## Planned
 
-- **Tables, still to come**: stakes and payouts, chat, voice brokering (and the voice
-  side of effects ducking), quick play, coin animations.
-- **Coins**: a double-entry ledger in D1. Every movement is one balanced transaction with
-  an idempotency key, written in one guarded batch with the balance updates. Stakes move
-  to an escrow account when the deal starts and pay out at the end. A daily job
-  reconciles balances against entries.
+- **Tables, still to come**: chat, voice brokering (and the voice side of effects
+  ducking), quick play.
 - **Voice**: the table brokers SFU sessions; only seated players publish; spectators
   subscribe only. The SFU secret never leaves the server.
 - **Capacity**: counters for every free daily budget; at 80%, spectator audio goes off
