@@ -142,3 +142,131 @@ export const signupEvent = sqliteTable(
     index("signup_event_device_idx").on(t.deviceHash, t.createdAt),
   ],
 );
+
+/** What a ledger transaction is for (data model: Economy). */
+export const LEDGER_TXN_KINDS = [
+  "start_grant",
+  "daily_bonus",
+  "rescue",
+  "stake_lock",
+  "payout",
+  "forfeit",
+  "transfer",
+  "purchase",
+  "mission_reward",
+  "admin_correction",
+  "account_closure",
+] as const;
+export type LedgerTxnKind = (typeof LEDGER_TXN_KINDS)[number];
+
+/**
+ * A coin balance: one per signed-in user, one escrow per staked match, and the singleton
+ * `mint` (goes negative as coins are created) and `burn` (collects coins leaving the
+ * economy) accounts, which the migration creates. Only the economy service's `post`
+ * writes `balance`.
+ */
+export const coinAccount = sqliteTable(
+  "coin_account",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind", { enum: ["user", "escrow", "mint", "burn"] }).notNull(),
+    /** For `user` accounts; set to `null` when the user is deleted (ledger rows stay). */
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    /** For `escrow` accounts. */
+    matchId: text("match_id"),
+    balance: integer("balance").notNull().default(0),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("coin_account_user_unique")
+      .on(t.userId)
+      .where(sql`${t.kind} = 'user'`),
+    uniqueIndex("coin_account_match_unique")
+      .on(t.matchId)
+      .where(sql`${t.kind} = 'escrow'`),
+    check("coin_account_kind_check", sql`${t.kind} IN ('user', 'escrow', 'mint', 'burn')`),
+    check("coin_account_balance_check", sql`${t.kind} IN ('mint', 'burn') OR ${t.balance} >= 0`),
+    check("coin_account_user_check", sql`${t.kind} = 'user' OR ${t.userId} IS NULL`),
+    check("coin_account_match_check", sql`(${t.kind} = 'escrow') = (${t.matchId} IS NOT NULL)`),
+  ],
+);
+
+/** One coin movement; its entries sum to 0. The idempotency key makes retries harmless. */
+export const ledgerTxn = sqliteTable(
+  "ledger_txn",
+  {
+    id: text("id").primaryKey(),
+    kind: text("kind", { enum: LEDGER_TXN_KINDS }).notNull(),
+    idempotencyKey: text("idempotency_key").notNull().unique(),
+    /** Who caused it (the admin for corrections); set to `null` when that user is deleted. */
+    actorUserId: text("actor_user_id").references(() => user.id, { onDelete: "set null" }),
+    matchId: text("match_id"),
+    /** Required for `admin_correction`. */
+    memo: text("memo"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [
+    index("ledger_txn_actor_idx").on(t.actorUserId),
+    index("ledger_txn_match_idx").on(t.matchId),
+    check(
+      "ledger_txn_kind_check",
+      sql.raw(`"kind" IN (${LEDGER_TXN_KINDS.map((k) => `'${k}'`).join(", ")})`),
+    ),
+    check("ledger_txn_memo_check", sql`${t.kind} <> 'admin_correction' OR ${t.memo} IS NOT NULL`),
+  ],
+);
+
+/** One side of a movement: a signed amount on one account. */
+export const ledgerEntry = sqliteTable(
+  "ledger_entry",
+  {
+    id: text("id").primaryKey(),
+    txnId: text("txn_id")
+      .notNull()
+      .references(() => ledgerTxn.id),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => coinAccount.id),
+    amount: integer("amount").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [
+    index("ledger_entry_txn_idx").on(t.txnId),
+    index("ledger_entry_account_idx").on(t.accountId, t.createdAt),
+    check("ledger_entry_amount_check", sql`${t.amount} <> 0`),
+  ],
+);
+
+/** One daily bonus or rescue per user per UTC day (the primary key decides). */
+export const dailyClaim = sqliteTable(
+  "daily_claim",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["bonus", "rescue"] }).notNull(),
+    utcDay: text("utc_day").notNull(),
+    txnId: text("txn_id")
+      .notNull()
+      .references(() => ledgerTxn.id),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.kind, t.utcDay] }),
+    index("daily_claim_txn_idx").on(t.txnId),
+    check("daily_claim_kind_check", sql`${t.kind} IN ('bonus', 'rescue')`),
+  ],
+);
+
+/** The result of each daily ledger reconciliation (Invariant 7). */
+export const reconciliationRun = sqliteTable(
+  "reconciliation_run",
+  {
+    id: text("id").primaryKey(),
+    ranAt: integer("ran_at").notNull(),
+    ok: integer("ok").notNull(),
+    /** JSON: mismatching accounts and transactions, and the totals. */
+    details: text("details").notNull(),
+  },
+  (t) => [check("reconciliation_run_ok_check", sql`${t.ok} IN (0, 1)`)],
+);

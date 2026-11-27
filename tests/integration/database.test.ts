@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDb } from "../../apps/server/src/lib/db";
 import { meta } from "../../apps/server/src/lib/db/schema";
-import { appTables } from "./database";
+import { appTables, SEED_ROWS } from "./database";
 import { createMeta } from "./factories";
 
 describe("D1 database", () => {
@@ -21,8 +21,16 @@ describe("D1 database", () => {
     expect(tables).toContain("_meta");
     for (const table of tables) {
       const count = await env.DB.prepare(`SELECT COUNT(*) AS n FROM "${table}"`).first<number>("n");
-      expect(count, table).toBe(0);
+      expect(count, table).toBe(table in SEED_ROWS ? 2 : 0);
     }
+    // The seed rows are the economy's singleton accounts, both at 0.
+    const seeds = await env.DB.prepare(
+      "SELECT id, kind, balance FROM coin_account ORDER BY id",
+    ).all();
+    expect(seeds.results).toEqual([
+      { id: "burn", kind: "burn", balance: 0 },
+      { id: "mint", kind: "mint", balance: 0 },
+    ]);
   });
 
   it("treats applying the migrations again as a no-op", async () => {
