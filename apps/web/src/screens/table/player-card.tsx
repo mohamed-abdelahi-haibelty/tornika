@@ -61,7 +61,7 @@ function usePlayerActions(target: ModerationTarget) {
 
 export function PlayerCard({ target }: { target: ModerationTarget }) {
   const t = useTranslations("chat");
-  const open = useNavigator((s) => s.openSheet);
+  const replaceSheet = useNavigator((s) => s.replaceSheet);
   const { muted, blocked, busy, block } = usePlayerActions(target);
   return (
     <>
@@ -90,7 +90,7 @@ export function PlayerCard({ target }: { target: ModerationTarget }) {
       <Button
         variant="ghost"
         onClick={() => {
-          open({ name: "report", target });
+          replaceSheet({ name: "report", target });
         }}
       >
         <Flag aria-hidden />
@@ -102,8 +102,7 @@ export function PlayerCard({ target }: { target: ModerationTarget }) {
 
 export function ReportSheet({ target }: { target: ModerationTarget }) {
   const t = useTranslations("chat");
-  const open = useNavigator((s) => s.openSheet);
-  const close = useNavigator((s) => s.closeSheet);
+  const replaceSheet = useNavigator((s) => s.replaceSheet);
   const character = useTable((s) => s.lobby?.seats.at(target.seat)?.avatar);
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState("");
@@ -122,9 +121,7 @@ export function ReportSheet({ target }: { target: ModerationTarget }) {
             toast(t("failed"));
             return;
           }
-          close();
-          close();
-          open({ name: "reported", target });
+          replaceSheet({ name: "reported", target });
         });
       }}
     >
