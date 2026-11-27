@@ -845,3 +845,28 @@ the decision, the alternatives considered, and why.
 - **Chosen**: snapshots carry `pot`; the protocol major moves to 3.0.0.
 - **Why**: phones parse server messages strictly, so a new field breaks an older cached
   client; a new major makes it refuse cleanly instead.
+
+## 2026-11-27 — Separate WebRTC media from table signaling
+
+The table owns session credentials and checks the seat before creating a local audio
+track. Publishing and receiving use dedicated sessions so their negotiations can run
+independently. A completed seated session can survive a short signaling break when the
+same device proves both its seat and voice resume key. The broker retries explicit
+throttling. An uncertain track mutation calls for a new session to avoid duplicating
+allocations. The browser uses the measured lab baseline of Opus at 32 kbps with FEC
+and DTX off. The remaining mobile network and audio checks are part of the phone round.
+[Cloudflare negotiation and session lifecycle](https://developers.cloudflare.com/realtime/sfu/concepts/negotiation/)
+
+## 2026-11-27 — Keep table history local and copy report evidence on demand
+
+TableDO chooses the chat channel and batches recent entries within the socket size limit.
+Reports copy only recent messages written by the selected player and visible to the
+reporter. An account block follows the account. A guest block stays on the device.
+The free starter stickers reuse the existing character expressions until sticker art
+is available. The unified chat envelope changes the table protocol to 4.0.0.
+
+## 2026-11-27 — Preserve audio preferences when leaving silent mode
+
+Silent mode has its own device preference, so it temporarily overrides game audio
+and the microphone without changing their saved controls. A full-quiet setting
+also mutes incoming voice. Android haptics keep their existing setting.

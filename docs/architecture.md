@@ -257,7 +257,7 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   username.
 - **Table identity**: the Worker resolves the session cookie on the socket upgrade and
   passes the user to the TableDO in `X-Tornika-User` (always overwritten); `hello` only
-  says how a guest appears. Protocol version 3.0.0 (snapshots carry the `pot`). Table
+  says how a guest appears. Protocol 4.0.0 includes voice signaling and the validated chat envelope. Table
   creation needs a session.
 - **Account screens** (`apps/web/src/screens/account`, `features/account`): sign-in sheet
   (Continue with Google, Use a passkey, Create an account), Create account (live username
@@ -301,12 +301,27 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   New table, stake states in the lobby and invite view, the pot, the results coin
   count-up and flying coins, and the staked Leave confirmation.
 
+### Table communication
+
+- TableDO keeps the Realtime SFU credentials server-side, authorizes each publication
+  against the current seat and gives spectators receiving sessions only. Publishing and
+  receiving use separate WebRTC connections. The broker serializes SFU updates and
+  completes a pending receive exchange before changing its subscriptions.
+- A completed seated session can survive a brief signaling disconnect. The table holds
+  it for 15 seconds and reattaches it only after validating the seat token and a
+  voice-specific resume key. Standing and leaving close the publication. Failed media
+  sessions can be rebuilt while the game socket stays open.
+- Chat uses a table-local SQLite ring of 100 messages, a per-user token bucket and
+  batches of four entries for history. The table chooses the channel and keeps
+  spectator-only messages separate until the host merges new messages.
+- Reports copy up to 20 visible messages from the reported player into D1. The table
+  resolves the seat and evidence from its own records. Account blocks are durable.
+  Guest blocks are stored on the device. The table alarm deletes transient chat and
+  signaling state with the rest of the table.
+
 ## Planned
 
-- **Tables, still to come**: chat, voice brokering (and the voice side of effects
-  ducking), quick play.
-- **Voice**: the table brokers SFU sessions; only seated players publish; spectators
-  subscribe only. The SFU secret never leaves the server.
+- **Tables**: quick play and wider device verification.
 - **Capacity**: counters for every free daily budget; at 80%, spectator audio goes off
   first, then new tables are refused until midnight UTC. Running tables are never cut.
 - **Environments**: local (Miniflare), staging (`tornika-staging.maryass.workers.dev`,

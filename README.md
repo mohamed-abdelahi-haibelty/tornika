@@ -29,8 +29,9 @@ Arabic (right-to-left), French and English.
 > Accounts hold play-money coins: 10,000 to start, a daily bonus with a streak, rescue
 > coins when broke, a wallet with full history, and staked private tables whose stakes
 > lock in escrow at the deal and pay out once at the end, all on a double-entry ledger
-> reconciled every day. Voice and chat are next. See [Product](docs/product.md) for the
-> plan.
+> reconciled every day. Seated players can talk, and spectators can listen. Table chat
+> includes reactions, starter stickers and reporting. Silent mode turns off the mic and
+> game sounds and opens chat. See [Product](docs/product.md) for the roadmap.
 
 ## Stack
 
@@ -84,7 +85,7 @@ pnpm dev:worker             # http://localhost:8787
 | `pnpm db:migrate:local`   | Applies new migrations to the local database                                   |
 | `pnpm db:migrate:staging` | Applies new migrations to the staging database                                 |
 | `pnpm deploy:staging`     | Builds with the voice lab, migrates staging, deploys `tornika-staging`         |
-| `pnpm test:voice`         | `@voice` voice-lab specs in Chromium (fake microphone) against staging         |
+| `pnpm test:voice`         | `@voice` table and voice-lab specs in Chromium against staging                 |
 | `pnpm smoke:production`   | After a merge: waits for the deploy, runs `@prod` specs, rolls back on failure |
 
 Rerun only what failed with `pnpm verify --last-failed`. Details are in [Development](docs/development.md).

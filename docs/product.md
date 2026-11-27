@@ -97,6 +97,13 @@ end (1v1: both stakes; 2v2: each winner their stake back plus one opponent's). L
 forfeits the stake (a winner who left gets nothing and their share is burned); a
 disconnect never does. Leave on a staked table names the amount at risk.
 
+Seated players can talk and see who is speaking, muted or away. Spectators listen and
+have their own chat unless the host merges it with the table chat. Messages appear over
+the sender's avatar. The chat sheet offers reactions, starter stickers and recent history.
+Players can mute, block or report someone from their avatar. Silent mode turns off the
+microphone and game sounds and opens the chat keyboard. Holding its toggle also mutes
+incoming voice.
+
 ## Planned
 
 - **The game**: the full Tornika rules enforced by the server, in 1v1 and 2v2; every
@@ -104,12 +111,6 @@ disconnect never does. Leave on a staked table names the amount at risk.
 - **Table polish**: practice against bots from the walkthrough's last step; the credit on the
   Privacy page and the admin sidebar, and Privacy and licences links on About, once
   those pages exist.
-- **Spectators**: hearing the players, and their own chat tab.
-- **Voice**: live voice for seated players, mute, speaking indicators, an away state, and
-  fast resume after switching apps.
-- **Chat**: speech bubbles, history, emoji reactions, stickers, a typing indicator;
-  mute, block and report.
-- **Silent mode**: mic and game sounds off, chat open, for playing at night.
 - **Accounts**: play at once as a guest, or sign in with Google or a passkey (no password: it cannot be hashed safely within the free plan's CPU limit), and pick a username as a public handle;
   upgrade a guest without losing anything; recovery through the linked Google account
   or passkey, no email.
