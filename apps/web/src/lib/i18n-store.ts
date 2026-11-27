@@ -1,6 +1,12 @@
 import { create } from "zustand";
 import { loadMessages, type Messages } from "@/lib/i18n";
-import { applyLocale, DEFAULT_LOCALE, type Locale, storeLocale } from "@/lib/locale";
+import {
+  applyLocale,
+  DEFAULT_LOCALE,
+  type Locale,
+  shareLocaleWithServer,
+  storeLocale,
+} from "@/lib/locale";
 
 interface I18nState {
   locale: Locale;
@@ -26,6 +32,7 @@ export const useI18n = create<I18nState>()((set, get) => ({
     const messages = await loadMessages(locale);
     if (request !== latestRequest) return;
     applyLocale(locale);
+    shareLocaleWithServer(locale);
     set({ locale, messages });
   },
   confirmLocale: () => {

@@ -30,6 +30,7 @@
     "deps:audit": "pnpm audit --audit-level high",
     "test:coverage": "vitest run --project unit --coverage",
     "gate:stats": "node scripts/gate.ts stats",
+    "auth:generate": "pnpm --filter @tornika/server auth:generate",
     "db:generate": "pnpm --filter @tornika/server db:generate",
     "db:migrate:local": "pnpm --filter @tornika/server db:migrate:local",
     "db:migrate:staging": "pnpm --filter @tornika/server db:migrate:staging"

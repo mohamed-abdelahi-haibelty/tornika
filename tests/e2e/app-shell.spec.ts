@@ -63,7 +63,10 @@ test.describe("app shell", { tag: "@smoke" }, () => {
       await expect(
         page.getByRole("heading", { level: 1, name: fr.screens[tab].title }),
       ).toBeVisible();
-      if (tab !== "play") await expect(page.getByText(fr.screens[tab].emptyTitle)).toBeVisible();
+      // Play and Profile are built; the other tabs still show their empty state.
+      if (tab !== "play" && tab !== "profile") {
+        await expect(page.getByText(fr.screens[tab].emptyTitle)).toBeVisible();
+      }
       expect(page.url()).toBe(url);
     }
     expect(await page.evaluate(() => history.length)).toBe(historyLength);

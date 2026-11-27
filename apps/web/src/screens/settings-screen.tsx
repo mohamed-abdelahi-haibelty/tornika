@@ -1,6 +1,18 @@
 "use client";
 
-import { BookOpen, CircleHelp, Globe, Layers, Volume2 } from "lucide-react";
+import {
+  BookOpen,
+  CircleHelp,
+  Fingerprint,
+  Globe,
+  Layers,
+  LogOut,
+  Smartphone,
+  Trash2,
+  Volume2,
+} from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { CreditLink } from "@/components/credit-link";
 import { ListGroup, ListRow } from "@/components/list-row";
@@ -9,21 +21,30 @@ import { Switch } from "@/components/ui/switch";
 import { flags, PRODUCT_NAME } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-store";
 import { updateSettings, useSettings } from "@/lib/settings";
+import { addPasskey, signOut, signOutOthers, useAccount } from "@/features/account/store";
+import { DeleteAccountDialog } from "./account/delete-account-dialog";
+import { useAccountAction } from "./account/use-account-action";
+import { goHome } from "./start";
 import { useNavigator } from "./navigator";
 import { ScreenHeader } from "./screen-header";
 
 const LANGUAGE_NAMES = { ar: "العربية", fr: "Français", en: "English" } as const;
 
 /**
- * Settings (P1, P39, P40): language, game sounds, the four-colour deck (once its art
- * exists), How to play and About, and the designer credit. Account, notification and
- * install rows join with their own features.
+ * Settings (P1, P37, P39, P40): language, game sounds, the four-colour deck (once its art
+ * exists), a passkey, How to play and About; for accounts, sign out, sign out other
+ * devices and delete; the designer credit. Notification and install rows join with their
+ * own features.
  */
 export function SettingsScreen() {
   const t = useTranslations();
   const locale = useI18n((state) => state.locale);
   const push = useNavigator((state) => state.push);
   const settings = useSettings();
+  const me = useAccount((state) => state.me);
+  const isAccount = me !== null && !me.guest;
+  const [deleting, setDeleting] = useState(false);
+  const { busy, run } = useAccountAction();
 
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-[max(env(safe-area-inset-top),--spacing(11))] pb-[max(env(safe-area-inset-bottom),--spacing(6))]">
@@ -66,6 +87,19 @@ export function SettingsScreen() {
             className="min-w-0 grow"
           />
         </div>
+        {isAccount && (
+          <ListRow
+            icon={<Fingerprint aria-hidden />}
+            title={t("account.settings.addPasskey")}
+            chevron
+            disabled={busy}
+            onClick={() => {
+              void run(() => addPasskey(), "account.signIn.passkeyFailed").then((ok) => {
+                if (ok) toast(t("account.settings.passkeyAdded"));
+              });
+            }}
+          />
+        )}
         <ListRow
           icon={<BookOpen aria-hidden />}
           title={t("about.howToPlay")}
@@ -83,6 +117,42 @@ export function SettingsScreen() {
           }}
         />
       </ListGroup>
+      {isAccount && (
+        <ListGroup>
+          <ListRow
+            icon={<LogOut aria-hidden className="rtl:-scale-x-100" />}
+            title={t("account.settings.signOut")}
+            disabled={busy}
+            onClick={() => {
+              void run(async () => {
+                await signOut();
+                return { ok: true };
+              }).then((ok) => {
+                if (ok) goHome();
+              });
+            }}
+          />
+          <ListRow
+            icon={<Smartphone aria-hidden />}
+            title={t("account.settings.signOutOthers")}
+            disabled={busy}
+            onClick={() => {
+              void run(signOutOthers).then((ok) => {
+                if (ok) toast(t("account.settings.signedOutOthers"));
+              });
+            }}
+          />
+          <ListRow
+            icon={<Trash2 aria-hidden />}
+            title={t("account.delete.submit")}
+            destructive
+            onClick={() => {
+              setDeleting(true);
+            }}
+          />
+        </ListGroup>
+      )}
+      <DeleteAccountDialog open={deleting} onOpenChange={setDeleting} />
       <CreditLink label={t("about.by")} className="mt-auto pt-6" />
     </main>
   );

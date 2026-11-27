@@ -8,6 +8,7 @@ import {
 } from "@tornika/protocol";
 import { z } from "zod";
 import { currentGuest, guestIdentity } from "@/lib/guest";
+import { ensureSession } from "@/lib/session";
 import { type OutgoingAction, TableSocket } from "@/lib/ws";
 import { releaseWakeLock } from "@/lib/wake-lock";
 import type { Mode } from "./seats";
@@ -114,8 +115,9 @@ function rememberSeat(): void {
 }
 
 /**
- * Opens the table socket for `code` (closing any other) and feeds the store. A seat token
- * this device holds for that table is sent in `hello`, so the seat comes back.
+ * Opens the table socket for `code` (closing any other) and feeds the store, once the
+ * device has a session (a guest's anonymous one included). A seat token this device holds
+ * for that table is sent in `hello`, so the seat comes back.
  */
 export function openTable(code: string): void {
   socket?.close();
@@ -145,8 +147,12 @@ export function openTable(code: string): void {
   });
   socket = client;
   unlisten = listen(client);
-  client.connect();
-  if (!navigator.onLine) client.suspend();
+  void ensureSession().then(() => {
+    // Another table may have been opened meanwhile; without a session `hello` is refused.
+    if (socket !== client) return;
+    client.connect();
+    if (!navigator.onLine) client.suspend();
+  });
 }
 
 /**
@@ -233,16 +239,17 @@ export type CreateResult = { ok: true; code: string } | { ok: false; code: Error
 
 const errorReplySchema = z.object({ code: z.enum(ERROR_CODES) });
 
-/** `POST /api/tables`: a new friendly table hosted by this device's guest. */
+/** `POST /api/tables`: a new friendly table hosted by this device's user (a guest too). */
 export async function createTable(mode: Mode): Promise<CreateResult> {
-  const guest = currentGuest();
-  if (guest === null) return { ok: false, code: "UNAUTHENTICATED" };
+  if (currentGuest() === null || !(await ensureSession())) {
+    return { ok: false, code: "UNAUTHENTICATED" };
+  }
   let response: Response;
   try {
     response = await fetch("/api/tables", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode, guestToken: guest.token }),
+      body: JSON.stringify({ mode }),
     });
   } catch {
     return { ok: false, code: "INTERNAL" };

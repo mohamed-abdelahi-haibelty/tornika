@@ -11,6 +11,7 @@
     "tests/staging",
     "tests/component-setup.ts",
     "*.config.ts",
-    "apps/server/drizzle.config.ts"
+    "apps/server/drizzle.config.ts",
+    "apps/server/auth.config.ts"
   ]
 }

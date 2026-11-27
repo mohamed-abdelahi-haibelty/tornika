@@ -1,4 +1,14 @@
 import { newRef } from "@tornika/protocol";
+import {
+  checkUsernameRoute,
+  deleteAccountRoute,
+  getMe,
+  handleAuth,
+  patchProfile,
+  postUsername,
+  signOutOthers,
+  testSignInRoute,
+} from "./features/auth/routes";
 import { createTable, handleTableSocket } from "./features/table/routes";
 import { postTelemetry } from "./features/telemetry/routes";
 import { jsonError } from "./lib/http";
@@ -20,6 +30,38 @@ async function routeApi(request: Request, env: Env, ref: string): Promise<Respon
       { sha: env.BUILD_SHA, builtAt: env.BUILT_AT },
       { headers: { "Cache-Control": "no-store" } },
     );
+  }
+
+  if (pathname.startsWith("/api/auth/")) {
+    return handleAuth(request, env);
+  }
+
+  if (pathname === "/api/account/sign-out-others" && method === "POST") {
+    return signOutOthers(request, env);
+  }
+
+  if (pathname === "/api/account/me" && method === "GET") {
+    return getMe(request, env);
+  }
+
+  if (pathname === "/api/account/profile" && method === "PATCH") {
+    return patchProfile(request, env);
+  }
+
+  if (pathname === "/api/account/username" && method === "POST") {
+    return postUsername(request, env);
+  }
+
+  if (pathname === "/api/account/username/check" && method === "POST") {
+    return checkUsernameRoute(request, env);
+  }
+
+  if (pathname === "/api/account" && method === "DELETE") {
+    return deleteAccountRoute(request, env);
+  }
+
+  if (pathname === "/api/test/sign-in" && method === "POST") {
+    return testSignInRoute(request, env);
   }
 
   if (pathname === "/api/tables" && method === "POST") {

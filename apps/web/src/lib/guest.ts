@@ -2,11 +2,11 @@ import { NAMES } from "@tornika/protocol/config";
 import { z } from "zod";
 import { type CharacterKey, characterName, isCharacterKey } from "./characters";
 
-/** Where this device keeps its guest identity (until accounts replace it). */
+/** Where this device keeps how its guest appears at tables, and its random device ID. */
 export const GUEST_STORAGE_KEY = "guest.identity";
 
 const guestSchema = z.object({
-  /** Random 128-bit identity, sent in `hello`; the server stores only its hash. */
+  /** Random 128-bit device ID, sent as a cookie for the sign-up limits (hashed server-side). */
   token: z.string().regex(/^[0-9a-f]{32}$/),
   name: z.string().min(NAMES.guest.min).max(NAMES.guest.max),
   character: z.custom<CharacterKey>(isCharacterKey),
@@ -79,7 +79,7 @@ export function isValidGuestName(name: string): boolean {
   return trimmed.length >= NAMES.guest.min && trimmed.length <= NAMES.guest.max;
 }
 
-/** The `guest` part of the table's `hello`. */
-export function guestIdentity(guest: Guest): { token: string; name: string; avatar: string } {
-  return { token: guest.token, name: guest.name, avatar: guest.character };
+/** The `guest` part of the table's `hello`: how the guest appears (who they are is the session). */
+export function guestIdentity(guest: Guest): { name: string; avatar: string } {
+  return { name: guest.name, avatar: guest.character };
 }

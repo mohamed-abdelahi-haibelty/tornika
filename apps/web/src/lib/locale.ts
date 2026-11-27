@@ -21,6 +21,15 @@ export function applyLocale(locale: Locale, root: HTMLElement = document.documen
   root.dir = directionOf(locale);
 }
 
+/**
+ * Shares the shown language with the server in a first-party cookie, so an account made
+ * on this phone starts in this language (Google's redirect back carries cookies only).
+ */
+export function shareLocaleWithServer(locale: Locale): void {
+  const secure = location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `tornika_lang=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+}
+
 /** The language chosen on this device, or `null` before the first choice. */
 export function readStoredLocale(): Locale | null {
   try {

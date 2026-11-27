@@ -1,5 +1,15 @@
 {
   "tests/e2e/a11y.spec.ts": [],
+  "tests/e2e/account.spec.ts": [
+    "apps/web/src/screens",
+    "apps/web/src/features/account",
+    "apps/web/src/features/table",
+    "apps/web/src/lib",
+    "apps/web/src/components",
+    "apps/web/src/i18n",
+    "apps/server/src",
+    "packages/protocol/src"
+  ],
   "tests/e2e/app-shell.spec.ts": [
     "apps/web/src/screens",
     "apps/web/src/i18n",

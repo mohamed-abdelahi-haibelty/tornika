@@ -107,15 +107,49 @@ export const RATE_LIMITS = {
   chat: { perSecond: 1, burst: 5 },
   tableJoinPerIp: { count: 30, windowMs: 10 * 60_000 },
   tableCreate: { count: 10, windowMs: 60 * 60_000 },
+  /** Google or passkey sign-in, per IP (security-privacy: Authentication and Sessions). */
+  signIn: { count: 5, windowMs: 15 * 60_000 },
+  /** New accounts, per IP hash and per device hash. */
+  signUp: { count: 3, windowMs: 24 * 60 * 60_000 },
+  /** New guest (anonymous) users, per IP: as loose as joining tables. */
+  guestCreate: { count: 30, windowMs: 10 * 60_000 },
 } as const;
 
 /** Name rules (Interpretations 2 and 18). */
 export const NAMES = {
   guest: { min: 2, max: 20 },
   username: { min: 3, max: 20 },
-  /** Refused as usernames, ignoring case (their Arabic forms are checked by the auth task). */
+  /** Refused as usernames, ignoring case; their Arabic forms live with the server's rules. */
   reserved: ["admin", PRODUCT_NAME.toLowerCase(), "moderator", "support", "system"],
 } as const;
+
+/** The 15 characters, all free for everyone (Interpretation 5); their names live in the app. */
+export const AVATARS = [
+  "yuki",
+  "seira",
+  "mika",
+  "riku",
+  "nara",
+  "zuri",
+  "amara",
+  "theo",
+  "kai",
+  "jalen",
+  "noor",
+  "ren",
+  "sol",
+  "ines",
+  "jun",
+] as const;
+
+/** The avatar of a new profile: the first of the free characters. */
+export const DEFAULT_AVATAR = AVATARS[0];
+
+/** The interface languages; Arabic first and the default. */
+export const LANGUAGES = ["ar", "fr", "en"] as const;
+
+/** Sessions: 30 days, extended at most once a day while the player keeps coming back. */
+export const SESSION = { expiresInS: 30 * 24 * 60 * 60, updateAgeS: 24 * 60 * 60 } as const;
 
 /** Chat history kept while the table lives (P18). */
 export const CHAT_HISTORY = 100;

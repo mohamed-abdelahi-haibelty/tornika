@@ -6,6 +6,7 @@ import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { readHeldSeat } from "@/features/table/session";
 import { avatarSrc } from "@/lib/characters";
+import { useAccount } from "@/features/account/store";
 import { currentGuest } from "@/lib/guest";
 import { cn } from "@/lib/utils";
 import { useNavigator } from "../navigator";
@@ -54,7 +55,9 @@ export function PlayTab() {
   const push = useNavigator((state) => state.push);
   const guest = currentGuest();
   const held = readHeldSeat();
+  const me = useAccount((state) => state.me);
   if (guest === null) return null;
+  const isAccount = me !== null && !me.guest;
 
   return (
     <>
@@ -62,7 +65,7 @@ export function PlayTab() {
       <header className="flex items-center gap-3">
         <span className="shrink-0 rounded-full bg-linear-160 from-copper to-copper-deep p-0.5">
           <img
-            src={avatarSrc(guest.character)}
+            src={avatarSrc(isAccount ? me.avatar : guest.character)}
             alt=""
             width={256}
             height={256}
@@ -74,7 +77,7 @@ export function PlayTab() {
             {t(`home.greeting.${greetingOf(new Date().getHours())}`)}
           </span>
           <span dir="auto" className="truncate text-title leading-tight font-bold">
-            {t("home.guestName", { name: guest.name })}
+            {isAccount ? (me.username ?? "") : t("home.guestName", { name: guest.name })}
           </span>
         </span>
         <Button
@@ -88,6 +91,18 @@ export function PlayTab() {
         >
           <CircleHelp />
         </Button>
+        {!isAccount && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="shrink-0"
+            onClick={() => {
+              openSheet({ name: "signIn" });
+            }}
+          >
+            {t("account.signIn.button")}
+          </Button>
+        )}
       </header>
 
       {held !== null && (

@@ -3,6 +3,8 @@
   "name": "tornika",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-23",
+  // Better Auth keeps per-request state in `AsyncLocalStorage` (node:async_hooks).
+  "compatibility_flags": ["nodejs_compat"],
   // Served at <name>.<subdomain>.workers.dev; no routes and no custom domain.
   "workers_dev": true,
   // Workers Logs (free plan: 200,000 events a day, 3 days): error and telemetry lines only.
@@ -36,8 +38,14 @@
   "migrations": [
     { "tag": "tables-v1", "new_sqlite_classes": ["TableDO", "RateLimitDO", "CapacityDO"] },
   ],
-  // Placeholders: the deploy script replaces both with `--var` (see scripts/deploy.ts).
-  "vars": { "BUILD_SHA": "dev", "BUILT_AT": "dev" },
+  // BUILD_SHA/BUILT_AT are placeholders the deploy script replaces with `--var` (see
+  // scripts/deploy.ts). BETTER_AUTH_URL is the environment's own address (OAuth callbacks,
+  // passkey host); locally `.dev.vars` and the test configs override it.
+  "vars": {
+    "BUILD_SHA": "dev",
+    "BUILT_AT": "dev",
+    "BETTER_AUTH_URL": "https://tornika.maryass.workers.dev",
+  },
   "env": {
     "staging": {
       "name": "tornika-staging",
@@ -55,7 +63,11 @@
         { "tag": "lab-v1", "new_sqlite_classes": ["LabRoomDO"] },
         { "tag": "tables-v1", "new_sqlite_classes": ["TableDO", "RateLimitDO", "CapacityDO"] },
       ],
-      "vars": { "BUILD_SHA": "dev", "BUILT_AT": "dev" },
+      "vars": {
+        "BUILD_SHA": "dev",
+        "BUILT_AT": "dev",
+        "BETTER_AUTH_URL": "https://tornika-staging.maryass.workers.dev",
+      },
       "d1_databases": [
         {
           "binding": "DB",

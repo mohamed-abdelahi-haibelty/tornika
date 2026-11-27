@@ -17,7 +17,11 @@ export type Screen =
   | { name: "rules"; page: 0 | 1 | 2 }
   | { name: "walkthrough" }
   | { name: "about" }
-  | { name: "settings" };
+  | { name: "settings" }
+  | { name: "editProfile" }
+  /** `create`: username and a passkey; `choose`: the username after a Google sign-up. */
+  | { name: "createAccount"; mode: "create" | "choose" }
+  | { name: "privacy" };
 
 /** A bottom sheet over the current screen. */
 export type Sheet =
@@ -25,7 +29,8 @@ export type Sheet =
   | { name: "newTable" }
   | { name: "join" }
   | { name: "invite" }
-  | { name: "tableSettings" };
+  | { name: "tableSettings" }
+  | { name: "signIn" };
 
 /** A screen on the stack; `key` is unique, so a screen's state resets when it is re-pushed. */
 export interface StackEntry {

@@ -39,7 +39,7 @@ describe("guest identity on this device", () => {
 
   it("builds the hello identity the table expects", () => {
     const guest = chooseCharacter("yuki");
-    expect(guestIdentity(guest)).toEqual({ token: guest.token, name: "Yuki", avatar: "yuki" });
+    expect(guestIdentity(guest)).toEqual({ name: "Yuki", avatar: "yuki" });
   });
 
   it("ignores a damaged stored value instead of failing", () => {

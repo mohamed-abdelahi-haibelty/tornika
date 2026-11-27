@@ -22,6 +22,9 @@ import { AboutScreen } from "./howto/about-screen";
 import { RulesScreen } from "./howto/rules-screen";
 import { WalkthroughScreen } from "./howto/walkthrough-screen";
 import { SettingsScreen } from "./settings-screen";
+import { CreateAccountScreen } from "./account/create-account-screen";
+import { EditProfileScreen } from "./account/edit-profile-screen";
+import { PrivacyScreen } from "./account/privacy-screen";
 
 function renderScreen(screen: Screen) {
   switch (screen.name) {
@@ -41,6 +44,12 @@ function renderScreen(screen: Screen) {
       return <AboutScreen />;
     case "settings":
       return <SettingsScreen />;
+    case "editProfile":
+      return <EditProfileScreen />;
+    case "createAccount":
+      return <CreateAccountScreen mode={screen.mode} />;
+    case "privacy":
+      return <PrivacyScreen />;
   }
 }
 

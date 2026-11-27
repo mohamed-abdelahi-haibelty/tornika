@@ -20,10 +20,13 @@ Arabic (right-to-left), French and English.
 > fr, en), and Settings and About carry the designer credit. The server engine enforces
 > every rule; the local quality gate, the
 > design system and the deploy pipeline exist, and every merge to `main` deploys
-> production (`https://tornika.mohamedabdelahi2002.workers.dev`), checked by a smoke test
+> production (`https://tornika.maryass.workers.dev`), checked by a smoke test
 > that rolls back on failure. Staging also serves a voice lab (`/lab`, with an Arabic
-> tester guide at `/lab/guide`); production does not contain it. Voice, chat, accounts and
-> coins are next. See [Product](docs/product.md) for the plan.
+> tester guide at `/lab/guide`); production does not contain it. Players can sign in
+> with Google or a passkey (no passwords): a guest who signs up keeps their seat and
+> history, and the Profile tab, Edit profile (username, character, language saved to the
+> account), sign out, sign out other devices, account deletion and a privacy page work.
+> Voice, chat and coins are next. See [Product](docs/product.md) for the plan.
 
 ## Stack
 
@@ -72,6 +75,7 @@ pnpm dev:worker             # http://localhost:8787
 | `pnpm verify`             | L2: L1, coverage, build, affected and smoke e2e specs (before a PR)            |
 | `pnpm verify:full`        | L3: everything, fresh, on WebKit and Chromium, Lighthouse and axe              |
 | `pnpm gate:stats`         | Durations and cache hits of recent gate runs                                   |
+| `pnpm auth:generate`      | Regenerates Better Auth's Drizzle tables from its plugins (then db:generate)   |
 | `pnpm db:generate`        | Writes the next SQL migration from the Drizzle schema                          |
 | `pnpm db:migrate:local`   | Applies new migrations to the local database                                   |
 | `pnpm db:migrate:staging` | Applies new migrations to the staging database                                 |

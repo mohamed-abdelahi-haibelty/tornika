@@ -78,3 +78,35 @@ test(
     for (const { page } of players) await page.context().close();
   },
 );
+
+for (const locale of ["ar", "en"] as const) {
+  test(
+    `the account screens have no axe violations (${locale})`,
+    { tag: "@a11y" },
+    async ({ browser }) => {
+      const t = messages[locale];
+      const page = await newPlayer(browser, locale);
+      await open(page, "/");
+      const tab = (name: string) => page.getByRole("navigation").getByRole("button", { name });
+      await tab(t.tabs.profile).click();
+      await expectNoViolations(page);
+      await page.getByRole("button", { name: t.account.signIn.button }).click();
+      await expectNoViolations(page);
+      await page.getByRole("button", { name: t.account.signIn.create }).click();
+      await expectNoViolations(page);
+      const status = await page.evaluate(
+        async (name) => (await fetch(`/api/test/sign-in?as=${name}`, { method: "POST" })).status,
+        `axe_${locale}_${String(Date.now() % 1e6)}`,
+      );
+      expect(status).toBe(200);
+      await page.reload();
+      await tab(t.tabs.profile).click();
+      await expectNoViolations(page);
+      await page.getByRole("button", { name: t.account.profile.edit }).click();
+      await expectNoViolations(page);
+      await page.getByRole("button", { name: t.common.back }).click();
+      await page.getByRole("button", { name: t.about.settings }).click();
+      await expectNoViolations(page);
+    },
+  );
+}

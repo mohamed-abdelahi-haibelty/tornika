@@ -45,16 +45,19 @@ export async function seatPlayers(
     if (index === 0) {
       await open(page, "/");
       // A seeded deck is a test-only hook of the table API (`E2E=1`), so the host's
-      // phone creates the table through the API, then opens its link like everyone.
+      // phone creates the table through the API (as a guest: an anonymous session), then
+      // opens its link like everyone.
       code = await page.evaluate(
         async ({ mode, seed }) => {
-          const guest = JSON.parse(localStorage.getItem("guest.identity") ?? "{}") as {
-            token: string;
-          };
+          await fetch("/api/auth/sign-in/anonymous", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: "{}",
+          });
           const response = await fetch("/api/tables", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ mode, guestToken: guest.token, seed }),
+            body: JSON.stringify({ mode, seed }),
           });
           return ((await response.json()) as { code: string }).code;
         },

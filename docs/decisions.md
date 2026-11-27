@@ -731,3 +731,69 @@ the decision, the alternatives considered, and why.
 - **Why**: four headless phones on one laptop drop frames with motion off as often as with
   it on (motion on: 13–17 frames over 50 ms; motion off: 26–30); only a real phone
   measures the animation cost.
+
+## 2026-11-27 — Accounts: Google and passkeys, no passwords
+
+- **Chosen**: Better Auth 1.7.28 at `/api/auth/*` with Google, passkeys, anonymous users
+  for guests and the username plugin as a public handle. "Create account" is a username
+  plus a passkey on the phone; Google sign-ups choose their username next. Password,
+  email and recovery-code routes are switched off.
+- **Alternatives**: username and password with recovery codes.
+- **Why**: password hashing does not fit the free plan's 10 ms CPU limit (see "No username
+  and password sign-in" above); a passkey or Google gives the same "sign in on a new phone"
+  without a secret to hash.
+
+## 2026-11-27 — A guest signs up by linking, so the user ID never changes
+
+- **Chosen**: a guest links Google (`/link-social`) or adds a passkey to their anonymous
+  user; a hook then clears `isAnonymous`. If that Google account already has an account,
+  the app signs in to it instead (the guest user is dropped).
+- **Alternatives**: a fresh sign-in, with the anonymous plugin's `onLinkAccount` moving
+  data to the new user.
+- **Why**: a fresh sign-in creates a new user ID; linking keeps the seat, matches and
+  everything else keyed by the ID without copying any row.
+
+## 2026-11-27 — The table learns who is connecting from the session cookie
+
+- **Chosen**: the Worker resolves the session on the socket upgrade and passes the user
+  to the TableDO in an `X-Tornika-User` header it always overwrites; `hello` carries only
+  how a guest appears (name, avatar). Protocol version 2.0.0.
+- **Alternatives**: a session token in `hello`; keeping guest tokens beside sessions.
+- **Why**: the cookie already travels with the upgrade (same origin), nothing secret goes
+  into a message, and only the Worker can reach a TableDO.
+
+## 2026-11-27 — Sign-in and sign-up limits
+
+- **Chosen**: sign-in 5 per 15 min per IP (Better Auth's limiter, database storage);
+  new guests 30 per 10 min per IP; session reads not counted; new accounts 3 per 24 h per
+  salted IP hash and per device hash, where the device ID is a first-party cookie.
+- **Alternatives**: a per-account sign-in limit; a device header.
+- **Why**: without passwords there is no per-account secret to guess; Google's redirect
+  back cannot carry a custom header, but it carries cookies; counting session reads would
+  spend D1 writes on every launch.
+
+## 2026-11-27 — Account deletion keeps match results anonymously
+
+- **Chosen**: one D1 batch points the player's `match_player` rows to a unique
+  `deleted_<uuid>` placeholder and deletes the user; the profile, sessions, linked
+  accounts and passkeys go with it through foreign keys.
+- **Alternatives**: deleting match rows; one shared placeholder.
+- **Why**: opponents keep their history; a unique placeholder respects the one-row-per-
+  user-per-match index.
+
+## 2026-11-27 — New workers.dev subdomain
+
+- **Chosen**: the account's workers.dev subdomain is `maryass`: production is
+  `https://tornika.maryass.workers.dev`, staging `https://tornika-staging.maryass.workers.dev`.
+- **Alternatives**: keep the subdomain made from the owner's account name; a paid domain.
+- **Why**: the owner asked for an address without personal details; the old addresses
+  stopped working at the change.
+
+## 2026-11-27 — Smaller account choices
+
+- **Chosen**: `nodejs_compat` on the Worker (Better Auth keeps per-request state in
+  `AsyncLocalStorage`); a new profile's language comes from `Accept-Language`, and an
+  account's saved language becomes the language of every phone it signs in on; the
+  edit-profile frame row shows only the default frame until the shop sells others; the
+  test sign-in is a Better Auth plugin registered only when `E2E=1`.
+- **Why**: the smallest set that meets the stories without stubs for later features.

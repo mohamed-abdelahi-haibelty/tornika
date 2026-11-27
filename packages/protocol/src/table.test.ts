@@ -16,13 +16,12 @@ const clientSamples: Record<string, Sample> = {
   hello: {
     message: {
       type: "hello",
-      protocol: "1.0.0",
-      sessionToken: "tok.en-1",
-      guest: { token: "a".repeat(32), name: "Mona", avatar: "yuki-1" },
+      protocol: "2.0.0",
+      guest: { name: "Mona", avatar: "yuki-1" },
       seatToken: "0".repeat(32),
       lastVersion: 3,
     },
-    optional: ["sessionToken", "guest", "seatToken", "lastVersion"],
+    optional: ["guest", "seatToken", "lastVersion"],
   },
   sit: { message: { type: "sit", actionId: ACTION_ID, seat: 2 } },
   stand: { message: { type: "stand", actionId: ACTION_ID } },

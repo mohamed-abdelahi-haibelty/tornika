@@ -4,6 +4,7 @@ import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { presentationOf } from "@/lib/errors";
+import { SignInSheet } from "./account/sign-in-sheet";
 import { JoinSheet } from "./home/join-sheet";
 import { NewTableSheet } from "./home/new-table-sheet";
 import { type Sheet as SheetEntry, useNavigator } from "./navigator";
@@ -34,6 +35,8 @@ function renderSheet(sheet: SheetEntry) {
       return <InviteSheet />;
     case "tableSettings":
       return <TableSettingsSheet />;
+    case "signIn":
+      return <SignInSheet />;
   }
 }
 
