@@ -63,3 +63,27 @@ export const usernameCheckResponseSchema = z.strictObject({ available: z.boolean
 
 /** Replies that only confirm. */
 export const okResponseSchema = z.strictObject({ ok: z.literal(true) });
+
+const coinsSchema = z.number().int().nonnegative();
+
+/** `GET /api/wallet`: the balance and what can be claimed today (stories P23, P24). */
+export const walletSummarySchema = z.strictObject({
+  balance: coinsSchema,
+  /** `streak` is the streak day of today's claim (claimed or not); `amount` its bonus. */
+  bonus: z.strictObject({
+    available: z.boolean(),
+    streak: z.number().int().min(1),
+    amount: coinsSchema,
+  }),
+  rescue: z.strictObject({ available: z.boolean(), amount: coinsSchema }),
+});
+export type WalletSummary = z.infer<typeof walletSummarySchema>;
+
+/** `POST /api/wallet/daily-bonus` and `POST /api/wallet/rescue`: what was granted. */
+export const claimResponseSchema = z.strictObject({
+  amount: coinsSchema,
+  balance: coinsSchema,
+  /** Daily bonus only: the streak day this claim counted as. */
+  streak: z.number().int().min(1).optional(),
+});
+export type ClaimResponse = z.infer<typeof claimResponseSchema>;

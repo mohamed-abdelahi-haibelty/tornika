@@ -59,12 +59,17 @@ interface Grant {
   amount: number;
 }
 
+/** The starting grant's key: one per user, ever. */
+export function startGrantKey(userId: string): string {
+  return `start:${userId}`;
+}
+
 /** The one-time starting coins (key `start:<userId>`). */
 export function startGrant({ userId, accountId, amount }: Grant): TxnDraft {
   const a = coins(amount, "grant");
   return draft(
     "start_grant",
-    `start:${userId}`,
+    startGrantKey(userId),
     [
       { accountId: MINT, amount: -a },
       { accountId, amount: a },

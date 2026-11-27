@@ -1,6 +1,5 @@
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import worker from "../../../apps/server/src/index";
 import { authorize } from "../../../apps/server/src/lib/authz";
 import { RATE_LIMITS, SESSION } from "../../../packages/protocol/src/config";
 import { createSignupEvent } from "../factories";
@@ -15,36 +14,15 @@ import {
   sessionCookie,
   signInGuest,
   sit,
+  testSignIn,
   upgrade,
   userIdOf,
 } from "../table/helpers";
-
-/** The Worker as a local test run (`E2E=1`) sees it: the test sign-in exists. */
-const testRun = { ...env, E2E: "1" };
 
 function deviceId(): string {
   return [...crypto.getRandomValues(new Uint8Array(16))]
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-}
-
-/** `POST /api/test/sign-in?as=<name>`, optionally from a session and a device. */
-async function testSignIn(
-  name: string,
-  ip: string,
-  options: { cookie?: string; device?: string } = {},
-): Promise<Response> {
-  const cookies = [
-    options.cookie,
-    options.device === undefined ? undefined : `tornika_device=${options.device}`,
-  ].filter((part) => part !== undefined);
-  return worker.fetch(
-    new Request(`${ORIGIN}/api/test/sign-in?as=${encodeURIComponent(name)}`, {
-      method: "POST",
-      headers: { Origin: ORIGIN, "CF-Connecting-IP": ip, Cookie: cookies.join("; ") },
-    }),
-    testRun,
-  );
 }
 
 function uniqueName(prefix: string): string {

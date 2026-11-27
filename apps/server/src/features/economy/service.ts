@@ -4,24 +4,33 @@
  * its balance updates in one D1 batch, or nothing at all.
  */
 import { and, desc, eq, lt, or, sql } from "drizzle-orm";
+import { COINS } from "@tornika/protocol/config";
+import type { WalletSummary } from "@tornika/protocol";
 import { z } from "zod";
 import type { Db } from "../../lib/db";
 import { user } from "../../lib/db/auth-schema";
-import { GuardFailedError, guarded, runGuardedBatch } from "../../lib/db/batch";
+import { type BatchStep, GuardFailedError, guarded, runGuardedBatch } from "../../lib/db/batch";
 import { logError } from "../../lib/log";
 import {
   coinAccount,
+  dailyClaim,
   ledgerEntry,
   ledgerTxn,
+  profile,
   reconciliationRun,
   type LedgerTxnKind,
 } from "../../lib/db/schema";
+import { bonusAmount, nextStreak, rescueEligible, utcDay } from "./lib/grants";
 import {
   accountClosure,
+  dailyBonus,
   draftError,
   escrowAccountId,
   payout,
+  rescue,
   stakeLock,
+  startGrant,
+  startGrantKey,
   type Entry,
   type TxnDraft,
 } from "./lib/ledger";
@@ -35,18 +44,22 @@ export type PostResult = { ok: true; txnId: string } | { ok: false; code: "INSUF
  * written; the key then tells a repeat (the original result is returned) from a balance
  * that cannot cover the movement (`INSUFFICIENT_COINS`).
  *
- * `emptied` names an account that must be at exactly 0 afterwards (a settled escrow).
+ * Options: `emptied` names an account that must be at exactly 0 afterwards (a settled
+ * escrow); `txnId` fixes the new transaction's ID, so a caller can tell its own post
+ * (`result.txnId === txnId`) from a repeat; `before` and `after` are extra statements
+ * in the same batch (a failing guard among them also writes nothing, and reads as
+ * `INSUFFICIENT_COINS` unless the key exists).
  */
 export async function post(
   db: Db,
   draft: TxnDraft,
   now = Date.now(),
-  { emptied }: { emptied?: string } = {},
+  options: { emptied?: string; txnId?: string; before?: BatchStep[]; after?: BatchStep[] } = {},
 ): Promise<PostResult> {
   const error = draftError(draft);
   if (error !== null) throw new Error(`refused ledger transaction ${draft.key}: ${error}`);
 
-  const txnId = crypto.randomUUID();
+  const { emptied, txnId = crypto.randomUUID(), before = [], after = [] } = options;
   const insertTxn = db
     .insert(ledgerTxn)
     .values({
@@ -94,7 +107,14 @@ export async function post(
         ];
 
   try {
-    await runGuardedBatch(db, [guarded(insertTxn), insertEntries, ...updates, ...emptyCheck]);
+    await runGuardedBatch(db, [
+      guarded(insertTxn),
+      ...before,
+      insertEntries,
+      ...updates,
+      ...emptyCheck,
+      ...after,
+    ]);
     return { ok: true, txnId };
   } catch (failure) {
     if (!(failure instanceof GuardFailedError)) throw failure;
@@ -401,4 +421,136 @@ export async function reconcile(
     });
   }
   return { ok, details };
+}
+
+/**
+ * P7: the starting coins, once per account (key `start:<userId>`). Called on every
+ * sign-in and on a guest's upgrade, so a retried or interrupted hook still grants exactly
+ * once; guests get nothing (Invariant 9).
+ */
+export async function grantStartingCoins(db: Db, userId: string, now = Date.now()): Promise<void> {
+  const [done] = await db
+    .select({ id: ledgerTxn.id })
+    .from(ledgerTxn)
+    .where(eq(ledgerTxn.idempotencyKey, startGrantKey(userId)));
+  if (done !== undefined) return;
+  const account = await ensureUserAccount(db, userId, now);
+  if (!account.ok) return;
+  await post(db, startGrant({ userId, accountId: account.accountId, amount: COINS.starting }), now);
+}
+
+export type ClaimResult =
+  | { ok: true; amount: number; balance: number; streak?: number }
+  | { ok: false; code: "GUESTS_NOT_ALLOWED" | "ALREADY_CLAIMED" | "NOT_ELIGIBLE" };
+
+async function bonusState(db: Db, userId: string) {
+  const [row] = await db
+    .select({ streak: profile.bonusStreak, lastBonusDay: profile.lastBonusDay })
+    .from(profile)
+    .where(eq(profile.userId, userId));
+  return { streak: row?.streak ?? 0, lastBonusDay: row?.lastBonusDay ?? null };
+}
+
+async function claimedToday(db: Db, userId: string, kind: "bonus" | "rescue", day: string) {
+  const [row] = await db
+    .select({ txnId: dailyClaim.txnId })
+    .from(dailyClaim)
+    .where(
+      and(eq(dailyClaim.userId, userId), eq(dailyClaim.kind, kind), eq(dailyClaim.utcDay, day)),
+    );
+  return row !== undefined;
+}
+
+/**
+ * P23: today's bonus, once per UTC day: the ledger key `bonus:<userId>:<day>` decides
+ * between parallel claims, and the same batch records the `daily_claim` row and the
+ * profile's streak.
+ */
+export async function claimDailyBonus(
+  db: Db,
+  userId: string,
+  now = Date.now(),
+): Promise<ClaimResult> {
+  const account = await ensureUserAccount(db, userId, now);
+  if (!account.ok) return { ok: false, code: "GUESTS_NOT_ALLOWED" };
+  const today = utcDay(now);
+  const streak = nextStreak(await bonusState(db, userId), today);
+  if (streak === null) return { ok: false, code: "ALREADY_CLAIMED" };
+
+  const amount = bonusAmount(streak);
+  const txnId = crypto.randomUUID();
+  const draft = dailyBonus({ userId, accountId: account.accountId, amount, utcDay: today });
+  const result = await post(db, draft, now, {
+    txnId,
+    after: [
+      db.insert(dailyClaim).values({ userId, kind: "bonus", utcDay: today, txnId }),
+      db
+        .update(profile)
+        .set({ bonusStreak: streak, lastBonusDay: today, updatedAt: now })
+        .where(eq(profile.userId, userId)),
+    ],
+  });
+  if (!result.ok || result.txnId !== txnId) return { ok: false, code: "ALREADY_CLAIMED" };
+  return { ok: true, amount, streak, balance: (await getBalance(db, userId)) ?? amount };
+}
+
+/**
+ * P24: rescue coins, once per UTC day (key `rescue:<userId>:<day>`), only while the
+ * balance is below 500. The batch re-checks the balance, so coins arriving between the
+ * read and the claim refuse it.
+ */
+export async function claimRescue(db: Db, userId: string, now = Date.now()): Promise<ClaimResult> {
+  const account = await ensureUserAccount(db, userId, now);
+  if (!account.ok) return { ok: false, code: "GUESTS_NOT_ALLOWED" };
+  const today = utcDay(now);
+  if (await claimedToday(db, userId, "rescue", today))
+    return { ok: false, code: "ALREADY_CLAIMED" };
+  if (!rescueEligible((await getBalance(db, userId)) ?? 0))
+    return { ok: false, code: "NOT_ELIGIBLE" };
+
+  const amount = COINS.rescue.amount;
+  const txnId = crypto.randomUUID();
+  const draft = rescue({ userId, accountId: account.accountId, amount, utcDay: today });
+  const result = await post(db, draft, now, {
+    txnId,
+    before: [
+      guarded(
+        db
+          .update(coinAccount)
+          .set({ updatedAt: now })
+          .where(
+            and(
+              eq(coinAccount.id, account.accountId),
+              sql`${coinAccount.balance} < ${COINS.rescue.below}`,
+            ),
+          ),
+      ),
+    ],
+    after: [db.insert(dailyClaim).values({ userId, kind: "rescue", utcDay: today, txnId })],
+  });
+  if (!result.ok) return { ok: false, code: "NOT_ELIGIBLE" };
+  if (result.txnId !== txnId) return { ok: false, code: "ALREADY_CLAIMED" };
+  return { ok: true, amount, balance: (await getBalance(db, userId)) ?? amount };
+}
+
+/** `GET /api/wallet` for a signed-in user: the balance and today's claims. */
+export async function walletSummary(
+  db: Db,
+  userId: string,
+  now = Date.now(),
+): Promise<WalletSummary> {
+  const today = utcDay(now);
+  const state = await bonusState(db, userId);
+  const [balance, rescued] = await Promise.all([
+    getBalance(db, userId),
+    claimedToday(db, userId, "rescue", today),
+  ]);
+  const next = nextStreak(state, today);
+  const streak = next ?? Math.max(state.streak, 1);
+  const coins = balance ?? 0;
+  return {
+    balance: coins,
+    bonus: { available: next !== null, streak, amount: bonusAmount(streak) },
+    rescue: { available: !rescued && rescueEligible(coins), amount: COINS.rescue.amount },
+  };
 }
