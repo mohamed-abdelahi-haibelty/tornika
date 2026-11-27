@@ -15,6 +15,20 @@
       "when": 1795727184156,
       "tag": "0001_melodic_magik",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795792169759,
+      "tag": "0002_better_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795792182527,
+      "tag": "0003_identity",
+      "breakpoints": true
     }
   ]
 }
