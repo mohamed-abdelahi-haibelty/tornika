@@ -208,7 +208,16 @@ export const tableServerMessageSchema = z.discriminatedUnion("type", [
     seatToken: seatTokenSchema.optional(),
   }),
   /** The full projected state: sent on join, reconnect and `STALE` (≤ 2 KB). */
-  z.strictObject({ type: z.literal("snapshot"), version: versionSchema, view: projectionSchema }),
+  z.strictObject({
+    type: z.literal("snapshot"),
+    version: versionSchema,
+    view: projectionSchema,
+    /** Coins in escrow for the match (every seat's stake); 0 at a friendly table. */
+    pot: z
+      .int()
+      .min(0)
+      .max(PRIVATE_STAKE.max * 4),
+  }),
   z.strictObject({
     type: z.literal("events"),
     version: versionSchema,

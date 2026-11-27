@@ -30,6 +30,7 @@ const snapshot = (version: number, patch: Partial<Projection> = {}): TableServer
   type: "snapshot",
   version,
   view: view(version, patch),
+  pot: 0,
 });
 
 const kinds = () => useAnimations.getState().active.map((job) => job.kind);

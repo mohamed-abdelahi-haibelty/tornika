@@ -30,7 +30,17 @@ describe("API schemas", () => {
     ).toBe(false);
     expect(createTableRequestSchema.safeParse({ mode: "1v1", seed: 42 }).success).toBe(true);
     expect(createTableRequestSchema.safeParse({ mode: "1v1", seed: -1 }).success).toBe(false);
-    expect(createTableRequestSchema.safeParse({ mode: "1v1", stake: 100 }).success).toBe(false);
+    // Interpretation 14: Friendly, or a whole multiple of 100 from 100 to 1,000,000.
+    for (const stake of ["friendly", 100, 5_000, 1_000_000])
+      expect(
+        createTableRequestSchema.safeParse({ mode: "1v1", stake }).success,
+        String(stake),
+      ).toBe(true);
+    for (const stake of [0, 50, 150, 1_000_100, "5000"])
+      expect(
+        createTableRequestSchema.safeParse({ mode: "1v1", stake }).success,
+        String(stake),
+      ).toBe(false);
     expect(createTableResponseSchema.safeParse({ code: "K7MPQ2" }).success).toBe(true);
     // I, L, O, 0 and 1 are not in the alphabet; codes are exactly 6 characters.
     for (const code of ["K7MPQI", "K7MPQ0", "K7MPQ", "K7MPQ22", "k7mpq2"])

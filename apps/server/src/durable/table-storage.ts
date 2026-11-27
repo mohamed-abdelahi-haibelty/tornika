@@ -172,6 +172,12 @@ const SCHEMA = `
     bot_due_at INTEGER,
     stats TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS stake_jobs (
+    kind TEXT PRIMARY KEY CHECK (kind IN ('deal', 'settle')),
+    match_id TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    due_at INTEGER NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS actions (
     action_id TEXT PRIMARY KEY,
     seat INTEGER NOT NULL,
@@ -184,11 +190,28 @@ const SCHEMA = `
 export interface NewTable {
   code: string;
   mode: Mode;
+  /** 0 = friendly; otherwise the coins each seat locks at the deal. */
+  stake: number;
   hostUserId: string;
   /** Test runs only: a seeded deck. */
   seed: number | null;
   now: number;
 }
+
+export type StakeJobKind = "deal" | "settle";
+
+export interface StakeJob {
+  matchId: string;
+  /** JSON: the settlement for `settle`; empty for `deal`. */
+  payload: string;
+  dueAt: number;
+}
+
+const stakeJobRowSchema = z.object({
+  match_id: z.string(),
+  payload: z.string(),
+  due_at: z.number(),
+});
 
 export interface NewSeat {
   seat: Seat;
@@ -229,9 +252,10 @@ export class TableStorage {
       this.sql.exec(
         `INSERT INTO meta (id, code, mode, kind, stake, host_user_id, created_at, spectator_chat,
            rematch_count, status, empty_since, seed)
-         VALUES (1, ?, ?, 'private', 0, ?, ?, 0, 0, 'lobby', ?, ?)`,
+         VALUES (1, ?, ?, 'private', ?, ?, ?, 0, 0, 'lobby', ?, ?)`,
         table.code,
         table.mode,
+        table.stake,
         table.hostUserId,
         table.now,
         table.now,
@@ -391,6 +415,37 @@ export class TableStorage {
   }
 
   /** Removes the table: every row, every table, and the pending alarm. */
+  /**
+   * Coin work a staked table still owes (only staked tables, created with this table, read
+   * it): `deal`, stakes being locked for a match that has not started (released if the
+   * deal never completes); `settle`, a finished match's payout not yet confirmed. The alarm
+   * retries each at `dueAt`.
+   */
+  stakeJob(kind: StakeJobKind): StakeJob | null {
+    const row = this.sql
+      .exec("SELECT match_id, payload, due_at FROM stake_jobs WHERE kind = ?", kind)
+      .toArray()[0];
+    if (row === undefined) return null;
+    const parsed = stakeJobRowSchema.parse(row);
+    return { matchId: parsed.match_id, payload: parsed.payload, dueAt: parsed.due_at };
+  }
+
+  putStakeJob(kind: StakeJobKind, job: StakeJob): void {
+    this.sql.exec(
+      `INSERT INTO stake_jobs (kind, match_id, payload, due_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (kind) DO UPDATE SET match_id = excluded.match_id,
+         payload = excluded.payload, due_at = excluded.due_at`,
+      kind,
+      job.matchId,
+      job.payload,
+      job.dueAt,
+    );
+  }
+
+  clearStakeJob(kind: StakeJobKind, matchId: string): void {
+    this.sql.exec("DELETE FROM stake_jobs WHERE kind = ? AND match_id = ?", kind, matchId);
+  }
+
   async deleteAll(): Promise<void> {
     await this.storage.deleteAlarm();
     await this.storage.deleteAll();

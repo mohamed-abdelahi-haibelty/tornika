@@ -3,7 +3,7 @@
  * only code that writes `coin_account.balance`: `post` writes a balanced transaction and
  * its balance updates in one D1 batch, or nothing at all.
  */
-import { and, desc, eq, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, lt, ne, or, sql } from "drizzle-orm";
 import { COINS } from "@tornika/protocol/config";
 import type { WalletSummary } from "@tornika/protocol";
 import { z } from "zod";
@@ -307,6 +307,38 @@ export async function settle(
   });
   if (!result.ok) throw new Error(`settlement of ${input.matchId} does not match its escrow`);
   return { txnId: result.txnId };
+}
+
+/**
+ * Gives every stake locked for a match back to its player and leaves the escrow at 0
+ * (key `payout:<matchId>`, so it happens once): for a deal that did not complete. A
+ * match that never locked anything needs nothing.
+ */
+export async function refundEscrow(db: Db, matchId: string, now = Date.now()): Promise<void> {
+  const escrow = escrowAccountId(matchId);
+  const locked = await db
+    .select({ accountId: ledgerEntry.accountId, amount: ledgerEntry.amount })
+    .from(ledgerEntry)
+    .innerJoin(ledgerTxn, eq(ledgerTxn.id, ledgerEntry.txnId))
+    .where(
+      and(
+        eq(ledgerTxn.kind, "stake_lock"),
+        eq(ledgerTxn.matchId, matchId),
+        ne(ledgerEntry.accountId, escrow),
+      ),
+    );
+  if (locked.length === 0) return;
+  const shares = new Map<string, number>();
+  for (const entry of locked) {
+    shares.set(entry.accountId, (shares.get(entry.accountId) ?? 0) - entry.amount);
+  }
+  const draft = payout({
+    matchId,
+    shares: [...shares].map(([accountId, amount]) => ({ accountId, amount })),
+    burned: 0,
+  });
+  const result = await post(db, draft, now, { emptied: escrow });
+  if (!result.ok) throw new Error(`refund of ${matchId} does not match its escrow`);
 }
 
 /**

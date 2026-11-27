@@ -2,6 +2,7 @@ import { z } from "zod";
 import { tableCodeSchema } from "./hub";
 import { AVATARS, LANGUAGES } from "./config";
 import { modeSchema } from "./primitives";
+import { stakeSchema } from "./table";
 
 /** JSON API replies known so far; later tasks add their routes here. */
 
@@ -15,6 +16,8 @@ export const healthResponseSchema = z.strictObject({ ok: z.literal(true) });
  */
 export const createTableRequestSchema = z.strictObject({
   mode: modeSchema,
+  /** Interpretation 14; absent means Friendly. A staked table needs a signed-in host. */
+  stake: stakeSchema.optional(),
   /** Test runs only (`E2E=1`): a seeded deck. Refused everywhere else. */
   seed: z
     .int()

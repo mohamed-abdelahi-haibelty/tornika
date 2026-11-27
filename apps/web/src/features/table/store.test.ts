@@ -77,8 +77,13 @@ describe("reduceTable", () => {
   });
 
   it("a snapshot replaces the view and version wholesale", () => {
-    const first = reduceTable(start, { type: "snapshot", version: 4, view: view(4, [1, 2, 3]) });
-    const second = reduceTable(first, { type: "snapshot", version: 5, view: view(5, [9]) });
+    const first = reduceTable(start, {
+      type: "snapshot",
+      version: 4,
+      view: view(4, [1, 2, 3]),
+      pot: 0,
+    });
+    const second = reduceTable(first, { type: "snapshot", version: 5, view: view(5, [9]), pot: 0 });
     expect(second.view?.hand).toEqual([9]);
     expect(second.version).toBe(5);
   });
@@ -105,8 +110,13 @@ describe("reduceTable", () => {
   });
 
   it("an older snapshot never overwrites a newer one", () => {
-    const newer = reduceTable(start, { type: "snapshot", version: 9, view: view(9, [1]) });
-    const older = reduceTable(newer, { type: "snapshot", version: 8, view: view(8, [1, 2]) });
+    const newer = reduceTable(start, { type: "snapshot", version: 9, view: view(9, [1]), pot: 0 });
+    const older = reduceTable(newer, {
+      type: "snapshot",
+      version: 8,
+      view: view(8, [1, 2]),
+      pot: 0,
+    });
     expect(older.version).toBe(9);
     expect(older.view?.hand).toEqual([1]);
   });
@@ -114,7 +124,7 @@ describe("reduceTable", () => {
   it("a snapshot settles an optimistic play; a refusal of that action springs it back", () => {
     const moved: TableData = { ...start, optimistic: { card: 7, actionId: "abcdefgh" } };
     expect(
-      reduceTable(moved, { type: "snapshot", version: 4, view: view(4, [1]) }).optimistic,
+      reduceTable(moved, { type: "snapshot", version: 4, view: view(4, [1]), pot: 0 }).optimistic,
     ).toBeNull();
     expect(
       reduceTable(moved, { type: "error", code: "STALE", actionId: "abcdefgh" }).optimistic,
@@ -125,7 +135,7 @@ describe("reduceTable", () => {
   });
 
   it("keeps the last three discards from played and misplayed cards", () => {
-    const seeded = reduceTable(start, { type: "snapshot", version: 1, view: view(1, [1]) });
+    const seeded = reduceTable(start, { type: "snapshot", version: 1, view: view(1, [1]), pot: 0 });
     expect(seeded.discard).toEqual([12]);
     const next = reduceTable(seeded, {
       type: "events",

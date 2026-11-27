@@ -35,7 +35,7 @@ describe("table creation", () => {
     expect(code).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/);
 
     const { client, welcome } = await join(code, ip, host);
-    expect(welcome).toEqual({ type: "welcome", protocol: "2.0.0", role: "visitor", seat: null });
+    expect(welcome).toEqual({ type: "welcome", protocol: "3.0.0", role: "visitor", seat: null });
     expect(await client.next("lobby")).toEqual({
       type: "lobby",
       seats: [null, null, null, null],
@@ -111,7 +111,7 @@ describe("hello and identity", () => {
       actionId: id,
     });
     // No session cookie on the upgrade: who the guest is never comes from the message.
-    client.send({ type: "hello", protocol: "2.0.0", guest: appearance(guest("Nobody")) });
+    client.send({ type: "hello", protocol: "3.0.0", guest: appearance(guest("Nobody")) });
     expect(await client.next("error")).toEqual({ type: "error", code: "UNAUTHENTICATED" });
     client.socket.send("{not json");
     expect(await client.next("error")).toEqual({ type: "error", code: "VALIDATION" });
@@ -121,14 +121,14 @@ describe("hello and identity", () => {
     const ip = randomIp();
     const code = await createTable("1v1", guest("Host"), ip);
     const client = await connect(code, ip, guest("Shy"));
-    client.send({ type: "hello", protocol: "2.0.0" });
+    client.send({ type: "hello", protocol: "3.0.0" });
     expect(await client.next("error")).toEqual({ type: "error", code: "UNAUTHENTICATED" });
   });
 
   it("answers TABLE_NOT_FOUND to a hello on a code that was never created", async () => {
     const ip = randomIp();
     const client = await connect("ZZZZZ2", ip);
-    client.send({ type: "hello", protocol: "2.0.0", guest: appearance(guest("Late")) });
+    client.send({ type: "hello", protocol: "3.0.0", guest: appearance(guest("Late")) });
     expect(await client.next("error")).toEqual({ type: "error", code: "TABLE_NOT_FOUND" });
     expect(await client.closed).toBe(4004);
   });
@@ -367,7 +367,7 @@ describe("seat tokens and eviction (scenario 8)", () => {
     await t.a.closed;
 
     const again = await join(t.code, ip, t.host, t.tokenA);
-    expect(again.welcome).toEqual({ type: "welcome", protocol: "2.0.0", role: "player", seat: 0 });
+    expect(again.welcome).toEqual({ type: "welcome", protocol: "3.0.0", role: "player", seat: 0 });
     const snapshot = await again.client.next("snapshot");
     expect(snapshot.version).toBe(t.snapA.version);
     expect(snapshot.view).toEqual(t.snapA.view);
@@ -449,7 +449,7 @@ describe("cleanup alarm", () => {
     expect(await runDurableObjectAlarm(stub)).toBe(false);
 
     const late = await connect(code, ip);
-    late.send({ type: "hello", protocol: "2.0.0", guest: appearance(host) });
+    late.send({ type: "hello", protocol: "3.0.0", guest: appearance(host) });
     expect(await late.next("error")).toEqual({ type: "error", code: "TABLE_NOT_FOUND" });
     expect(await late.closed).toBe(4004);
   });

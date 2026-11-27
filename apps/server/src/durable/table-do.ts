@@ -39,6 +39,8 @@ import {
 } from "@tornika/protocol";
 import { RATE_LIMITS, TIMERS } from "@tornika/protocol/config";
 import { z } from "zod";
+import { payouts } from "../features/economy/lib/payout";
+import { getBalance, lock, openEscrow, refundEscrow, settle } from "../features/economy/service";
 import { recordMatchEnd, recordMatchStart } from "../features/matches/service";
 import {
   checkHostOnly,
@@ -52,12 +54,19 @@ import { allHumansGoneAt, nextSeatState } from "../features/table/lib/seat-state
 import { getDb } from "../lib/db";
 import { readUpgradeUser, resolveUser, upgradeUserSchema } from "../lib/identity";
 import { setGuestName } from "../features/auth/service";
+import { STAKE_TIMERS } from "../lib/config";
 import { logError, logInfo } from "../lib/log";
 import { slidingWindow } from "../lib/ratelimit";
 import { randomHex, sha256Hex } from "../lib/tokens";
 import { TableStorage, type SeatRow, type Snapshot, type TableMeta } from "./table-storage";
 
 /** Close codes: 1008 = policy violation (RFC 6455); 4000+ are ours. */
+/** A finished staked match's payout, as stored until it is confirmed. */
+const settlementSchema = z.object({
+  shares: z.array(z.object({ userId: z.string(), amount: z.int().positive() })),
+  burned: z.int().min(0),
+});
+
 export const CLOSE = { policy: 1008, replaced: 4000, tableGone: 4004 } as const;
 
 /** A runaway guard for the all-bots playout; a real match ends far sooner. */
@@ -122,6 +131,8 @@ export class TableDO extends DurableObject<Env> {
   private readonly store: TableStorage;
   /** True only while the bots play a match out inside one alarm (never across a wake). */
   private playingOut = false;
+  /** True while a staked deal locks stakes (D1 calls let other messages in meanwhile). */
+  private dealing = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -132,6 +143,7 @@ export class TableDO extends DurableObject<Env> {
   async create(input: {
     code: string;
     mode: "1v1" | "2v2";
+    stake: number;
     hostUserId: string;
     seed: number | null;
   }): Promise<boolean> {
@@ -196,6 +208,7 @@ export class TableDO extends DurableObject<Env> {
   override async alarm(): Promise<void> {
     if (!this.store.exists()) return;
     const now = Date.now();
+    await this.runStakeJobs(now);
     if (this.store.meta()?.status === "running") {
       const expired = this.store
         .seats()
@@ -221,6 +234,7 @@ export class TableDO extends DurableObject<Env> {
     const meta = this.store.meta();
     if (
       meta?.emptySince != null &&
+      !this.stakeWorkPending() &&
       this.ctx.getWebSockets().length === 0 &&
       now >= meta.emptySince + TIMERS.emptyTableDeleteMs
     ) {
@@ -379,6 +393,13 @@ export class TableDO extends DurableObject<Env> {
   private async sit(ws: WebSocket, message: Message<"sit">): Promise<void> {
     const seatToken = randomHex(16);
     const tokenHash = await sha256Hex(seatToken);
+    // P8: a staked table seats only accounts whose balance covers the stake.
+    const asking = this.attachment(ws).user;
+    const staked = (this.store.meta()?.stake ?? 0) > 0;
+    const balance =
+      staked && asking !== null && !asking.guest
+        ? await getBalance(getDb(this.env), asking.userId)
+        : null;
     // Re-read after the await: the checks and the write below run without a pause.
     const me = this.attachment(ws);
     const meta = this.store.meta();
@@ -393,6 +414,14 @@ export class TableDO extends DurableObject<Env> {
     });
     if (refusal !== null) {
       this.fail(ws, refusal, message);
+      return;
+    }
+    if (meta.stake > 0 && me.user.guest) {
+      this.fail(ws, "GUESTS_NOT_ALLOWED", message);
+      return;
+    }
+    if (meta.stake > 0 && (balance ?? 0) < meta.stake) {
+      this.fail(ws, "INSUFFICIENT_COINS", message);
       return;
     }
     this.store.addSeat({
@@ -462,8 +491,10 @@ export class TableDO extends DurableObject<Env> {
       this.fail(ws, refusal, message);
       return;
     }
-    this.ack(ws, message);
-    await this.deal(meta, null);
+    const failed = await this.deal(meta, null, () => {
+      this.ack(ws, message);
+    });
+    if (failed !== null) this.fail(ws, failed, message);
   }
 
   /** P14, R12.2: when every present seated player asks, the dealer moves right and deals. */
@@ -483,12 +514,23 @@ export class TableDO extends DurableObject<Env> {
       return;
     }
     this.store.setRematch(row.seat);
-    this.ack(ws, message);
-    const present = this.store.seats().filter((s) => s.state === "taken");
-    const previous = this.store.snapshot();
-    if (previous !== null && present.length > 0 && present.every((s) => s.rematch)) {
-      await this.deal(meta, previous.state);
+    const seats = this.store.seats();
+    const present = seats.filter((s) => s.state === "taken");
+    // A staked rematch re-locks every seat's stake (Interpretation 21): it needs every
+    // seat's player present, as a bot or an empty seat cannot stake.
+    if (meta.stake > 0 && present.length < seats.length) {
+      this.fail(ws, "CONFLICT", message);
+      return;
     }
+    const previous = this.store.snapshot();
+    if (previous === null || present.length === 0 || !present.every((s) => s.rematch)) {
+      this.ack(ws, message);
+      return;
+    }
+    const failed = await this.deal(meta, previous.state, () => {
+      this.ack(ws, message);
+    });
+    if (failed !== null) this.fail(ws, failed, message);
   }
 
   /**
@@ -553,6 +595,11 @@ export class TableDO extends DurableObject<Env> {
       this.fail(ws, refusal, message);
       return;
     }
+    // The stakes are in escrow until the match is settled: it plays to the end.
+    if (meta.stake > 0 && (meta.status === "running" || this.dealing)) {
+      this.fail(ws, "MATCH_RUNNING", message);
+      return;
+    }
     this.ack(ws, message);
     await this.closeForEveryone();
   }
@@ -597,16 +644,31 @@ export class TableDO extends DurableObject<Env> {
 
   // ── The match ───────────────────────────────────────────────────────────────────
 
-  /** A deal: the first (`previous` null, random dealer) or a rematch (dealer moves right). */
-  private async deal(meta: TableMeta, previous: GameState | null): Promise<void> {
+  /**
+   * A deal: the first (`previous` null, random dealer) or a rematch (dealer moves right).
+   * On a staked table every seat's stake is locked first (Key Mechanism 6); when one
+   * cannot be locked, or the table changed meanwhile, the locked stakes are refunded and
+   * no match starts. Returns the refusal, or `null` once dealt. `accepted` runs just before
+   * the deal is broadcast (the request's ack comes before the new snapshot).
+   */
+  private async deal(
+    meta: TableMeta,
+    previous: GameState | null,
+    accepted: () => void,
+  ): Promise<ErrorCode | null> {
+    const matchId = crypto.randomUUID();
+    if (meta.stake > 0) {
+      const refusal = await this.lockStakes(meta, matchId);
+      if (refusal !== null) return refusal;
+    }
     const rng = this.rngFor(meta, previous === null ? 0 : previous.version + 1);
     const state =
       previous === null
         ? newMatch({ mode: meta.mode, dealerSeat: firstDealer(rng, meta.mode), rng })
         : rematch(previous, rng);
     const now = Date.now();
-    const matchId = crypto.randomUUID();
     this.store.transaction(() => {
+      if (meta.stake > 0) this.store.clearStakeJob("deal", matchId);
       this.store.startMatch(matchId, now, previous !== null);
       this.store.putSnapshot({
         state,
@@ -615,6 +677,7 @@ export class TableDO extends DurableObject<Env> {
         stats: { actions: 0, botTurns: 0, reconnects: 0 },
       });
     });
+    accepted();
     this.broadcastSnapshot(state);
     await this.scheduleAlarm();
     try {
@@ -635,6 +698,95 @@ export class TableDO extends DurableObject<Env> {
     } catch (error) {
       this.logUnexpected("match_start_record", "deal", error);
     }
+    return null;
+  }
+
+  /**
+   * Locks each seat's stake into the match's escrow. A `deal` job is stored first, so if
+   * this object stops halfway the alarm refunds what was locked.
+   */
+  private async lockStakes(meta: TableMeta, matchId: string): Promise<ErrorCode | null> {
+    if (this.dealing) return "CONFLICT";
+    this.dealing = true;
+    try {
+      const seats = this.store.seats();
+      const players = seats.map((s) => `${String(s.seat)}:${s.userId ?? ""}`).join(",");
+      this.store.putStakeJob("deal", {
+        matchId,
+        payload: "",
+        dueAt: Date.now() + STAKE_TIMERS.dealRecoveryMs,
+      });
+      await this.scheduleAlarm();
+      const db = getDb(this.env);
+      await openEscrow(db, matchId);
+      let refusal: ErrorCode | null = null;
+      for (const s of seats) {
+        const locked =
+          s.userId === null
+            ? ({ ok: false, code: "INSUFFICIENT_COINS" } as const)
+            : await lock(db, { matchId, seat: s.seat, userId: s.userId, stake: meta.stake });
+        if (!locked.ok) {
+          refusal = locked.code;
+          break;
+        }
+      }
+      // Seats may have changed while the locks ran (a player stood up or left).
+      const now = this.store
+        .seats()
+        .map((s) => `${String(s.seat)}:${s.userId ?? ""}`)
+        .join(",");
+      if (refusal === null && now !== players) refusal = "CONFLICT";
+      if (refusal !== null) {
+        await refundEscrow(db, matchId);
+        this.store.clearStakeJob("deal", matchId);
+        await this.scheduleAlarm();
+      }
+      return refusal;
+    } finally {
+      this.dealing = false;
+    }
+  }
+
+  /** The alarm's coin work: refund a deal that never completed; retry a settlement. */
+  private async runStakeJobs(now: number): Promise<void> {
+    if ((this.store.meta()?.stake ?? 0) === 0) return;
+    const deal = this.store.stakeJob("deal");
+    if (deal !== null && deal.dueAt <= now && !this.dealing) {
+      try {
+        await refundEscrow(getDb(this.env), deal.matchId);
+        this.store.clearStakeJob("deal", deal.matchId);
+      } catch (error) {
+        this.logUnexpected("stake_refund", "alarm", error);
+        this.store.putStakeJob("deal", { ...deal, dueAt: now + STAKE_TIMERS.settleRetryMs });
+      }
+    }
+    const pending = this.store.stakeJob("settle");
+    if (pending !== null && pending.dueAt <= now) await this.trySettle(pending.matchId);
+  }
+
+  /** Coin work still owed: the table's storage must stay until it is done. */
+  private stakeWorkPending(): boolean {
+    if ((this.store.meta()?.stake ?? 0) === 0) return false;
+    return this.store.stakeJob("deal") !== null || this.store.stakeJob("settle") !== null;
+  }
+
+  /**
+   * Pays a finished staked match from its stored settlement, exactly once: `settle` is
+   * idempotent by `payout:<matchId>`, so a retry after a lost reply pays nothing more.
+   * On failure the alarm tries again.
+   */
+  private async trySettle(matchId: string): Promise<void> {
+    const job = this.store.stakeJob("settle");
+    if (job?.matchId !== matchId) return;
+    try {
+      const settlement = settlementSchema.parse(JSON.parse(job.payload));
+      await settle(getDb(this.env), { matchId, ...settlement });
+      this.store.clearStakeJob("settle", matchId);
+    } catch (error) {
+      this.logUnexpected("stake_settle", "settle", error);
+      this.store.putStakeJob("settle", { ...job, dueAt: Date.now() + STAKE_TIMERS.settleRetryMs });
+    }
+    await this.scheduleAlarm();
   }
 
   /**
@@ -790,13 +942,47 @@ export class TableDO extends DurableObject<Env> {
     const winner = snapshot.state.winner;
     if (winner === null || meta.matchId === null) return;
     const endedAt = Date.now();
+    const seats = this.store.seats();
+    const paid =
+      meta.stake > 0
+        ? payouts({
+            stake: meta.stake,
+            winnerTeam: winner,
+            seats: seats.map((s) => ({
+              seat: s.seat,
+              team: s.team,
+              userId: s.userId ?? "",
+              left: s.leftAt !== null,
+            })),
+          })
+        : null;
+    if (paid !== null) {
+      // Stored before the first try, so the alarm retries until it is paid.
+      this.store.putStakeJob("settle", {
+        matchId: meta.matchId,
+        payload: JSON.stringify({
+          shares: paid.shares.map(({ userId, amount }) => ({ userId, amount })),
+          burned: paid.burned,
+        }),
+        dueAt: endedAt,
+      });
+      await this.trySettle(meta.matchId);
+    }
     try {
       await recordMatchEnd(getDb(this.env), {
         matchId: meta.matchId,
         status: this.playingOut ? "abandoned" : "finished",
         winnerTeam: winner,
         endedAt,
-        seats: this.store.seats().map((s) => ({ seat: s.seat, team: s.team, leftAt: s.leftAt })),
+        seats: seats.map((s) => ({
+          seat: s.seat,
+          team: s.team,
+          leftAt: s.leftAt,
+          netCoins: paid?.net.find((n) => n.seat === s.seat)?.net ?? 0,
+        })),
+        ...(paid === null
+          ? {}
+          : { pot: { amount: paid.pot, paidUserIds: paid.shares.map((p) => p.userId) } }),
       });
     } catch (error) {
       this.logUnexpected("match_end_record", "finish", error);
@@ -852,6 +1038,11 @@ export class TableDO extends DurableObject<Env> {
     if (meta === null) return;
     const deadlines: number[] = [];
     if (meta.emptySince !== null) deadlines.push(meta.emptySince + TIMERS.emptyTableDeleteMs);
+    if (meta.stake > 0) {
+      for (const job of [this.store.stakeJob("deal"), this.store.stakeJob("settle")]) {
+        if (job !== null) deadlines.push(job.dueAt);
+      }
+    }
     if (meta.status === "running") {
       const seats = this.store.seats();
       for (const s of seats) {
@@ -867,6 +1058,12 @@ export class TableDO extends DurableObject<Env> {
   }
 
   private async closeForEveryone(): Promise<void> {
+    if (this.stakeWorkPending()) {
+      // Coins are still owed: the storage stays until the alarm has paid them.
+      for (const socket of this.ctx.getWebSockets()) this.tableGone(socket);
+      await this.scheduleAlarm();
+      return;
+    }
     await this.store.deleteAll();
     for (const socket of this.ctx.getWebSockets()) this.tableGone(socket);
   }
@@ -941,7 +1138,12 @@ export class TableDO extends DurableObject<Env> {
         version: state.version,
         events: events.map((event) => projectEvent(event, viewer)),
       });
-      this.send(socket, { type: "snapshot", version: state.version, view: project(state, viewer) });
+      this.send(socket, {
+        type: "snapshot",
+        version: state.version,
+        view: project(state, viewer),
+        pot: this.pot(state),
+      });
     }
   }
 
@@ -949,7 +1151,17 @@ export class TableDO extends DurableObject<Env> {
   private sendSnapshot(ws: WebSocket, me: Attachment, state: GameState): void {
     const viewer = this.viewerOf(me);
     if (viewer === null) return;
-    this.send(ws, { type: "snapshot", version: state.version, view: project(state, viewer) });
+    this.send(ws, {
+      type: "snapshot",
+      version: state.version,
+      view: project(state, viewer),
+      pot: this.pot(state),
+    });
+  }
+
+  /** Coins in play: every seat's stake (the escrow), 0 at a friendly table. */
+  private pot(state: GameState): number {
+    return (this.store.meta()?.stake ?? 0) * state.seats.length;
   }
 
   /** A refused action: the error, then the current view so the phone can spring back. */
