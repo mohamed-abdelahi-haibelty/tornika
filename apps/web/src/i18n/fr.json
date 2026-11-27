@@ -84,7 +84,38 @@
   "wallet": {
     "alreadyClaimed": "Déjà récupéré aujourd’hui. Reviens demain.",
     "notEligible": "Tu ne peux pas encore faire ça.",
-    "transferLimit": "Tu as atteint la limite d’envoi du jour."
+    "transferLimit": "Tu as atteint la limite d’envoi du jour.",
+    "title": "Portefeuille",
+    "chip": "Portefeuille : {amount} pièces",
+    "bonusTitle": "Bonus du jour",
+    "bonusCollect": "Récupérer +{amount} · jour {day}",
+    "bonusClaimed": "Récupéré · à demain",
+    "rescueTitle": "Pièces de secours",
+    "rescueCollect": "Récupérer +{amount}",
+    "rescueHint": "Quand vous avez moins de {amount}",
+    "rescueClaimed": "Récupéré · à demain",
+    "history": "Historique",
+    "historyEmpty": "Aucun mouvement de pièces pour l’instant.",
+    "more": "Voir plus",
+    "today": "Aujourd’hui {time}",
+    "yesterday": "Hier",
+    "kinds": {
+      "start_grant": "Pièces de départ",
+      "daily_bonus": "Bonus du jour",
+      "rescue": "Pièces de secours",
+      "stake_lock": "Mise à une table",
+      "payout": "Gains d’une table",
+      "forfeit": "Mise perdue",
+      "transfer": "Échange avec un ami",
+      "purchase": "Achat en boutique",
+      "mission_reward": "Récompense de mission",
+      "admin_correction": "Correction par le support",
+      "account_closure": "Compte fermé"
+    },
+    "greetingTitle": "{greeting}, {name}",
+    "greetingBonus": "Bonus du jour · série de {day} jours",
+    "greetingStreak": "Série : jour {day} sur 7",
+    "collect": "Récupérer"
   },
   "friends": {
     "notFriends": "Possible seulement avec des amis."
@@ -228,7 +259,15 @@
     "friendly": "Amicale",
     "staked": "Avec mise",
     "stakedGuest": "Connecte-toi pour jouer des pièces.",
-    "create": "Créer la table"
+    "create": "Créer la table",
+    "stakeAmount": "Mise en pièces",
+    "multiples": "multiples de 100",
+    "stakeInvalid": "Saisissez un multiple de 100, de 100 à 1 000 000.",
+    "needCoins": "Il vous faut {amount} pièces pour cette mise.",
+    "walletLink": "Portefeuille",
+    "payoutOneVsOne": "Le gagnant remporte les deux mises.",
+    "payoutTwoVsTwo": "En 2v2, chaque gagnant récupère sa mise plus celle d’un adversaire.",
+    "locked": "{amount}, plus que ce que vous avez"
   },
   "invite": {
     "title": "Invite à ta table",
@@ -285,7 +324,10 @@
     "leaveBody": "Ta place est libérée pour quelqu’un d’autre.",
     "leave": "Quitter",
     "cancel": "Annuler",
-    "seats": "Places"
+    "seats": "Places",
+    "needCoins": "Il vous faut {amount}",
+    "signInToSit": "Connectez-vous pour jouer des pièces",
+    "stakeAmount": "{amount} pièces"
   },
   "closed": {
     "title": "Cette table est fermée",
@@ -366,7 +408,12 @@
       "youSuit": "Tu as choisi {suit}",
       "draws": "{name} pioche {count}",
       "youDraw": "Tu pioches {count}"
-    }
+    },
+    "pot": "Pot",
+    "leaveStakedTitle": "Partir et perdre {amount} ?",
+    "leaveStakedBody": "Un bot jouera votre place jusqu’à la fin de la partie. Votre mise est perdue.",
+    "coinsWon": "Vous gagnez {amount} pièces",
+    "coinsLost": "Vous perdez {amount} pièces"
   },
   "cards": {
     "name": "{rank} {suit}",

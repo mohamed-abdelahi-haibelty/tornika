@@ -27,12 +27,33 @@ export function suitName(locale: Locale, suit: number): string {
   return suits[String(suit) as keyof typeof suits];
 }
 
-/** The players take seats 0, 1, … in order at a table seeded with `seed`; the host starts. */
+/** Signs this phone in as the account `name` (local test sign-in, standing in for Google). */
+export async function signInAs(page: Page, name: string): Promise<void> {
+  const status = await page.evaluate(async (as) => {
+    const response = await fetch(`/api/test/sign-in?as=${encodeURIComponent(as)}`, {
+      method: "POST",
+    });
+    return response.status;
+  }, name);
+  expect(status).toBe(200);
+}
+
+/** A username no earlier run has taken (the local database outlives a run). */
+export function uniqueName(prefix: string): string {
+  return `${prefix}${String(Date.now() % 1_000_000)}${String(Math.floor(Math.random() * 100))}`;
+}
+
+/**
+ * The players take seats 0, 1, … in order at a table seeded with `seed`; the host starts.
+ * With `stake`, every player is a new account (named by `name`, made unique) and the
+ * table is staked.
+ */
 export async function seatPlayers(
   browser: Browser,
   mode: "1v1" | "2v2",
   seed: number,
   people: { locale: Locale; name: string; character: string }[],
+  { stake }: { stake?: number } = {},
 ): Promise<Player[]> {
   const players: Player[] = [];
   let code = "";
@@ -42,32 +63,40 @@ export async function seatPlayers(
       character: person.character,
       named: true,
     });
+    let name = person.name;
+    if (stake !== undefined) {
+      await open(page, "/");
+      name = uniqueName(person.name);
+      await signInAs(page, name);
+    }
     if (index === 0) {
       await open(page, "/");
       // A seeded deck is a test-only hook of the table API (`E2E=1`), so the host's
       // phone creates the table through the API (as a guest: an anonymous session), then
       // opens its link like everyone.
       code = await page.evaluate(
-        async ({ mode, seed }) => {
-          await fetch("/api/auth/sign-in/anonymous", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: "{}",
-          });
+        async ({ mode, seed, stake }) => {
+          if (stake === null) {
+            await fetch("/api/auth/sign-in/anonymous", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: "{}",
+            });
+          }
           const response = await fetch("/api/tables", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ mode, seed }),
+            body: JSON.stringify(stake === null ? { mode, seed } : { mode, seed, stake }),
           });
           return ((await response.json()) as { code: string }).code;
         },
-        { mode, seed },
+        { mode, seed, stake: stake ?? null },
       );
     }
     await open(page, `/r/${code}`);
     await page.getByRole("button", { name: t(person.locale).lobby.sit }).click();
     await page.getByRole("button", { name: t(person.locale).lobby.imReady }).click();
-    players.push({ page, locale: person.locale, name: person.name });
+    players.push({ page, locale: person.locale, name });
   }
   const host = players[0];
   if (host === undefined) throw new Error("no players");

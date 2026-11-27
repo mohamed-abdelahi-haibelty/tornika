@@ -85,12 +85,23 @@ and each seat's result are recorded. The host can close the table, and an empty 
 deleted after 30 minutes. Guests are identified by a random token kept in the browser
 until accounts exist.
 
+Coins are play money held by accounts (never by guests). A new account receives 10,000
+once. Each UTC day a player can collect a daily bonus (1,000 on day 1 of a streak, 500
+more for each consecutive day, 3,500 from day 7; a missed day restarts the streak) and,
+while below 500, 2,000 rescue coins. The first launch of a day greets the player with
+the bonus. The wallet chip on Home shows the balance; the wallet lists every movement
+with its reason. A private table can be Friendly or staked (a multiple of 100 from 100
+to 1,000,000): only accounts that can cover the stake may sit; every stake locks when
+the cards are dealt, the pot shows on the table, and the winners are paid once at the
+end (1v1: both stakes; 2v2: each winner their stake back plus one opponent's). Leave
+forfeits the stake (a winner who left gets nothing and their share is burned); a
+disconnect never does. Leave on a staked table names the amount at risk.
+
 ## Planned
 
 - **The game**: the full Tornika rules enforced by the server, in 1v1 and 2v2; every
   misplay allowed and penalized as at a real table.
-- **Table polish**: coin animations; practice against bots from the walkthrough's last
-  step; stakes on private tables (a disconnect never loses a stake); the credit on the
+- **Table polish**: practice against bots from the walkthrough's last step; the credit on the
   Privacy page and the admin sidebar, and Privacy and licences links on About, once
   those pages exist.
 - **Spectators**: hearing the players, and their own chat tab.
@@ -102,8 +113,6 @@ until accounts exist.
 - **Accounts**: play at once as a guest, or sign in with Google or a passkey (no password: it cannot be hashed safely within the free plan's CPU limit), and pick a username as a public handle;
   upgrade a guest without losing anything; recovery through the linked Google account
   or passkey, no email.
-- **Coins**: starting coins, a daily bonus with a streak, rescue coins when broke, staked
-  matches with escrow and payouts, a wallet with full history.
 - **Friends**: requests by username, QR or from a table; presence; table invites; coin
   transfers with anti-farming limits; push notifications for invites, requests and
   transfers.

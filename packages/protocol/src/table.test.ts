@@ -16,7 +16,7 @@ const clientSamples: Record<string, Sample> = {
   hello: {
     message: {
       type: "hello",
-      protocol: "2.0.0",
+      protocol: "3.0.0",
       guest: { name: "Mona", avatar: "yuki-1" },
       seatToken: "0".repeat(32),
       lastVersion: 3,
@@ -69,7 +69,7 @@ const serverSamples: Record<string, Sample> = {
     },
     optional: ["seatToken"],
   },
-  snapshot: { message: { type: "snapshot", version: 4, view } },
+  snapshot: { message: { type: "snapshot", version: 4, view, pot: 0 } },
   events: {
     message: {
       type: "events",
@@ -201,7 +201,7 @@ describe("table message details", () => {
   });
 
   it("the engine's projection is assignable to snapshot.view, and a view with a drawPile is refused", () => {
-    const message: TableServerMessage = { type: "snapshot", version: view.version, view };
+    const message: TableServerMessage = { type: "snapshot", version: view.version, view, pot: 0 };
     expectTypeOf(view).toExtend<Extract<TableServerMessage, { type: "snapshot" }>["view"]>();
     expectTypeOf<Projection>().toExtend<
       Extract<TableServerMessage, { type: "snapshot" }>["view"]

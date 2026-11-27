@@ -6,7 +6,7 @@ import { runInDurableObject } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { createTableResponseSchema } from "../../../packages/protocol/src/api";
 import { PROTOCOL_VERSION } from "../../../packages/protocol/src/version";
-import type { TableDO } from "../../../apps/server/src/index";
+import worker, { type TableDO } from "../../../apps/server/src/index";
 
 /** Same origin as the requests below, so the Origin check passes. */
 export const ORIGIN = "https://tornika.test";
@@ -21,6 +21,28 @@ function hex(bytes: number): string {
 export function randomIp(): string {
   const [a, b, c] = crypto.getRandomValues(new Uint8Array(3));
   return `10.${String(a)}.${String(b)}.${String(c)}`;
+}
+
+/** The Worker as a local test run (`E2E=1`) sees it: the test sign-in exists. */
+export const testRun = { ...env, E2E: "1" };
+
+/** `POST /api/test/sign-in?as=<name>`, optionally from a session and a device. */
+export async function testSignIn(
+  name: string,
+  ip: string,
+  options: { cookie?: string; device?: string } = {},
+): Promise<Response> {
+  const cookies = [
+    options.cookie,
+    options.device === undefined ? undefined : `tornika_device=${options.device}`,
+  ].filter((part) => part !== undefined);
+  return worker.fetch(
+    new Request(`${ORIGIN}/api/test/sign-in?as=${encodeURIComponent(name)}`, {
+      method: "POST",
+      headers: { Origin: ORIGIN, "CF-Connecting-IP": ip, Cookie: cookies.join("; ") },
+    }),
+    testRun,
+  );
 }
 
 export function actionId(): string {

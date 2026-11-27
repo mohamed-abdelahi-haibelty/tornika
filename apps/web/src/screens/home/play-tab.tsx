@@ -10,6 +10,7 @@ import { useAccount } from "@/features/account/store";
 import { currentGuest } from "@/lib/guest";
 import { cn } from "@/lib/utils";
 import { useNavigator } from "../navigator";
+import { DailyGreeting, HomeWalletChip } from "../wallet/home-wallet";
 
 function greetingOf(hour: number): "morning" | "afternoon" | "evening" {
   if (hour < 12) return "morning";
@@ -91,6 +92,7 @@ export function PlayTab() {
         >
           <CircleHelp />
         </Button>
+        {isAccount && <HomeWalletChip />}
         {!isAccount && (
           <Button
             variant="secondary"
@@ -105,6 +107,12 @@ export function PlayTab() {
         )}
       </header>
 
+      {isAccount && (
+        <DailyGreeting
+          greeting={t(`home.greeting.${greetingOf(new Date().getHours())}`)}
+          name={me.username ?? ""}
+        />
+      )}
       {held !== null && (
         <Panel highlighted className="flex items-center gap-3 p-3">
           <span className="flex min-w-0 flex-1 flex-col">

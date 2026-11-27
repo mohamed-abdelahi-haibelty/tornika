@@ -21,6 +21,8 @@ export interface TableData {
   /** The projected game state; replaced wholesale by every snapshot. */
   view: Projection | null;
   version: number | null;
+  /** Coins in escrow for the match (every seat's stake); 0 at a friendly table. */
+  pot: number;
   /** The events of the last update, for the animations that follow the state. */
   events: readonly ProjectedEvent[];
   /** Actions sent and not yet answered. */
@@ -47,6 +49,7 @@ export const INITIAL_TABLE: TableData = {
   lobby: null,
   view: null,
   version: null,
+  pot: 0,
   events: [],
   pending: [],
   discard: [],
@@ -77,6 +80,7 @@ export function reduceTable(state: TableData, message: TableServerMessage): Tabl
         ...state,
         view: message.view,
         version: message.version,
+        pot: message.pot,
         // The server's state wins: whatever this phone moved ahead of time is settled.
         optimistic: null,
         discard: state.discard.at(-1) === top ? state.discard : [top],

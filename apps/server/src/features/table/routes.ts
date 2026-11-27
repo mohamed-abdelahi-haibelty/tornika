@@ -3,6 +3,8 @@ import { createTableRequestSchema, tableCodeSchema } from "@tornika/protocol";
 import { RATE_LIMITS } from "@tornika/protocol/config";
 import { CAPACITY_NAME } from "../../durable/capacity-do";
 import { authorize, getCaller } from "../../lib/authz";
+import { getDb } from "../../lib/db";
+import { getBalance } from "../economy/service";
 import { isAllowedOrigin, jsonError, readJsonBody } from "../../lib/http";
 import { UPGRADE_USER_HEADER, upgradeUserFor } from "../../lib/identity";
 import { clientIp, consumeRateLimit } from "../../lib/ratelimit";
@@ -15,8 +17,8 @@ const CODE_ATTEMPTS = 5;
 const TABLE_SOCKET = /^\/api\/tables\/([^/]+)\/ws$/;
 
 /**
- * `POST /api/tables` → `201 { code }`: a private friendly table whose host is the
- * session's user, a guest included. Guests are limited by IP (a new guest is cheap),
+ * `POST /api/tables` → `201 { code }`: a private table whose host is the session's user:
+ * friendly (a guest included) or staked (an account that can cover the stake). Guests are limited by IP (a new guest is cheap),
  * accounts by account; the capacity guard is asked before anything is created.
  */
 export async function createTable(request: Request, env: Env): Promise<Response> {
@@ -25,9 +27,15 @@ export async function createTable(request: Request, env: Env): Promise<Response>
   // A seeded deck is a test hook: only local test runs (`E2E=1`) accept it.
   const seed = body.data.seed ?? null;
   if (seed !== null && env.E2E !== "1") return jsonError("VALIDATION", 400);
-  const allowed = await authorize(request, env, "table.friendly");
+  const stake =
+    body.data.stake === undefined || body.data.stake === "friendly" ? 0 : body.data.stake;
+  const allowed = await authorize(request, env, stake > 0 ? "table.staked" : "table.friendly");
   if (!allowed.ok) return allowed.response;
   const hostUserId = allowed.caller.userId;
+  // P8: the host of a staked table must be able to cover the stake.
+  if (stake > 0 && ((await getBalance(getDb(env), hostUserId)) ?? 0) < stake) {
+    return jsonError("INSUFFICIENT_COINS", 409);
+  }
   const key = allowed.caller.isAnonymous
     ? `tableCreate:ip:${clientIp(request)}`
     : `tableCreate:user:${hostUserId}`;
@@ -41,7 +49,7 @@ export async function createTable(request: Request, env: Env): Promise<Response>
   for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
     const code = generateTableCode(rng);
     const table = env.TABLE.get(env.TABLE.idFromName(code));
-    if (await table.create({ code, mode: body.data.mode, hostUserId, seed })) {
+    if (await table.create({ code, mode: body.data.mode, stake, hostUserId, seed })) {
       return Response.json({ code }, { status: 201, headers: { "Cache-Control": "no-store" } });
     }
   }

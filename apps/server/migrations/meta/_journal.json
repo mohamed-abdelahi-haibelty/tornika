@@ -29,6 +29,13 @@
       "when": 1795792182527,
       "tag": "0003_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795797825254,
+      "tag": "0004_economy",
+      "breakpoints": true
     }
   ]
 }

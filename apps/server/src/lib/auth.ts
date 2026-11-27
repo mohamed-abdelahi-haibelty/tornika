@@ -14,6 +14,7 @@ import { betterAuth } from "better-auth/minimal";
 import {
   convertGuest,
   createProfile,
+  ensureStartingCoins,
   hasPasskey,
   isAnonymousUser,
   recordSignup,
@@ -99,7 +100,18 @@ function createAuth(env: Env) {
           after: async (user, ctx) => {
             const headers = headersOf(ctx);
             await createProfile(env, user.id, headers, Date.now());
-            if (user["isAnonymous"] !== true) await recordSignup(env, headers, Date.now());
+            if (user["isAnonymous"] === true) return;
+            await recordSignup(env, headers, Date.now());
+            await ensureStartingCoins(env, user.id);
+          },
+        },
+      },
+      session: {
+        create: {
+          // Every sign-in makes sure the starting grant exists (once per account, by key),
+          // so an interrupted sign-up or upgrade is completed by the next sign-in.
+          after: async (session) => {
+            await ensureStartingCoins(env, session.userId);
           },
         },
       },

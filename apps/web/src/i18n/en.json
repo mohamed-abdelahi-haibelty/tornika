@@ -84,7 +84,38 @@
   "wallet": {
     "alreadyClaimed": "Already claimed today. Come back tomorrow.",
     "notEligible": "You can’t do this yet.",
-    "transferLimit": "You’ve reached today’s sending limit."
+    "transferLimit": "You’ve reached today’s sending limit.",
+    "title": "Wallet",
+    "chip": "Wallet: {amount} coins",
+    "bonusTitle": "Daily bonus",
+    "bonusCollect": "Collect +{amount} · day {day}",
+    "bonusClaimed": "Claimed · back tomorrow",
+    "rescueTitle": "Rescue coins",
+    "rescueCollect": "Collect +{amount}",
+    "rescueHint": "When you have under {amount}",
+    "rescueClaimed": "Claimed · back tomorrow",
+    "history": "History",
+    "historyEmpty": "No coin movements yet.",
+    "more": "Show more",
+    "today": "Today {time}",
+    "yesterday": "Yesterday",
+    "kinds": {
+      "start_grant": "Starting coins",
+      "daily_bonus": "Daily bonus",
+      "rescue": "Rescue coins",
+      "stake_lock": "Stake at a table",
+      "payout": "Paid out by a table",
+      "forfeit": "Forfeited stake",
+      "transfer": "Transfer with a friend",
+      "purchase": "Shop purchase",
+      "mission_reward": "Mission reward",
+      "admin_correction": "Correction by support",
+      "account_closure": "Account closed"
+    },
+    "greetingTitle": "{greeting}, {name}",
+    "greetingBonus": "Daily bonus · day {day} streak",
+    "greetingStreak": "Streak: day {day} of 7",
+    "collect": "Collect"
   },
   "friends": {
     "notFriends": "You can only do this with friends."
@@ -228,7 +259,15 @@
     "friendly": "Friendly",
     "staked": "Staked",
     "stakedGuest": "Sign in to play for coins.",
-    "create": "Create table"
+    "create": "Create table",
+    "stakeAmount": "Stake in coins",
+    "multiples": "multiples of 100",
+    "stakeInvalid": "Enter a multiple of 100, from 100 to 1,000,000.",
+    "needCoins": "You need {amount} coins for this stake.",
+    "walletLink": "Wallet",
+    "payoutOneVsOne": "The winner takes both stakes.",
+    "payoutTwoVsTwo": "Winners in 2v2 get their stake back plus one opponent’s.",
+    "locked": "{amount}, more than you have"
   },
   "invite": {
     "title": "Invite to your table",
@@ -285,7 +324,10 @@
     "leaveBody": "Your seat is freed for someone else.",
     "leave": "Leave",
     "cancel": "Cancel",
-    "seats": "Seats"
+    "seats": "Seats",
+    "needCoins": "You need {amount}",
+    "signInToSit": "Sign in to play for coins",
+    "stakeAmount": "{amount} coins"
   },
   "closed": {
     "title": "This table is closed",
@@ -366,7 +408,12 @@
       "youSuit": "You chose {suit}",
       "draws": "{name} draws {count}",
       "youDraw": "You draw {count}"
-    }
+    },
+    "pot": "Pot",
+    "leaveStakedTitle": "Leave and lose {amount}?",
+    "leaveStakedBody": "A bot will play your seat until the match ends. Your stake is forfeited.",
+    "coinsWon": "You won {amount} coins",
+    "coinsLost": "You lost {amount} coins"
   },
   "cards": {
     "name": "{rank} {suit}",

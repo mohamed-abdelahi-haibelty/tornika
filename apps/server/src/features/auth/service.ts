@@ -5,6 +5,7 @@ import { and, count, eq, gt, type SQL } from "drizzle-orm";
 import { getDb } from "../../lib/db";
 import { passkey, user } from "../../lib/db/auth-schema";
 import { matchPlayer, profile, signupEvent } from "../../lib/db/schema";
+import { closeUserAccount, grantStartingCoins } from "../economy/service";
 import { clientIp } from "../../lib/ratelimit";
 import { sha256Hex } from "../../lib/tokens";
 import { deviceLanguage, type Language } from "./lib/language";
@@ -92,10 +93,16 @@ export async function hasPasskey(env: Env, userId: string): Promise<boolean> {
   return (row?.n ?? 0) > 0;
 }
 
+/** P7: the account's starting coins, granted once whichever sign-in path runs first. */
+export async function ensureStartingCoins(env: Env, userId: string): Promise<void> {
+  await grantStartingCoins(getDb(env), userId);
+}
+
 /**
  * A guest linked a sign-in method: the same user becomes an account (story P4), and the
- * sign-up is counted. Nothing moves, because every row is keyed by that user ID. A no-op
- * for a user who is already an account.
+ * sign-up is counted and the starting coins are granted (P7). Nothing moves, because every
+ * row is keyed by that user ID. For a user who is already an account, only the grant is
+ * checked (it exists once).
  */
 export async function convertGuest(
   env: Env,
@@ -109,12 +116,15 @@ export async function convertGuest(
     .set({ isAnonymous: false, updatedAt: new Date(now) })
     .where(and(eq(user.id, userId), eq(user.isAnonymous, true)))
     .returning({ id: user.id });
-  if (changed.length === 0) return;
-  await db
-    .update(profile)
-    .set({ guestName: null, updatedAt: now })
-    .where(eq(profile.userId, userId));
-  await recordSignup(env, headers, now);
+  if (changed.length > 0) {
+    await db
+      .update(profile)
+      .set({ guestName: null, updatedAt: now })
+      .where(eq(profile.userId, userId));
+    await recordSignup(env, headers, now);
+  }
+  // Outside the branch: a retried upgrade still gets its one starting grant (by key).
+  await grantStartingCoins(db, userId, now);
 }
 
 /** A guest's chosen name, kept on their profile (data model: `profile.guest_name`). */
@@ -240,13 +250,15 @@ export async function setUsername(
 }
 
 /**
- * Account deletion (security-privacy: Personal Data): match rows keep the result but point
+ * Account deletion (security-privacy: Personal Data): the remaining coins are burned first
+ * (the ledger keeps the rows, anonymised by the foreign keys); match rows keep the result but point
  * to an anonymous placeholder; deleting the user removes the profile, sessions (every
  * device is signed out), linked Google accounts and passkeys through the foreign keys.
  * One batch, so nothing is half-deleted.
  */
 export async function deleteAccount(env: Env, userId: string): Promise<void> {
   const db = getDb(env);
+  await closeUserAccount(db, userId);
   const placeholder = `deleted_${crypto.randomUUID()}`;
   await db.batch([
     db.update(matchPlayer).set({ userId: placeholder }).where(eq(matchPlayer.userId, userId)),

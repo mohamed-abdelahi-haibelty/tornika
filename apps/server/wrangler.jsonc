@@ -17,6 +17,8 @@
     // asset or the app shell.
     "run_worker_first": ["/api/*", "/dev/*"],
   },
+  // One daily job at 00:05 UTC: ledger reconciliation. Not inherited: staging repeats it.
+  "triggers": { "crons": ["5 0 * * *"] },
   // Default environment = production. Bindings are not inherited by environments, so
   // `env.staging` repeats each one with its own resource.
   "d1_databases": [
@@ -51,6 +53,7 @@
       "name": "tornika-staging",
       // The production Worker plus the voice lab; production never contains the lab.
       "main": "src/staging.ts",
+      "triggers": { "crons": ["5 0 * * *"] },
       "durable_objects": {
         "bindings": [
           { "name": "TABLE", "class_name": "TableDO" },

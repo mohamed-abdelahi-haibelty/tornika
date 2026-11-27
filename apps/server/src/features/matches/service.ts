@@ -3,10 +3,10 @@
  * at the deal, finished at the win. Both writes are single batches and safe to repeat:
  * a table that retries after a restart changes nothing the second time.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "../../lib/db";
 import { GuardFailedError, guarded, runGuardedBatch } from "../../lib/db/batch";
-import { match, matchPlayer } from "../../lib/db/schema";
+import { match, matchPlayer, profile } from "../../lib/db/schema";
 import { seatResults } from "./lib/results";
 
 export interface MatchStart {
@@ -59,7 +59,9 @@ export interface MatchEnd {
   status: "finished" | "abandoned";
   winnerTeam: 0 | 1;
   endedAt: number;
-  seats: { seat: number; team: 0 | 1; leftAt: number | null }[];
+  seats: { seat: number; team: 0 | 1; leftAt: number | null; netCoins?: number }[];
+  /** Staked matches: the pot, recorded as `biggest_pot` for the players who were paid. */
+  pot?: { amount: number; paidUserIds: string[] };
 }
 
 /** Writes the winner and each seat's result, once: a finished match is left as it is. */
@@ -69,10 +71,15 @@ export async function recordMatchEnd(db: Db, end: MatchEnd): Promise<void> {
     end.winnerTeam,
   );
   const [first, ...rest] = results.map((r) => {
-    const leftAt = end.seats.find((s) => s.seat === r.seat)?.leftAt ?? null;
+    const row = end.seats.find((s) => s.seat === r.seat);
     return db
       .update(matchPlayer)
-      .set({ result: r.result, leftAt, updatedAt: end.endedAt })
+      .set({
+        result: r.result,
+        leftAt: row?.leftAt ?? null,
+        netCoins: row?.netCoins ?? 0,
+        updatedAt: end.endedAt,
+      })
       .where(and(eq(matchPlayer.matchId, end.matchId), eq(matchPlayer.seat, r.seat)));
   });
   const finish = db
@@ -84,9 +91,26 @@ export async function recordMatchEnd(db: Db, end: MatchEnd): Promise<void> {
       updatedAt: end.endedAt,
     })
     .where(and(eq(match.id, end.matchId), eq(match.status, "running")));
+  const pot = end.pot;
+  const biggestPot =
+    pot === undefined || pot.paidUserIds.length === 0
+      ? []
+      : [
+          db
+            .update(profile)
+            .set({
+              biggestPot: sql`MAX(${profile.biggestPot}, ${pot.amount})`,
+              updatedAt: end.endedAt,
+            })
+            .where(inArray(profile.userId, pot.paidUserIds)),
+        ];
   // Guarded: when the match is no longer running, nothing at all is written.
   try {
-    await runGuardedBatch(db, [guarded(finish), ...(first === undefined ? [] : [first, ...rest])]);
+    await runGuardedBatch(db, [
+      guarded(finish),
+      ...(first === undefined ? [] : [first, ...rest]),
+      ...biggestPot,
+    ]);
   } catch (error) {
     if (error instanceof GuardFailedError) return;
     throw error;

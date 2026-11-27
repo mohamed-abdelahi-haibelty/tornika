@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { ConnectionBanner } from "@/components/connection-banner";
 import { openTable, readHeldSeat, sendTable } from "@/features/table/session";
 import { useTable } from "@/features/table/store";
+import { useAccount } from "@/features/account/store";
 import { currentGuest } from "@/lib/guest";
 import { ClosedView, HostClosedSheet } from "./closed-view";
 import { GameView } from "./game-view";
@@ -46,6 +47,19 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
   useEffect(() => {
     if (!askName) join(code, watch);
   }, [askName, code, watch]);
+
+  // Signing in here (a guest asked to sign in for a staked seat) changes who the socket
+  // is: a visitor's socket reconnects, so the table sees the account.
+  const identity = useAccount((state) =>
+    state.me === null ? null : `${state.me.userId}:${String(state.me.guest)}`,
+  );
+  const seenIdentity = useRef(identity);
+  useEffect(() => {
+    if (identity === seenIdentity.current) return;
+    seenIdentity.current = identity;
+    const table = useTable.getState();
+    if (table.code === code && table.role !== "player") openTable(code);
+  }, [identity, code]);
 
   // Refusals are shown once. A full table needs no message: the sit view offers Watch.
   useEffect(() => {

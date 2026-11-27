@@ -1,6 +1,5 @@
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import worker from "../../../apps/server/src/index";
 import { authorize } from "../../../apps/server/src/lib/authz";
 import { RATE_LIMITS, SESSION } from "../../../packages/protocol/src/config";
 import { createSignupEvent } from "../factories";
@@ -15,36 +14,15 @@ import {
   sessionCookie,
   signInGuest,
   sit,
+  testSignIn,
   upgrade,
   userIdOf,
 } from "../table/helpers";
-
-/** The Worker as a local test run (`E2E=1`) sees it: the test sign-in exists. */
-const testRun = { ...env, E2E: "1" };
 
 function deviceId(): string {
   return [...crypto.getRandomValues(new Uint8Array(16))]
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-}
-
-/** `POST /api/test/sign-in?as=<name>`, optionally from a session and a device. */
-async function testSignIn(
-  name: string,
-  ip: string,
-  options: { cookie?: string; device?: string } = {},
-): Promise<Response> {
-  const cookies = [
-    options.cookie,
-    options.device === undefined ? undefined : `tornika_device=${options.device}`,
-  ].filter((part) => part !== undefined);
-  return worker.fetch(
-    new Request(`${ORIGIN}/api/test/sign-in?as=${encodeURIComponent(name)}`, {
-      method: "POST",
-      headers: { Origin: ORIGIN, "CF-Connecting-IP": ip, Cookie: cookies.join("; ") },
-    }),
-    testRun,
-  );
 }
 
 function uniqueName(prefix: string): string {
@@ -78,7 +56,7 @@ describe("guests and accounts (P3, P4)", () => {
     const account = { ...host, cookie: sessionCookie(linked) };
     expect(await userIdOf(account)).toBe(guestId);
     const back = await join(code, ip, account, seatToken);
-    expect(back.welcome).toEqual({ type: "welcome", protocol: "2.0.0", role: "player", seat: 0 });
+    expect(back.welcome).toEqual({ type: "welcome", protocol: "3.0.0", role: "player", seat: 0 });
     const lobby = await back.client.next("lobby");
     expect(lobby.seats[0]).toMatchObject({ userId: guestId, name, guest: false });
   });
@@ -373,7 +351,7 @@ describe("the table socket and sessions", () => {
         resolve(String(event.data));
       });
     });
-    socket.send(JSON.stringify({ type: "hello", protocol: "2.0.0", guest: appearance(host) }));
+    socket.send(JSON.stringify({ type: "hello", protocol: "3.0.0", guest: appearance(host) }));
     expect(JSON.parse(await reply)).toEqual({ type: "error", code: "UNAUTHENTICATED" });
     expect((await upgrade(code, ip)).status).toBe(101);
     expect(actionId()).toMatch(/^act-/);

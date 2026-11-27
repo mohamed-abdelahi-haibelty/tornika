@@ -30,7 +30,8 @@ export type Sheet =
   | { name: "join" }
   | { name: "invite" }
   | { name: "tableSettings" }
-  | { name: "signIn" };
+  | { name: "signIn" }
+  | { name: "wallet" };
 
 /** A screen on the stack; `key` is unique, so a screen's state resets when it is re-pushed. */
 export interface StackEntry {

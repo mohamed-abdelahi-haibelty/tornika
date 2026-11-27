@@ -12,8 +12,17 @@ export async function appTables(db: D1Database): Promise<string[]> {
 }
 
 /**
- * Applies every committed migration that is not applied yet, then deletes every app row,
- * so the test file starts from a migrated, empty database whatever ran before it.
+ * Rows that migrations create (seed data): the cleanup keeps them, reset to how the
+ * migration wrote them. Every other row is deleted.
+ */
+export const SEED_ROWS: Readonly<Record<string, string>> = {
+  coin_account: "id IN ('mint', 'burn')",
+};
+
+/**
+ * Applies every committed migration that is not applied yet, then deletes every app row
+ * except the seed rows (reset to a zero balance), so the test file starts from a
+ * migrated, empty database whatever ran before it.
  */
 export async function prepareDatabase(
   db: D1Database,
@@ -24,6 +33,12 @@ export async function prepareDatabase(
   await db.batch([
     // Foreign keys are checked at commit, so the delete order does not matter.
     db.prepare("PRAGMA defer_foreign_keys = ON"),
-    ...tables.map((table) => db.prepare(`DELETE FROM "${table}"`)),
+    ...tables.map((table) => {
+      const seed = SEED_ROWS[table];
+      return db.prepare(
+        `DELETE FROM "${table}"${seed === undefined ? "" : ` WHERE NOT (${seed})`}`,
+      );
+    }),
+    db.prepare("UPDATE coin_account SET balance = 0, updated_at = 0 WHERE id IN ('mint', 'burn')"),
   ]);
 }

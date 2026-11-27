@@ -1,23 +1,11 @@
-import {
-  chooseBotAction,
-  createBotMemory,
-  createSeededRng,
-  firstDealer,
-  newMatch,
-  nextSeat,
-  rememberEvents,
-  type Action,
-  type Mode,
-  type Projection,
-  type Seat,
-} from "../../../packages/engine/src/index";
+import { nextSeat, type Seat } from "../../../packages/engine/src/index";
 import { runDurableObjectAlarm } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import worker from "../../../apps/server/src/index";
+import { allAt, clientOf, latestView, playToTheEnd, seededDeal, seededTable } from "./play";
 import {
   actionId,
-  type Client,
   createTable,
   eventually,
   guest,
@@ -33,70 +21,6 @@ import {
 } from "./helpers";
 
 const GRACE_MS = 60_000;
-
-/** The deal a seeded table makes (the table seeds each step with `seed + version × 2`). */
-function seededDeal(mode: Mode, seed: number) {
-  const rng = createSeededRng(seed >>> 0);
-  return newMatch({ mode, dealerSeat: firstDealer(rng, mode), rng });
-}
-
-/** A table with every seat taken by its own guest socket, seeded, all ready, started. */
-async function seededTable(mode: Mode, seed: number, ip = randomIp()) {
-  const seats: Seat[] = mode === "1v1" ? [0, 1] : [0, 1, 2, 3];
-  const players = seats.map((seat) => guest(`P${String(seat)}`));
-  const host = players[0];
-  if (host === undefined) throw new Error("no host");
-  const code = await createTable(mode, host, ip);
-  // Test runs inject the seed through storage (the create route takes it only with E2E=1).
-  await tableSql(code, "UPDATE meta SET seed = ?", seed);
-  const clients: Client[] = [];
-  const tokens: string[] = [];
-  for (const [i, seat] of seats.entries()) {
-    const who = players[i];
-    if (who === undefined) throw new Error("no player");
-    const { client } = await join(code, ip, who);
-    tokens.push(await sit(client, seat));
-    clients.push(client);
-  }
-  for (const client of clients) {
-    client.send({ type: "ready", actionId: actionId(), value: true });
-    await client.next("ack");
-  }
-  clients[0]?.send({ type: "start", actionId: actionId() });
-  for (const client of clients) await client.next("snapshot");
-  return { code, ip, players, clients, tokens };
-}
-
-function clientOf(clients: Client[], seat: Seat): Client {
-  const client = clients[seat];
-  if (client === undefined) throw new Error(`no client for S${String(seat)}`);
-  return client;
-}
-
-function latestView(client: Client) {
-  if (client.latest === null) throw new Error("no snapshot yet");
-  return client.latest;
-}
-
-function withoutSeat(action: Action) {
-  switch (action.type) {
-    case "PlayCard":
-      return action.declareSuit === undefined
-        ? { type: action.type, card: action.card }
-        : { type: action.type, card: action.card, declareSuit: action.declareSuit };
-    case "Draw":
-    case "Pass":
-    case "CallLastCard":
-      return { type: action.type };
-  }
-}
-
-/** Waits until every client has seen at least `version`. */
-async function allAt(clients: Client[], version: number): Promise<void> {
-  await eventually(() =>
-    Promise.resolve(clients.every((c) => (c.latest?.version ?? -1) >= version)),
-  );
-}
 
 async function actionCount(code: string): Promise<number> {
   const [row] = await tableSql(code, "SELECT COUNT(*) AS n FROM actions");
@@ -266,30 +190,6 @@ describe("away, bot takeover and return (scenario 7, Invariants 8 and 18)", () =
     ]);
   });
 });
-
-/** Plays the match to the end: the turn seat's own client decides from its own view. */
-async function playToTheEnd(clients: Client[]): Promise<Projection> {
-  const rng = createSeededRng(9);
-  for (let step = 0; step < 3_000; step++) {
-    const view = latestView(clientOf(clients, 0)).view;
-    if (view.winner !== null) return view as Projection;
-    const client = clientOf(clients, view.turnSeat);
-    const own = latestView(client).view as Projection;
-    let memory = createBotMemory(own);
-    memory = rememberEvents(memory, client.events);
-    const action = chooseBotAction({ projection: own, memory }, rng);
-    if (action === null) throw new Error("the scripted player had nothing to do");
-    client.send({
-      type: "action",
-      actionId: actionId(),
-      baseVersion: own.version,
-      action: withoutSeat(action),
-    });
-    await client.next("ack");
-    await allAt(clients, own.version + 1);
-  }
-  throw new Error("the match did not end");
-}
 
 describe("a full match, D1 records and rematch (P11, P14, scenario 11)", () => {
   it("2v2: four scripted sockets play to MatchWon; D1 has the match and four seat results; a rematch moves the dealer right", async () => {

@@ -1,4 +1,5 @@
 import { getDb } from "../../apps/server/src/lib/db";
+import { user } from "../../apps/server/src/lib/db/auth-schema";
 import { match, matchPlayer, meta, signupEvent } from "../../apps/server/src/lib/db/schema";
 import { sha256Hex } from "../../apps/server/src/lib/tokens";
 
@@ -66,5 +67,14 @@ export async function createFinishedMatch(env: Env, userIds: [string, string]): 
       updatedAt: now,
     })),
   );
+  return id;
+}
+
+/** Inserts a Better Auth user (signed in, or a guest with `anonymous`) and returns its ID. */
+export async function createUser(env: Env, { anonymous = false } = {}): Promise<string> {
+  const id = testId("user");
+  await getDb(env)
+    .insert(user)
+    .values({ id, name: "Test", email: `${id}@tornika.test`, isAnonymous: anonymous });
   return id;
 }
