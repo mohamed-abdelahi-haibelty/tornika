@@ -24,10 +24,12 @@ export const DUCK_FACTOR = 0.35;
 
 /** The effects bus gain for the given settings. */
 export function effectsGain(
-  settings: Pick<Settings, "effectsVolume" | "effectsMuted">,
+  settings: Pick<Settings, "effectsVolume" | "effectsMuted"> &
+    Partial<Pick<Settings, "silentMode">>,
   duck = false,
 ): number {
-  if (settings.effectsMuted) return 0;
+  if (settings.effectsMuted || (settings.silentMode !== undefined && settings.silentMode !== "off"))
+    return 0;
   return settings.effectsVolume * EFFECTS_MAX_GAIN * (duck ? DUCK_FACTOR : 1);
 }
 

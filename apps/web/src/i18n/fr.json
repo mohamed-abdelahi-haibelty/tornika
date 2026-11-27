@@ -257,6 +257,10 @@
     "failed": "Impossible d’enregistrer. Réessaie.",
     "merge": "Fusionner le chat des spectateurs"
   },
+  "silent": {
+    "title": "Mode silencieux",
+    "hint": "Maintiens ou appuie sur Maj+Entrée pour couper les voix"
+  },
   "voice": {
     "unavailable": "La voix est indisponible. La partie continue.",
     "title": "Voix",

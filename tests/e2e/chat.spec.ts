@@ -37,3 +37,25 @@ test("a table message appears on the sender’s avatar and can be reported and h
 
   for (const player of [host, peer]) await player.page.context().close();
 });
+
+test("silent mode focuses chat and restores its moon after a reload", async ({ browser }) => {
+  const [host, peer] = await seatPlayers(browser, "1v1", 5, [
+    { locale: "en", name: "Seira", character: "seira" },
+    { locale: "en", name: "Mika", character: "mika" },
+  ]);
+  if (host === undefined || peer === undefined) throw new Error("two players required");
+  const { en } = messages;
+  const moon = peer.page.getByRole("img", { name: en.silent.title });
+  await host.page.getByRole("button", { name: en.silent.title }).click();
+  await expect(host.page.getByRole("textbox", { name: en.chat.compose })).toBeFocused();
+  await expect(moon).toBeVisible();
+  await host.page.reload();
+  await expect(host.page.getByRole("button", { name: en.silent.title })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(moon).toBeVisible();
+  await host.page.getByRole("button", { name: en.silent.title }).click();
+  await expect(moon).toHaveCount(0);
+  for (const player of [host, peer]) await player.page.context().close();
+});

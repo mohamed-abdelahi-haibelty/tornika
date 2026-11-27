@@ -15,6 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
+import { SilentButton } from "./silent-button";
 import { PlayerCardTrigger } from "./player-card";
 import { ChatButton } from "./chat-sheet";
 import { ChatOverlays } from "./chat-overlays";
@@ -100,6 +101,7 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
   const t = useTranslations("lobby");
   const voice = useTableVoice();
   const tv = useTranslations("voice");
+  const ts = useTranslations("silent");
   const mySeat = useTable((state) => state.seat);
   const role = useTable((state) => state.role);
   const openSheet = useNavigator((state) => state.openSheet);
@@ -203,10 +205,16 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
                   size={position === "top" ? "top" : "side"}
                   team={mode === "1v1" ? "neutral" : sameTeam(seat, mySeat ?? 0) ? "a" : "b"}
                   speaking={voice.speaking.includes(seat)}
+                  silent={voice.silentSeats[seat] === true}
                   {...(voice.mutedSeats[seat] !== undefined && {
                     mic: voice.mutedSeats[seat] ? "off" : "on",
                   })}
-                  labels={{ micOff: tv("micOff"), micOn: tv("micOn"), away: tv("away") }}
+                  labels={{
+                    micOff: tv("micOff"),
+                    micOn: tv("micOn"),
+                    away: tv("away"),
+                    silent: ts("title"),
+                  }}
                   presence={
                     voice.awaySeats[seat] ? "away" : occupant.connected ? "connected" : "offline"
                   }
@@ -234,6 +242,7 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
         {role === "player" ? (
           <>
             <div className="flex items-center justify-center gap-2">
+              <SilentButton />
               <ChatButton />
               <VoiceSheetButton />
             </div>

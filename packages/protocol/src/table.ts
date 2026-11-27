@@ -230,6 +230,7 @@ export const tableClientMessageSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({ type: z.literal("voice.muted"), muted: z.boolean() }),
   z.strictObject({ type: z.literal("voice.away"), away: z.boolean() }),
+  z.strictObject({ type: z.literal("voice.silent"), silent: z.boolean() }),
   z.strictObject({
     type: z.literal("voice.telemetry"),
     rttMs: z.int().min(0).max(60_000).nullable(),
@@ -314,5 +315,6 @@ export const tableServerMessageSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({ type: z.literal("voice.muted"), seat: seatSchema, muted: z.boolean() }),
   z.strictObject({ type: z.literal("voice.away"), seat: seatSchema, away: z.boolean() }),
+  z.strictObject({ type: z.literal("voice.silent"), seat: seatSchema, silent: z.boolean() }),
 ]);
 export type TableServerMessage = z.infer<typeof tableServerMessageSchema>;

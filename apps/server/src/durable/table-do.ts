@@ -92,6 +92,7 @@ const attachmentSchema = z.object({
   seat: z.literal([0, 1, 2, 3]).nullable(),
   voice: voiceStateSchema.nullish(),
   lastTyping: z.number().optional(),
+  silent: z.boolean().optional(),
 });
 const VOICE_RESUME_MS = 15_000;
 
@@ -363,6 +364,18 @@ export class TableDO extends DurableObject<Env> {
         // Areas this table does not handle yet are refused, never half-applied.
         this.fail(ws, "VALIDATION", message);
         return;
+      case "voice.silent":
+        if (joined.role === "player" && joined.seat !== null && joined.silent !== message.silent) {
+          const row = this.store.seats().find((seat) => seat.seat === joined.seat);
+          if (row?.userId !== joined.user.userId || !this.canAct({ kind: "human", ws }, row))
+            return;
+          this.attach(ws, { ...joined, silent: message.silent });
+          for (const peer of this.ctx.getWebSockets()) {
+            if (this.attachment(peer).role !== "visitor")
+              this.send(peer, { ...message, seat: joined.seat });
+          }
+        }
+        return;
       case "voice.leave":
       case "voice.restart":
       case "voice.published":
@@ -533,7 +546,8 @@ export class TableDO extends DurableObject<Env> {
       return;
     }
     this.store.removeSeat(me.seat);
-    this.attach(ws, { ...me, role: "visitor", seat: null });
+    this.clearSilent(me);
+    this.attach(ws, { ...me, role: "visitor", seat: null, silent: false });
     this.ctx.waitUntil(this.voice.drop(ws));
     this.ack(ws, message);
     this.send(ws, { type: "welcome", protocol: PROTOCOL_VERSION, role: "visitor", seat: null });
@@ -631,7 +645,8 @@ export class TableDO extends DurableObject<Env> {
       this.store.setSeatState(row.seat, nextSeatState(row.state, "leave"), now);
       if (meta.status === "running") this.refreshBotDue(now);
     });
-    this.attach(ws, { ...me, role: "visitor", seat: null });
+    this.clearSilent(me);
+    this.attach(ws, { ...me, role: "visitor", seat: null, silent: false });
     this.ctx.waitUntil(this.voice.drop(ws));
     this.ack(ws, message);
     this.send(ws, { type: "welcome", protocol: PROTOCOL_VERSION, role: "visitor", seat: null });
@@ -701,6 +716,15 @@ export class TableDO extends DurableObject<Env> {
     this.sendLobby({ ...meta, spectatorChat: message.value });
   }
 
+  private clearSilent(member: Attachment): void {
+    if (member.seat === null || member.silent !== true) return;
+    for (const peer of this.ctx.getWebSockets()) {
+      if (this.attachment(peer).role !== "visitor") {
+        this.send(peer, { type: "voice.silent", seat: member.seat, silent: false });
+      }
+    }
+  }
+
   private currentMember(userId: string): Attachment | null {
     for (const socket of this.ctx.getWebSockets()) {
       const member = this.attachment(socket);
@@ -745,6 +769,12 @@ export class TableDO extends DurableObject<Env> {
   }
 
   private sendChatHistory(ws: WebSocket, spectator: boolean): void {
+    for (const peer of this.ctx.getWebSockets()) {
+      const member = this.attachment(peer);
+      if (member.role === "player" && member.seat !== null && member.silent === true) {
+        this.send(ws, { type: "voice.silent", seat: member.seat, silent: true });
+      }
+    }
     const history = this.chat.history(spectator);
     if (history.length === 0) {
       this.send(ws, { type: "chat.history", reset: true, messages: [] });

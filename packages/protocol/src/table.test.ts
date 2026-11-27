@@ -62,6 +62,7 @@ const clientSamples: Record<string, Sample> = {
   "voice.subscriptions": { message: { type: "voice.subscriptions", seats: [0, 2] } },
   "voice.muted": { message: { type: "voice.muted", muted: true } },
   "voice.away": { message: { type: "voice.away", away: true } },
+  "voice.silent": { message: { type: "voice.silent", silent: true } },
   "voice.telemetry": {
     message: {
       type: "voice.telemetry",
@@ -146,6 +147,7 @@ const serverSamples: Record<string, Sample> = {
   "voice.answer": { message: { type: "voice.answer", session: "publish", sdp: SDP } },
   "voice.muted": { message: { type: "voice.muted", seat: 2, muted: false } },
   "voice.away": { message: { type: "voice.away", seat: 2, away: false } },
+  "voice.silent": { message: { type: "voice.silent", seat: 2, silent: true } },
 };
 
 checkSamples("table client messages", tableClientMessageSchema, clientSamples);

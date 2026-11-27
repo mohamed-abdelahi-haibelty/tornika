@@ -2,6 +2,7 @@ import type { Seat } from "@tornika/engine";
 import type { TableClientMessage, TableServerMessage } from "@tornika/protocol";
 import { create } from "zustand";
 import { duckEffects } from "@/lib/audio";
+import { useSettings, type Settings } from "@/lib/settings";
 import { captureMicrophone } from "./rtc";
 import { voiceTransition, type VoiceEvent, type VoiceState } from "./state";
 import { voiceReport } from "./telemetry";
@@ -15,6 +16,7 @@ interface VoiceView {
   mutedSeats: Partial<Record<Seat, boolean>>;
   localMutes: Partial<Record<Seat, boolean>>;
   awaySeats: Partial<Record<Seat, boolean>>;
+  silentSeats: Partial<Record<Seat, boolean>>;
 }
 
 const INITIAL: VoiceView = {
@@ -24,6 +26,7 @@ const INITIAL: VoiceView = {
   mutedSeats: {},
   localMutes: {},
   awaySeats: {},
+  silentSeats: {},
 };
 
 export const useTableVoice = create<VoiceView>()(() => INITIAL);
@@ -201,14 +204,25 @@ export async function requestTableMicrophone(): Promise<void> {
   if (membership === "player") {
     setAway(false);
     if (replace) media().restartIce();
-    media().mute(useTableVoice.getState().muted);
+    syncMicrophone();
     await media().publish(track);
   }
 }
 
+function syncMicrophone(): void {
+  const { silentMode } = useSettings.getState();
+  media().mute(useTableVoice.getState().muted || microphone === null || silentMode !== "off");
+}
+
+export function applySilentMode(mode: Settings["silentMode"]): void {
+  syncMicrophone();
+  media().muteIncoming(mode === "all");
+  if (membership === "player") send?.({ type: "voice.silent", silent: mode !== "off" });
+}
+
 export function setTableMuted(muted: boolean): void {
   useTableVoice.setState({ muted });
-  media().mute(muted || microphone === null);
+  syncMicrophone();
 }
 
 export function setModerationVoiceMute(seat: Seat, muted: boolean): void {
@@ -230,6 +244,7 @@ export function receiveTableVoice(message: TableServerMessage): void {
       membership = message.role;
       media().join();
       if (membership === "player") {
+        applySilentMode(useSettings.getState().silentMode);
         if (useTableVoice.getState().state === "idle") {
           advance("request");
           advance("denied");
@@ -238,6 +253,11 @@ export function receiveTableVoice(message: TableServerMessage): void {
       }
       sampleTimer ??= setInterval(sampleSpeaking, 100);
       statsTimer ??= setInterval(reportVoice, 10_000);
+      return;
+    case "voice.silent":
+      useTableVoice.setState(({ silentSeats }) => ({
+        silentSeats: { ...silentSeats, [message.seat]: message.silent },
+      }));
       return;
     case "voice.away":
       useTableVoice.setState(({ awaySeats }) => ({
@@ -250,9 +270,8 @@ export function receiveTableVoice(message: TableServerMessage): void {
       }));
       return;
     case "voice.joined":
-      if (membership === "player")
-        media().mute(useTableVoice.getState().muted || microphone === null);
       media().subscribe(message);
+      if (membership === "player") syncMicrophone();
       if (shouldRestart) {
         shouldRestart = false;
         restartVoice();

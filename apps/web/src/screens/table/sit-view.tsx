@@ -10,6 +10,7 @@ import { seatsOf } from "@/features/table/seats";
 import { hostName, sendTable } from "@/features/table/session";
 import type { Lobby, Seat } from "@/features/table/store";
 import { requestTableMicrophone, unlockTableVoice } from "@/lib/voice/table-voice";
+import { useSettings } from "@/lib/settings";
 import { unlockTableMedia } from "@/features/table/unlock";
 import { isCharacterKey } from "@/lib/characters";
 import { currentGuest } from "@/lib/guest";
@@ -24,7 +25,7 @@ import { useTableTitle } from "./lobby-view";
 /** Sits at `seat`. Audio unlock and the wake lock run first, inside this same tap. */
 function sit(seat: Seat): void {
   unlockTableMedia();
-  void requestTableMicrophone();
+  if (useSettings.getState().silentMode === "off") void requestTableMicrophone();
   sendTable({ type: "sit", seat });
 }
 

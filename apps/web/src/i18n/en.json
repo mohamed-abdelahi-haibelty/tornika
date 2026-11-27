@@ -257,6 +257,10 @@
     "failed": "Couldn’t save. Please try again.",
     "merge": "Merge spectator chat"
   },
+  "silent": {
+    "title": "Silent mode",
+    "hint": "Hold or press Shift+Enter to silence incoming voice"
+  },
   "voice": {
     "unavailable": "Voice is unavailable. The game goes on.",
     "title": "Voice",

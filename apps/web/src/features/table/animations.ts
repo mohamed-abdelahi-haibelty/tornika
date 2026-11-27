@@ -112,6 +112,7 @@ export function followTableUpdate(
     case "voice.subscriptions":
     case "voice.offer":
     case "voice.answer":
+    case "voice.silent":
     case "voice.away":
     case "voice.muted":
       return;

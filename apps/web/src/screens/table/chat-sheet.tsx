@@ -3,7 +3,7 @@
 import type { ChatEntry } from "@tornika/protocol";
 import { CHAT_REACTIONS, LIMITS, STARTER_STICKERS } from "@tornika/protocol/config";
 import { MessageCircle, Send, Smile, Sticker } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -61,10 +61,12 @@ export function ChatSheet({ focusComposer = false }: { focusComposer?: boolean }
 
   useEffect(() => {
     useTableChat.setState({ open: true, unread: 0 });
-    if (focusComposer) input.current?.focus();
     return () => {
       useTableChat.setState({ open: false });
     };
+  }, []);
+  useLayoutEffect(() => {
+    if (focusComposer) input.current?.focus({ preventScroll: true });
   }, [focusComposer]);
 
   useEffect(() => {

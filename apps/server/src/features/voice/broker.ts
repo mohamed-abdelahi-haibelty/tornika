@@ -3,7 +3,10 @@ import type { TableClientMessage, TableServerMessage } from "@tornika/protocol";
 import { z } from "zod";
 import type { Sfu } from "./sfu-client";
 
-export type VoiceMessage = Extract<TableClientMessage, { type: `voice.${string}` }>;
+export type VoiceMessage = Exclude<
+  Extract<TableClientMessage, { type: `voice.${string}` }>,
+  { type: "voice.silent" }
+>;
 
 const session = z.string();
 const subscription = z.object({

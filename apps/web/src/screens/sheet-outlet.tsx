@@ -96,6 +96,9 @@ export function SheetOutlet() {
     >
       <SheetContent
         aria-describedby={undefined}
+        onOpenAutoFocus={(event) => {
+          if (sheet.name === "chat" && sheet.focusComposer === true) event.preventDefault();
+        }}
         {...(chat
           ? { className: "h-[55dvh]", ...(position === null ? {} : { style: position }) }
           : {})}

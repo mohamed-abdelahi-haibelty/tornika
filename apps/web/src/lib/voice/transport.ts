@@ -103,6 +103,7 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
           this.options.failed();
         });
         return;
+      case "voice.silent":
       case "voice.away":
       case "voice.muted":
         return;
@@ -112,7 +113,7 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
   mute(muted: boolean): void {
     this.muted = muted;
     if (this.track !== null) this.track.enabled = !muted;
-    this.options.send({ type: "voice.muted", muted });
+    if (this.resume !== undefined) this.options.send({ type: "voice.muted", muted });
   }
 
   muteSeat(seat: Seat, muted: boolean): void {
