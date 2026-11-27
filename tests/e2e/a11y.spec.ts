@@ -5,7 +5,7 @@ import { messages } from "./catalogues.ts";
 import { type Locale, seedDevice } from "./device.ts";
 import { createTable, newPlayer, open } from "./players.ts";
 import { aceChainPolicy, findPlan } from "./script.ts";
-import { play, seatPlayers } from "./table-driver.ts";
+import { play, seatPlayers, signInAs, uniqueName } from "./table-driver.ts";
 
 interface A11yPage {
   name: string;
@@ -107,6 +107,35 @@ for (const locale of ["ar", "en"] as const) {
       await page.getByRole("button", { name: t.common.back }).click();
       await page.getByRole("button", { name: t.about.settings }).click();
       await expectNoViolations(page);
+    },
+  );
+}
+
+for (const locale of ["ar", "en"] as const) {
+  test(
+    `the wallet, daily greeting and staked new table have no axe violations (${locale})`,
+    { tag: "@a11y" },
+    async ({ browser }) => {
+      const t = messages[locale];
+      const page = await newPlayer(browser, locale, { named: true }, { greeting: true });
+      await open(page, "/");
+      await signInAs(page, uniqueName("Axe"));
+      await open(page, "/");
+      await page.getByRole("dialog").waitFor();
+      await expectNoViolations(page);
+      await page.getByRole("dialog").getByRole("button", { name: t.wallet.collect }).click();
+      await page.getByRole("dialog").waitFor({ state: "hidden" });
+      await page
+        .getByRole("button", { name: new RegExp(t.wallet.chip.split("{")[0] ?? "") })
+        .click();
+      await page.getByRole("list", { name: t.wallet.history }).waitFor();
+      await expectNoViolations(page);
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: t.home.newTable }).click();
+      await page.getByRole("button", { name: t.newTable.next }).click();
+      await page.getByRole("radio", { name: t.newTable.staked }).click();
+      await expectNoViolations(page);
+      await page.context().close();
     },
   );
 }
