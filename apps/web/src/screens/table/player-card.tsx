@@ -151,7 +151,7 @@ export function ReportSheet({ target }: { target: ModerationTarget }) {
               onChange={() => {
                 setReason(value);
               }}
-              className="size-5 shrink-0 appearance-none rounded-full border-2 border-line-2 outline-none checked:border-copper checked:bg-copper checked:shadow-[inset_0_0_0_2px_var(--color-surface)] focus-visible:ring-2 focus-visible:ring-copper"
+              className="size-5 shrink-0 appearance-none rounded-full border-2 border-line-2 outline-none checked:border-copper checked:bg-copper checked:ring-2 checked:ring-inset checked:ring-surface focus-visible:ring-2 focus-visible:ring-copper"
             />
             <span className="text-body">{t(`reasons.${value}`)}</span>
           </label>
