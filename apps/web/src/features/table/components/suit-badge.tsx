@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import type { Suit, SuitPalette } from "../deck";
 import { SuitSymbol } from "./suit-symbol";
@@ -12,6 +13,7 @@ interface SuitBadgeProps {
   required?: boolean;
   palette?: SuitPalette;
   className?: string;
+  style?: CSSProperties;
 }
 
 /** The suit to follow, under the pile: an ivory disc with the symbol, then the name. */
@@ -22,11 +24,13 @@ export function SuitBadge({
   required = false,
   palette,
   className,
+  style,
 }: SuitBadgeProps) {
   return (
     <div
       dir="ltr"
       data-required={required}
+      style={style}
       className={cn(
         "inline-flex h-8 items-center gap-2 rounded-full border bg-background/95 ps-1.5 pe-3.5 text-body whitespace-nowrap text-ink",
         required ? "border-red/70" : "border-line-2",

@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, Plus } from "lucide-react";
+import { CircleHelp, KeyRound, Plus } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
@@ -77,6 +77,17 @@ export function PlayTab() {
             {t("home.guestName", { name: guest.name })}
           </span>
         </span>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t("about.howToPlay")}
+          className="ms-auto"
+          onClick={() => {
+            push({ name: "rules", page: 0 });
+          }}
+        >
+          <CircleHelp />
+        </Button>
       </header>
 
       {held !== null && (

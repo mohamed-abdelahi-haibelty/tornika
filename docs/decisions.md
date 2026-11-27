@@ -686,3 +686,48 @@ the decision, the alternatives considered, and why.
 - **Alternatives**: placeholders for each.
 - **Why**: each needs data or a feature that does not exist yet; characters have no
   recorded gender for feminine verb forms.
+
+## 2026-11-27 — Table motion with CSS keyframes, not the Motion library
+
+- **Chosen**: a small animation queue in TypeScript and CSS keyframes (transform and
+  opacity only); elements mount at once with a fixed delay, a 1 s backlog snaps forward,
+  and a resync snapshot cancels pending jobs.
+- **Alternatives**: Motion (`motion/react`), planned in the stack.
+- **Why**: every animation is a fixed keyframe; the library would add weight to the table
+  chunk for nothing, and CSS lets reduced motion swap every effect for a fade in one rule.
+
+## 2026-11-27 — Synthesised sound effects, no audio files
+
+- **Chosen**: Web Audio oscillators and filtered noise, one effects gain at most 0.25
+  (default 0.125) against voice at 1, ducked to 35% while someone speaks.
+- **Alternatives**: recorded samples.
+- **Why**: no download, no licences, and the effects stay quieter than voice by
+  construction.
+
+## 2026-11-27 — The rules page has its own document per language
+
+- **Chosen**: `/how-to-play` (Arabic), `/how-to-play/fr`, `/how-to-play/en` under their
+  own root layout, so the static HTML carries `lang`, `dir`, canonical and hreflang; the
+  app moved into an `(app)` route group.
+- **Alternatives**: one page switching language in the browser; the app's root layout
+  with its boot script.
+- **Why**: search engines read the static HTML, and the app's boot script would set the
+  language from the visitor's stored choice instead of the address.
+
+## 2026-11-27 — How-to-play scope while other screens do not exist yet
+
+- **Chosen**: a Settings screen with the rows that exist (language, game sounds, How to
+  play, About); Profile shows How to play, Replay the walkthrough and Settings; About
+  links to How to play only; "Practice against bots" stays hidden; the credit link is a
+  `#` placeholder until the owner gives the address.
+- **Alternatives**: placeholder rows and pages.
+- **Why**: Privacy, licences, accounts and bot practice belong to later work; a row that
+  leads nowhere would be a stub.
+
+## 2026-11-27 — The frame-time target is checked on real phones
+
+- **Chosen**: the seeded 2v2 trace on headless WebKit is kept as a comparison only.
+- **Alternatives**: assert "no frame over 50 ms" in the headless run.
+- **Why**: four headless phones on one laptop drop frames with motion off as often as with
+  it on (motion on: 13–17 frames over 50 ms; motion off: 26–30); only a real phone
+  measures the animation cost.

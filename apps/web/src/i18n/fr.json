@@ -57,7 +57,8 @@
   },
   "common": {
     "close": "Fermer",
-    "home": "Accueil"
+    "home": "Accueil",
+    "back": "Retour"
   },
   "errors": {
     "screen": {
@@ -266,7 +267,20 @@
     "home": "Accueil",
     "closedTitle": "L’hôte a fermé la table",
     "closedBody": "Merci d’avoir joué. Crée une table ou reviens à l’accueil.",
-    "newTable": "Nouvelle table"
+    "newTable": "Nouvelle table",
+    "captions": {
+      "deal": "Distribution des cartes",
+      "plays": "{name} joue {card}",
+      "youPlay": "Tu joues {card}",
+      "attack": "Attaque d’As sur {name}",
+      "attackOnYou": "Attaque d’As sur toi",
+      "counter": "L’attaque passe à {name}",
+      "counterOnYou": "L’attaque passe à toi",
+      "suit": "{name} a choisi {suit}",
+      "youSuit": "Tu as choisi {suit}",
+      "draws": "{name} pioche {count}",
+      "youDraw": "Tu pioches {count}"
+    }
   },
   "cards": {
     "name": "{rank} {suit}",
@@ -291,5 +305,99 @@
       "2": "Pique",
       "3": "Cœur"
     }
+  },
+  "settings": {
+    "title": "Réglages",
+    "sounds": "Sons du jeu",
+    "soundsVolume": "Volume des sons du jeu",
+    "mute": "Couper les sons du jeu",
+    "haptics": "Vibration",
+    "fourColour": "Jeu à quatre couleurs",
+    "motion": "Animations",
+    "motionOptions": {
+      "system": "Comme mon téléphone",
+      "reduced": "Réduites",
+      "full": "Complètes"
+    }
+  },
+  "howto": {
+    "title": "Comment jouer",
+    "intro": "Un jeu de cartes rapide pour 2 ou 4 joueurs. Appris en deux minutes.",
+    "pages": {
+      "0": "Comment jouer",
+      "1": "Cartes spéciales",
+      "2": "Gagner et fautes"
+    },
+    "nextPage": "Suite : {title}",
+    "tryWalkthrough": "Essayer le tutoriel",
+    "replay": "Revoir le tutoriel",
+    "prompt": {
+      "title": "Nouveau sur {product} ?",
+      "body": "Fais un tutoriel de deux minutes sur une table d’entraînement. Tu peux le revoir à tout moment depuis ton profil.",
+      "show": "Montre-moi comment jouer",
+      "know": "Je connais le jeu",
+      "read": "Lire les règles"
+    },
+    "coach": {
+      "label": "Comment jouer · {step}/{total}",
+      "skip": "Passer",
+      "next": "Suivant",
+      "tutorial": "Tutoriel",
+      "yes": "Permis",
+      "no": "Interdit",
+      "or": "ou"
+    },
+    "steps": {
+      "1": {
+        "title": "Suis la carte du dessus",
+        "body": "Le 5 de Carreau est sur la pile. Joue un Carreau, un 5 ou un Valet."
+      },
+      "2": {
+        "title": "Soulève, puis joue",
+        "body": "Touche une carte pour la soulever. Touche-la encore, appuie sur Jouer ou glisse-la vers la pile. Rien ne part par erreur."
+      },
+      "3": {
+        "title": "Le Valet change la couleur",
+        "body": "Un Valet se pose sur tout. Puis tu choisis la couleur à suivre."
+      },
+      "4": {
+        "title": "Attaque d’As",
+        "body": "Un As vivant attaque le joueur suivant. Contre avec ton propre As vivant, ou pioche 3 et perds ton tour."
+      },
+      "5": {
+        "title": "Le 7 et le 9 endorment le suivant",
+        "body": "Tu as joué un 7 : Mika passe son tour et Seira, ta partenaire, joue."
+      },
+      "6": {
+        "title": "Ou pioche une carte",
+        "body": "Touche la pioche pour prendre une carte — même si tu pouvais jouer. Puis joue une carte qui va, ou Passe."
+      },
+      "7": {
+        "title": "Annonce ta dernière carte",
+        "body": "Avec une seule carte, touche Dernière carte avant de la jouer. Sinon la carte est perdue et tu pioches 1."
+      }
+    },
+    "ready": {
+      "title": "Tu es prêt",
+      "body": "Les mauvaises cartes sont permises mais coûtent une carte — sans indices, comme à une vraie table. Toutes les règles sont dans Profil › Comment jouer.",
+      "practice": "S’entraîner contre des bots",
+      "home": "Aller à l’accueil"
+    },
+    "web": {
+      "title": "Comment jouer à {product}",
+      "intro": "Un jeu de cartes rapide pour 2 ou 4 joueurs, entre amis et à la voix. Voici tout ce qu’il faut savoir — l’appli fait l’arbitre.",
+      "open": "Ouvrir {product}",
+      "languages": "Langue"
+    }
+  },
+  "about": {
+    "title": "À propos de {product}",
+    "version": "Version {version}",
+    "by": "Conçu et développé par",
+    "visit": "Voir le site",
+    "coins": "Les pièces sont fictives. Elles ne s’achètent pas et ne s’échangent pas.",
+    "language": "Langue",
+    "howToPlay": "Comment jouer",
+    "settings": "Réglages"
   }
 }

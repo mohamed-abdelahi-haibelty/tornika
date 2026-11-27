@@ -9,6 +9,7 @@ import { NewTableSheet } from "./home/new-table-sheet";
 import { type Sheet as SheetEntry, useNavigator } from "./navigator";
 import { goHome } from "./start";
 import { InviteSheet } from "./table/invite-sheet";
+import { TableSettingsSheet } from "./table/table-settings-sheet";
 
 function ErrorSheet({ code }: { code: Extract<SheetEntry, { name: "error" }>["code"] }) {
   const t = useTranslations();
@@ -31,6 +32,8 @@ function renderSheet(sheet: SheetEntry) {
       return <JoinSheet />;
     case "invite":
       return <InviteSheet />;
+    case "tableSettings":
+      return <TableSettingsSheet />;
   }
 }
 

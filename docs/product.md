@@ -50,6 +50,29 @@ the live table when the network returns, also on the next launch. Spectators see
 and no controls. The address never changes while seated, and the table never mirrors,
 also in Arabic.
 
+The table feels alive without slowing play. Every move animates from the server's
+events, after the state is already on screen: the deal (tap to skip), cards springing to
+the pile, draws, the sleep bubble, the Ace attack with three card backs flying to the
+target, a counter, the suit badge flipping, the turn glow and a win celebration. A
+backlog of more than a second is skipped. Short sounds (deal, place, draw, sleep,
+attack, win, tap) are made in the browser, play well below voice, and have their own
+volume and mute. Android phones vibrate on your own lift and play, when you are attacked
+and when you misplay, never for other players' moves; iPhone haptics exist behind a
+switch that is off. With reduced motion (the phone's setting, or overridden in the
+table's settings sheet) nothing moves: effects fade and a caption says what happened
+("Mika sleeps").
+
+New players learn the game without help. After picking a character on first launch,
+"New to Tornika?" offers a two-minute walkthrough, I know the game, or Read the rules,
+once per device. The walkthrough has eight coach marks on a practice table with no
+server, coins or XP; the player really lifts and plays a card in step 2 and taps Last
+card in step 7. The rules are three screens in the app (from the Home help button,
+Profile and Settings) and a public, indexable page at `/how-to-play` (Arabic),
+`/how-to-play/fr` and `/how-to-play/en`. Settings has the language, game sounds, How to
+play and About; About shows the version and the designer credit with Visit website. The
+credit "Designed & built by Mohamed Abdellahi Haibelty" links to his website from the
+splash, Settings, About, the desktop frame and the rules page.
+
 Tables run on the server: a host creates a private
 friendly table (1v1 or 2v2) and gets a 6-character code; players join over the table
 socket, pick a seat, mark ready, and the host starts; the match plays to the end with
@@ -66,8 +89,10 @@ until accounts exist.
 
 - **The game**: the full Tornika rules enforced by the server, in 1v1 and 2v2; every
   misplay allowed and penalized as at a real table.
-- **Table polish**: dealing and card motion, sound effects and haptics; the How to play
-  walkthrough and rules; stakes on private tables (a disconnect never loses a stake).
+- **Table polish**: coin animations; practice against bots from the walkthrough's last
+  step; stakes on private tables (a disconnect never loses a stake); the credit on the
+  Privacy page and the admin sidebar, and Privacy and licences links on About, once
+  those pages exist.
 - **Spectators**: hearing the players, and their own chat tab.
 - **Voice**: live voice for seated players, mute, speaking indicators, an away state, and
   fast resume after switching apps.
@@ -87,7 +112,7 @@ until accounts exist.
 - **Progression**: XP and levels, daily missions, achievements, weekly and all-time
   leaderboards, and a shop of avatars, frames, card backs, table themes and stickers.
 - **App**: installable on Android and iPhone, an offline shell, updates only between
-  matches, sound effects and haptics quieter than voice.
+  matches.
 - **Care**: moderation tools for the owner, account deletion, and a privacy page.
 - **Languages and access**: Arabic, French and English complete at launch; WCAG 2.2 AA;
   suits by shape and colour, an optional four-colour deck, reduced motion.

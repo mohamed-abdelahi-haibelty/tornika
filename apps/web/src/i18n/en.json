@@ -57,7 +57,8 @@
   },
   "common": {
     "close": "Close",
-    "home": "Home"
+    "home": "Home",
+    "back": "Back"
   },
   "errors": {
     "screen": {
@@ -266,7 +267,20 @@
     "home": "Home",
     "closedTitle": "The host closed the table",
     "closedBody": "Thanks for playing. Start a new table or head home.",
-    "newTable": "New table"
+    "newTable": "New table",
+    "captions": {
+      "deal": "Dealing the cards",
+      "plays": "{name} plays {card}",
+      "youPlay": "You play {card}",
+      "attack": "Ace attack on {name}",
+      "attackOnYou": "Ace attack on you",
+      "counter": "The attack passes to {name}",
+      "counterOnYou": "The attack passes to you",
+      "suit": "{name} chose {suit}",
+      "youSuit": "You chose {suit}",
+      "draws": "{name} draws {count}",
+      "youDraw": "You draw {count}"
+    }
   },
   "cards": {
     "name": "{rank} {suit}",
@@ -291,5 +305,99 @@
       "2": "Pique",
       "3": "Cœur"
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "sounds": "Game sounds",
+    "soundsVolume": "Game sounds volume",
+    "mute": "Mute game sounds",
+    "haptics": "Vibration",
+    "fourColour": "Four-colour deck",
+    "motion": "Motion",
+    "motionOptions": {
+      "system": "Like my phone",
+      "reduced": "Reduced",
+      "full": "Full"
+    }
+  },
+  "howto": {
+    "title": "How to play",
+    "intro": "A fast card game for 2 or 4 players. Learn it in two minutes.",
+    "pages": {
+      "0": "How to play",
+      "1": "Special cards",
+      "2": "Winning & misplays"
+    },
+    "nextPage": "Next: {title}",
+    "tryWalkthrough": "Try the walkthrough",
+    "replay": "Replay the walkthrough",
+    "prompt": {
+      "title": "New to {product}?",
+      "body": "Take a two-minute walkthrough on a practice table. You can watch it again any time from Profile.",
+      "show": "Show me how to play",
+      "know": "I know the game",
+      "read": "Read the rules"
+    },
+    "coach": {
+      "label": "How to play · {step}/{total}",
+      "skip": "Skip",
+      "next": "Next",
+      "tutorial": "Tutorial",
+      "yes": "Allowed",
+      "no": "Not allowed",
+      "or": "or"
+    },
+    "steps": {
+      "1": {
+        "title": "Match the top card",
+        "body": "The 5 of Carreau is on top. Play a Carreau, a 5, or any Valet."
+      },
+      "2": {
+        "title": "Lift, then play",
+        "body": "Tap a card to lift it. Tap it again, press Play, or drag it to the pile. Nothing is played by accident."
+      },
+      "3": {
+        "title": "Valet changes the suit",
+        "body": "A Valet goes on anything. Then you pick the suit the next player must follow."
+      },
+      "4": {
+        "title": "Ace attack",
+        "body": "A live Ace attacks the next player. Counter with your own live Ace, or draw 3 and lose your turn."
+      },
+      "5": {
+        "title": "7 and 9 put the next player to sleep",
+        "body": "You played a 7, so Mika is skipped and your partner Seira plays next."
+      },
+      "6": {
+        "title": "Or draw one card",
+        "body": "Tap the draw pile to take one card — even if you could play. Then play a matching card or Pass."
+      },
+      "7": {
+        "title": "Call your last card",
+        "body": "With one card left, tap Last card before you play it. Forget, and the card is lost and you draw 1."
+      }
+    },
+    "ready": {
+      "title": "You’re ready",
+      "body": "Wrong cards are allowed but cost you a card — no hints, like a real table. The full rules are in Profile › How to play.",
+      "practice": "Practice against bots",
+      "home": "Go to Home"
+    },
+    "web": {
+      "title": "How to play {product}",
+      "intro": "A fast card game for 2 or 4 players, played with friends and voice. Here is everything you need — the app plays the referee.",
+      "open": "Open {product}",
+      "languages": "Language"
+    }
+  },
+  "about": {
+    "title": "About {product}",
+    "version": "Version {version}",
+    "by": "Designed & built by",
+    "visit": "Visit website",
+    "coins": "Coins are play money. They can’t be bought or cashed out.",
+    "language": "Language",
+    "howToPlay": "How to play",
+    "settings": "Settings"
   }
 }

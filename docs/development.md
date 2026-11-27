@@ -116,6 +116,21 @@ dev` does not. A new inline script needs no manual step: the next build hashes i
 - With `E2E=1` a dropped seat waits 3 s, not 60 s, before the bot plays it. The e2e web
   server runs `pnpm db:migrate:local` before `wrangler dev`, so match rows are written.
 
+### Motion and how to play
+
+- Table animations follow the store: test them through `receiveTableMessage` with fake
+  timers (`features/table/animations.test.ts`). In e2e, reduced motion is
+  `page.emulateMedia({ reducedMotion: "reduce" })`; `tests/e2e/motion.spec.ts` records
+  every animation on the table and fails on any that moves.
+- New table moments: add the kind and duration in `animation-queue.ts`, the element in
+  `animation-layer.tsx` (transform/opacity only, `tk-anim` classes from `motion.css`), a
+  caption in `game-view.tsx` and the sound in `effects.ts`.
+- Rules copy lives in `features/howto/content.ts`; each section names the rule IDs it
+  states, and a test checks that each ID is named in the engine, protocol or table code.
+- The first-launch prompt shows once per device (`localStorage` `tornika.howto.v1`);
+  remove the key to see it again. The designer's site is `CREDIT_URL` in
+  `apps/web/src/lib/config.ts`.
+
 ### Static checks
 
 - `pnpm typecheck`: `tsc -b` over the root `tsconfig.json`, which references every

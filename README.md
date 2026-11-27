@@ -12,7 +12,13 @@ Arabic (right-to-left), French and English.
 > friends join, sit, mark ready and play full matches on a portrait table with
 > lift-and-play and drag-to-play, suit choice, Last card, misplays and penalties. Results,
 > Play again, Leave, a held seat with a bot after a disconnect, reconnecting, and
-> spectators work. The server engine enforces every rule; the local quality gate, the
+> spectators work. The table animates every move (deal, play, draw, sleep, attack,
+> suit change, win) with short synthesised sounds, Android haptics and a reduced-motion
+> mode with captions; a table settings sheet holds sound, haptics and motion. Newcomers
+> are offered an eight-step walkthrough on a practice table after picking a character;
+> the rules are in the app (three screens) and on the public page `/how-to-play` (ar,
+> fr, en), and Settings and About carry the designer credit. The server engine enforces
+> every rule; the local quality gate, the
 > design system and the deploy pipeline exist, and every merge to `main` deploys
 > production (`https://tornika.mohamedabdelahi2002.workers.dev`), checked by a smoke test
 > that rolls back on failure. Staging also serves a voice lab (`/lab`, with an Arabic
@@ -82,12 +88,17 @@ Production is deployed only by Cloudflare Workers Builds on merge to `main`
 
 ```
 apps/
-  web/          Next.js static export: entry routes / and /r/[code], screens (the
+  web/          Next.js static export: entry routes / and /r/[code] (route group
+                (app)) and the public /how-to-play[/fr|/en] page (its own root
+                layout per language), screens (the
                 in-memory screen stack, splash, language and character pickers, Home
                 with its Play tab and sheets, the table screen: guest name, sit, lobby,
-                game, results, closed), i18n (ar/fr/en catalogues), lib (table socket
-                client, guest identity, audio and wake lock), components (ui/ = shadcn),
-                features/table (store, session, hand gestures, suit picker, turn ring),
+                game, results, closed; rules, walkthrough, settings, about), i18n
+                (ar/fr/en catalogues), lib (table socket client, guest identity, audio
+                effects, haptics, device settings, wake lock), components (ui/ =
+                shadcn; credit link), features/table (store, session, animation queue,
+                hand gestures, suit picker, turn ring), features/howto (rules content,
+                walkthrough script),
                 styles (tokens, fonts), dev/ (the component gallery at /dev/components),
                 lab/ (the staging-only voice lab at /lab)
   server/       Cloudflare Worker: static assets, /api/* (health, version, telemetry,

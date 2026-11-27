@@ -25,6 +25,16 @@
     "guest": true
   },
   {
+    "name": "How to play page (ar)",
+    "path": "/how-to-play",
+    "ready": "main"
+  },
+  {
+    "name": "How to play page (en)",
+    "path": "/how-to-play/en",
+    "ready": "main"
+  },
+  {
     "name": "Component gallery (ar)",
     "path": "/dev/components?lang=ar",
     "ready": "main[data-ready=true]"
