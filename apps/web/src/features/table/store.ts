@@ -109,8 +109,7 @@ export function reduceTable(state: TableData, message: TableServerMessage): Tabl
       };
     case "ack":
     case "chat.message":
-    case "chat.reaction":
-    case "chat.sticker":
+    case "chat.history":
     case "chat.typing":
     case "voice.joined":
     case "voice.subscriptions":

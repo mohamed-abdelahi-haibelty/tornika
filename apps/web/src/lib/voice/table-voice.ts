@@ -264,8 +264,7 @@ export function receiveTableVoice(message: TableServerMessage): void {
       return;
     case "ack":
     case "chat.message":
-    case "chat.reaction":
-    case "chat.sticker":
+    case "chat.history":
     case "chat.typing":
     case "events":
     case "lobby":

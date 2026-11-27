@@ -32,12 +32,13 @@ import {
   encode,
   PROTOCOL_VERSION,
   tableClientMessageSchema,
+  type ChatEntry,
   type ClientAction,
   type ErrorCode,
   type TableClientMessage,
   type TableServerMessage,
 } from "@tornika/protocol";
-import { RATE_LIMITS, TIMERS } from "@tornika/protocol/config";
+import { CHAT_HISTORY_BATCH, RATE_LIMITS, TIMERS } from "@tornika/protocol/config";
 import { z } from "zod";
 import { payouts } from "../features/economy/lib/payout";
 import { getBalance, lock, openEscrow, refundEscrow, settle } from "../features/economy/service";
@@ -60,6 +61,8 @@ import { createSfu } from "../features/voice/sfu-client";
 import { logError, logInfo } from "../lib/log";
 import { slidingWindow } from "../lib/ratelimit";
 import { randomHex, sha256Hex } from "../lib/tokens";
+import { ChatStorage } from "./chat-storage";
+import { chatIsMuted } from "../features/chat/service";
 import { TableStorage, type SeatRow, type Snapshot, type TableMeta } from "./table-storage";
 
 /** Close codes: 1008 = policy violation (RFC 6455); 4000+ are ours. */
@@ -87,6 +90,7 @@ const attachmentSchema = z.object({
   role: z.enum(["visitor", "player", "spectator"]),
   seat: z.literal([0, 1, 2, 3]).nullable(),
   voice: voiceStateSchema.nullish(),
+  lastTyping: z.number().optional(),
 });
 const VOICE_RESUME_MS = 15_000;
 
@@ -135,6 +139,7 @@ function botPlays(row: SeatRow | undefined): boolean {
 export class TableDO extends DurableObject<Env> {
   private readonly store: TableStorage;
   private readonly voice: VoiceBroker;
+  private readonly chat: ChatStorage;
   /** True only while the bots play a match out inside one alarm (never across a wake). */
   private playingOut = false;
   /** True while a staked deal locks stakes (D1 calls let other messages in meanwhile). */
@@ -143,6 +148,7 @@ export class TableDO extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.store = new TableStorage(ctx.storage);
+    this.chat = new ChatStorage(ctx.storage);
     this.voice = new VoiceBroker({
       sockets: () => this.ctx.getWebSockets(),
       role: (ws) => {
@@ -279,6 +285,7 @@ export class TableDO extends DurableObject<Env> {
       now >= meta.emptySince + TIMERS.emptyTableDeleteMs
     ) {
       await this.store.deleteAll();
+      this.chat.reset();
       return;
     }
     await this.scheduleAlarm();
@@ -346,9 +353,11 @@ export class TableDO extends DurableObject<Env> {
         await this.leave(ws, joined, meta, message);
         return;
       case "chat.send":
-      case "chat.react":
-      case "chat.sticker":
+        await this.sendChat(ws, message);
+        return;
       case "chat.typing":
+        this.chatTyping(ws);
+        return;
       case "telemetry":
         // Areas this table does not handle yet are refused, never half-applied.
         this.fail(ws, "VALIDATION", message);
@@ -449,6 +458,7 @@ export class TableDO extends DurableObject<Env> {
     this.attach(ws, me);
     await this.scheduleAlarm();
     this.send(ws, { type: "welcome", protocol: PROTOCOL_VERSION, role: me.role, seat });
+    if (me.role === "player") this.sendChatHistory(ws, false);
     this.sendLobby(meta, seat === null ? ws : undefined);
     const snapshot = this.store.snapshot();
     if (snapshot !== null) this.sendSnapshot(ws, me, snapshot.state);
@@ -508,6 +518,7 @@ export class TableDO extends DurableObject<Env> {
       seat: message.seat,
       seatToken,
     });
+    this.sendChatHistory(ws, false);
     this.sendLobby(meta);
     // A guest's sit keeps their chosen name on their profile (data model), after every
     // reply, so nothing of the table waits on D1.
@@ -645,6 +656,7 @@ export class TableDO extends DurableObject<Env> {
     this.attach(ws, spectator);
     this.ack(ws, message);
     this.send(ws, { type: "welcome", protocol: PROTOCOL_VERSION, role: "spectator", seat: null });
+    this.sendChatHistory(ws, true);
     this.sendLobby(meta);
     const snapshot = this.store.snapshot();
     if (snapshot !== null) this.sendSnapshot(ws, spectator, snapshot.state);
@@ -686,6 +698,89 @@ export class TableDO extends DurableObject<Env> {
     this.store.setSpectatorChat(message.value);
     this.ack(ws, message);
     this.sendLobby({ ...meta, spectatorChat: message.value });
+  }
+
+  private sendChatHistory(ws: WebSocket, spectator: boolean): void {
+    const history = this.chat.history(spectator);
+    if (history.length === 0) {
+      this.send(ws, { type: "chat.history", reset: true, messages: [] });
+      return;
+    }
+    for (let offset = 0; offset < history.length; offset += CHAT_HISTORY_BATCH) {
+      this.send(ws, {
+        type: "chat.history",
+        reset: offset === 0,
+        messages: history.slice(offset, offset + CHAT_HISTORY_BATCH),
+      });
+    }
+  }
+
+  private async sendChat(ws: WebSocket, message: Message<"chat.send">): Promise<void> {
+    const me = this.attachment(ws);
+    if (me.user === null || me.role === "visitor") {
+      this.fail(ws, "FORBIDDEN", message);
+      return;
+    }
+    const muted = await chatIsMuted(this.env, me.user.userId, Date.now());
+    const current = this.attachment(ws);
+    const meta = this.store.meta();
+    if (
+      meta === null ||
+      current.user?.userId !== me.user.userId ||
+      current.role !== me.role ||
+      current.seat !== me.seat ||
+      ws.readyState !== WebSocket.OPEN
+    )
+      return;
+    if (muted) {
+      this.fail(ws, "CHAT_MUTED", message);
+      return;
+    }
+    const entry: ChatEntry = {
+      id: crypto.randomUUID(),
+      channel: current.role === "spectator" && !meta.spectatorChat ? "spectators" : "table",
+      from: {
+        seat: current.seat,
+        name: me.user.name,
+        userId: me.user.guest ? null : me.user.userId,
+      },
+      content: message.content,
+      at: Date.now(),
+    };
+    const result = this.chat.record(me.user.userId, message.clientId, entry);
+    if (result === "limited") {
+      this.fail(ws, "RATE_LIMITED", message);
+      return;
+    }
+    this.ack(ws, message);
+    if (result === "duplicate") return;
+    for (const peer of this.ctx.getWebSockets()) {
+      const recipient = this.attachment(peer);
+      if (
+        recipient.role === "spectator" ||
+        (recipient.role === "player" && entry.channel === "table")
+      ) {
+        this.send(peer, { type: "chat.message", message: entry });
+      }
+    }
+  }
+
+  private chatTyping(ws: WebSocket): void {
+    const me = this.attachment(ws);
+    const now = Date.now();
+    if (
+      me.user === null ||
+      me.role !== "player" ||
+      me.seat === null ||
+      (me.lastTyping !== undefined && now - me.lastTyping < 1_000)
+    )
+      return;
+    this.attach(ws, { ...me, lastTyping: now });
+    for (const peer of this.ctx.getWebSockets()) {
+      if (peer !== ws && this.attachment(peer).role !== "visitor") {
+        this.send(peer, { type: "chat.typing", seat: me.seat });
+      }
+    }
   }
 
   /** A socket closed: its seat is away (never removed); the last one out starts the timer. */
@@ -1141,6 +1236,7 @@ export class TableDO extends DurableObject<Env> {
     for (const entry of this.store.parkedVoice())
       this.ctx.waitUntil(this.voice.expire(entry.state));
     await this.store.deleteAll();
+    this.chat.reset();
     for (const socket of this.ctx.getWebSockets()) this.tableGone(socket);
   }
 

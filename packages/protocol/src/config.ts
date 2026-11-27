@@ -168,3 +168,16 @@ export const SESSION = { expiresInS: 30 * 24 * 60 * 60, updateAgeS: 24 * 60 * 60
 
 /** Chat history kept while the table lives (P18). */
 export const CHAT_HISTORY = 100;
+
+/** The six table reactions from the design. */
+export const CHAT_REACTIONS = ["😂", "👏", "🔥", "😮", "😠", "❤️"] as const;
+/** Starter stickers use the free character's approved expression artwork. */
+export const STARTER_STICKERS = [
+  "happy",
+  "laughing",
+  "surprised",
+  "sad",
+  "smug",
+  "annoyed",
+] as const;
+export const CHAT_HISTORY_BATCH = 4;

@@ -43,11 +43,12 @@ const clientSamples: Record<string, Sample> = {
   rematch: { message: { type: "rematch", actionId: ACTION_ID } },
   leave: { message: { type: "leave", actionId: ACTION_ID } },
   "chat.send": {
-    message: { type: "chat.send", actionId: ACTION_ID, channel: "table", text: "مرحبا" },
-  },
-  "chat.react": { message: { type: "chat.react", actionId: ACTION_ID, reaction: 5 } },
-  "chat.sticker": {
-    message: { type: "chat.sticker", actionId: ACTION_ID, pack: "starter", sticker: 3 },
+    message: {
+      type: "chat.send",
+      actionId: ACTION_ID,
+      clientId: ACTION_ID,
+      content: { kind: "text", body: "Hi" },
+    },
   },
   "chat.typing": { message: { type: "chat.typing" } },
   "voice.join": { message: { type: "voice.join" } },
@@ -124,15 +125,16 @@ const serverSamples: Record<string, Sample> = {
   "chat.message": {
     message: {
       type: "chat.message",
-      id: "m1",
-      channel: "spectators",
-      from: { seat: null, name: "Guest 7" },
-      text: "hello",
-      at: 1_764_000_000_000,
+      message: {
+        id: EXCHANGE,
+        channel: "table",
+        from: { seat: 1, name: "Mona", userId: null },
+        at: 100,
+        content: { kind: "text", body: "مرحبا" },
+      },
     },
   },
-  "chat.reaction": { message: { type: "chat.reaction", seat: 1, reaction: 0 } },
-  "chat.sticker": { message: { type: "chat.sticker", seat: 1, pack: "starter", sticker: 0 } },
+  "chat.history": { message: { type: "chat.history", reset: true, messages: [] } },
   "chat.typing": { message: { type: "chat.typing", seat: 3 } },
   "voice.joined": {
     message: { type: "voice.joined", publish: true, receive: true, resume: EXCHANGE },
@@ -181,8 +183,8 @@ describe("table message details", () => {
       tableClientMessageSchema.safeParse({
         type: "chat.send",
         actionId: ACTION_ID,
-        channel: "table",
-        text: "x".repeat(201),
+        clientId: ACTION_ID,
+        content: { kind: "text", body: "x".repeat(201) },
       }).success,
     ).toBe(false);
     expect(
@@ -201,14 +203,14 @@ describe("table message details", () => {
   });
 
   it("R13.1 there is no private team channel: chat goes to the table or the spectators", () => {
-    const chat = (channel: string) => ({
+    const chat = {
       type: "chat.send",
       actionId: ACTION_ID,
-      channel,
-      text: "hi",
-    });
-    expect(tableClientMessageSchema.safeParse(chat("table")).success).toBe(true);
-    expect(tableClientMessageSchema.safeParse(chat("team")).success).toBe(false);
+      clientId: ACTION_ID,
+      content: { kind: "text", body: "hi" },
+    };
+    expect(tableClientMessageSchema.safeParse(chat).success).toBe(true);
+    expect(tableClientMessageSchema.safeParse({ ...chat, channel: "team" }).success).toBe(false);
   });
 
   it("a private stake is Friendly or a multiple of 100 from 100 to 1,000,000", () => {

@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { LIMITS, NAMES, PRIVATE_STAKE } from "./config";
+import {
+  CHAT_HISTORY_BATCH,
+  CHAT_REACTIONS,
+  LIMITS,
+  NAMES,
+  PRIVATE_STAKE,
+  STARTER_STICKERS,
+} from "./config";
 import { ERROR_CODES } from "./errors";
 import {
   actionIdSchema,
@@ -91,12 +98,20 @@ export const projectedEventSchema = z.discriminatedUnion("type", [
 // ── Shared pieces ───────────────────────────────────────────────────────────────────
 
 const chatChannel = z.enum(["table", "spectators"]);
-const chatText = z.string().min(1).max(LIMITS.chatChars);
+const chatText = z.string().trim().min(1).max(LIMITS.chatChars);
 const reaction = z
   .int()
   .min(0)
-  .max(LIMITS.reactions - 1);
-const sticker = z.int().min(0).max(63);
+  .max(CHAT_REACTIONS.length - 1);
+const sticker = z
+  .int()
+  .min(0)
+  .max(STARTER_STICKERS.length - 1);
+const chatContentSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("text"), body: chatText }),
+  z.strictObject({ kind: z.literal("reaction"), body: reaction }),
+  z.strictObject({ kind: z.literal("sticker"), body: sticker }),
+]);
 /** The phone's two voice sessions: one publishes, one receives (voice-and-platform). */
 const voiceSession = z.enum(["publish", "receive"]);
 const voiceMid = z.string().regex(/^[a-zA-Z0-9_-]{1,32}$/);
@@ -133,6 +148,19 @@ const occupantSchema = z.strictObject({
   ready: z.boolean(),
   connected: z.boolean(),
 });
+
+export const chatEntrySchema = z.strictObject({
+  id: z.uuid(),
+  channel: chatChannel,
+  from: z.strictObject({
+    seat: nullableSeat,
+    name: displayName,
+    userId: z.string().min(1).max(64).nullable(),
+  }),
+  content: chatContentSchema,
+  at: z.int().min(0),
+});
+export type ChatEntry = z.infer<typeof chatEntrySchema>;
 
 // ── Client → server ─────────────────────────────────────────────────────────────────
 
@@ -176,15 +204,8 @@ export const tableClientMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("chat.send"),
     actionId: actionIdSchema,
-    channel: chatChannel,
-    text: chatText,
-  }),
-  z.strictObject({ type: z.literal("chat.react"), actionId: actionIdSchema, reaction }),
-  z.strictObject({
-    type: z.literal("chat.sticker"),
-    actionId: actionIdSchema,
-    pack: itemIdSchema,
-    sticker,
+    clientId: actionIdSchema,
+    content: chatContentSchema,
   }),
   z.strictObject({ type: z.literal("chat.typing") }),
   z.strictObject({ type: z.literal("voice.join") }),
@@ -261,21 +282,11 @@ export const tableServerMessageSchema = z.discriminatedUnion("type", [
     host: nullableSeat,
     settings: z.strictObject({ mode: modeSchema, stake: stakeSchema, spectatorChat: z.boolean() }),
   }),
+  z.strictObject({ type: z.literal("chat.message"), message: chatEntrySchema }),
   z.strictObject({
-    type: z.literal("chat.message"),
-    id: z.string().min(1).max(64),
-    channel: chatChannel,
-    /** `seat` is `null` for a spectator. */
-    from: z.strictObject({ seat: nullableSeat, name: displayName }),
-    text: chatText,
-    at: z.int().min(0),
-  }),
-  z.strictObject({ type: z.literal("chat.reaction"), seat: seatSchema, reaction }),
-  z.strictObject({
-    type: z.literal("chat.sticker"),
-    seat: seatSchema,
-    pack: itemIdSchema,
-    sticker,
+    type: z.literal("chat.history"),
+    reset: z.boolean(),
+    messages: z.array(chatEntrySchema).max(CHAT_HISTORY_BATCH),
   }),
   z.strictObject({ type: z.literal("chat.typing"), seat: seatSchema }),
   z.strictObject({
