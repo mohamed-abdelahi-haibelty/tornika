@@ -45,7 +45,7 @@ test.describe("table motion", () => {
           const name = animation instanceof CSSAnimation ? animation.animationName : "script";
           const target = effect.target instanceof Element ? effect.target.className : "";
           const moved = effect.getKeyframes().some((frame) => "transform" in frame);
-          seen.push(`${moved ? "transform" : "opacity"} ${name} ${String(target)}`);
+          seen.push(`${moved ? "transform" : "opacity"} ${name} ${target}`);
         }
       };
       new MutationObserver(sample).observe(table, { subtree: true, childList: true });
