@@ -1,12 +1,14 @@
 /** Identity writes around Better Auth: profiles, sign-up limits and guest upgrades (D1). */
+import { type AccountMe, avatarSchema } from "@tornika/protocol";
 import { DEFAULT_AVATAR, RATE_LIMITS } from "@tornika/protocol/config";
 import { and, count, eq, gt, type SQL } from "drizzle-orm";
 import { getDb } from "../../lib/db";
 import { passkey, user } from "../../lib/db/auth-schema";
-import { profile, signupEvent } from "../../lib/db/schema";
+import { matchPlayer, profile, signupEvent } from "../../lib/db/schema";
 import { clientIp } from "../../lib/ratelimit";
 import { sha256Hex } from "../../lib/tokens";
-import { languageFromHeader } from "./lib/language";
+import { type Language, languageFromHeader } from "./lib/language";
+import { checkUsername, normalizeUsername } from "./lib/username";
 
 /** The cookie holding this device's random ID (set by the web app), for sign-up limits. */
 export const DEVICE_COOKIE = "tornika_device";
@@ -148,4 +150,106 @@ export async function accountAppearance(
     name: row.displayUsername ?? row.username ?? row.name,
     avatar: row.avatar ?? DEFAULT_AVATAR,
   };
+}
+
+/** The session's user as the app shows them (`GET /api/account/me`). */
+export async function accountMe(env: Env, userId: string): Promise<AccountMe | null> {
+  const [row] = await getDb(env)
+    .select({
+      isAnonymous: user.isAnonymous,
+      displayUsername: user.displayUsername,
+      username: user.username,
+      avatar: profile.avatarId,
+      language: profile.language,
+      level: profile.level,
+    })
+    .from(user)
+    .leftJoin(profile, eq(profile.userId, user.id))
+    .where(eq(user.id, userId));
+  if (row === undefined) return null;
+  const avatar = avatarSchema.safeParse(row.avatar);
+  return {
+    userId,
+    guest: row.isAnonymous === true,
+    username: row.displayUsername ?? row.username,
+    avatar: avatar.success ? avatar.data : DEFAULT_AVATAR,
+    language: row.language ?? "ar",
+    level: row.level ?? 1,
+  };
+}
+
+export async function updateProfile(
+  env: Env,
+  userId: string,
+  change: { avatar?: string | undefined; language?: Language | undefined },
+  now: number,
+): Promise<void> {
+  await getDb(env)
+    .update(profile)
+    .set({
+      ...(change.avatar === undefined ? {} : { avatarId: change.avatar }),
+      ...(change.language === undefined ? {} : { language: change.language }),
+      updatedAt: now,
+    })
+    .where(eq(profile.userId, userId));
+}
+
+/** Whether nobody else holds `username` (compared in its unique form). */
+export async function usernameAvailable(
+  env: Env,
+  username: string,
+  exceptUserId: string,
+): Promise<boolean> {
+  const [row] = await getDb(env)
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.username, normalizeUsername(username)));
+  return row === undefined || row.id === exceptUserId;
+}
+
+export type UsernameResult =
+  { ok: true } | { ok: false; code: "USERNAME_INVALID" | "USERNAME_TAKEN" };
+
+/** Sets the caller's public handle (Interpretation 18): unique ignoring case. */
+export async function setUsername(
+  env: Env,
+  userId: string,
+  username: string,
+  now: number,
+): Promise<UsernameResult> {
+  if (!checkUsername(username)) return { ok: false, code: "USERNAME_INVALID" };
+  if (!(await usernameAvailable(env, username, userId)))
+    return { ok: false, code: "USERNAME_TAKEN" };
+  try {
+    await getDb(env)
+      .update(user)
+      .set({
+        username: normalizeUsername(username),
+        displayUsername: username,
+        updatedAt: new Date(now),
+      })
+      .where(eq(user.id, userId));
+  } catch (error) {
+    // Two players taking the same name at once: the unique index decides.
+    if (error instanceof Error && error.message.includes("UNIQUE")) {
+      return { ok: false, code: "USERNAME_TAKEN" };
+    }
+    throw error;
+  }
+  return { ok: true };
+}
+
+/**
+ * Account deletion (security-privacy: Personal Data): match rows keep the result but point
+ * to an anonymous placeholder; deleting the user removes the profile, sessions (every
+ * device is signed out), linked Google accounts and passkeys through the foreign keys.
+ * One batch, so nothing is half-deleted.
+ */
+export async function deleteAccount(env: Env, userId: string): Promise<void> {
+  const db = getDb(env);
+  const placeholder = `deleted_${crypto.randomUUID()}`;
+  await db.batch([
+    db.update(matchPlayer).set({ userId: placeholder }).where(eq(matchPlayer.userId, userId)),
+    db.delete(user).where(eq(user.id, userId)),
+  ]);
 }

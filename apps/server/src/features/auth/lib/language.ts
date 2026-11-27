@@ -1,5 +1,6 @@
+import { LANGUAGES } from "@tornika/protocol/config";
+
 /** The interface languages a profile can hold (data model: `profile.language`). */
-export const LANGUAGES = ["ar", "fr", "en"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 function isLanguage(tag: string): tag is Language {

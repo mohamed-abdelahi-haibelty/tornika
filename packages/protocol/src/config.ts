@@ -123,8 +123,30 @@ export const NAMES = {
   reserved: ["admin", PRODUCT_NAME.toLowerCase(), "moderator", "support", "system"],
 } as const;
 
-/** The avatar of a new profile: the first of the free characters (Interpretation 5). */
-export const DEFAULT_AVATAR = "yuki";
+/** The 15 characters, all free for everyone (Interpretation 5); their names live in the app. */
+export const AVATARS = [
+  "yuki",
+  "seira",
+  "mika",
+  "riku",
+  "nara",
+  "zuri",
+  "amara",
+  "theo",
+  "kai",
+  "jalen",
+  "noor",
+  "ren",
+  "sol",
+  "ines",
+  "jun",
+] as const;
+
+/** The avatar of a new profile: the first of the free characters. */
+export const DEFAULT_AVATAR = AVATARS[0];
+
+/** The interface languages; Arabic first and the default. */
+export const LANGUAGES = ["ar", "fr", "en"] as const;
 
 /** Sessions: 30 days, extended at most once a day while the player keeps coming back. */
 export const SESSION = { expiresInS: 30 * 24 * 60 * 60, updateAgeS: 24 * 60 * 60 } as const;
