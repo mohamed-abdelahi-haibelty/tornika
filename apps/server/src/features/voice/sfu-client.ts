@@ -1,6 +1,6 @@
 /**
- * The Realtime SFU HTTPS API (https://developers.cloudflare.com/realtime/sfu/api/), as the
- * lab room uses it. Only the server calls it: the App Secret never leaves the Worker.
+ * The Realtime SFU HTTPS API (https://developers.cloudflare.com/realtime/sfu/api/), used by
+ * the table and staging lab. Only the server calls it: the App Secret never leaves the Worker.
  * Every response is parsed; an HTTP failure, a top-level `errorCode` or a failed track
  * throws `SfuError`.
  */
@@ -12,7 +12,10 @@ const descriptionSchema = z.object({ type: z.enum(["offer", "answer"]), sdp: z.s
 export type SessionDescription = z.infer<typeof descriptionSchema>;
 
 const failure = { errorCode: z.string().optional(), errorDescription: z.string().optional() };
-const newSessionSchema = z.object({ sessionId: z.string().min(1), ...failure });
+const newSessionSchema = z.object({
+  sessionId: z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/),
+  ...failure,
+});
 const tracksSchema = z.object({
   ...failure,
   requiresImmediateRenegotiation: z.boolean().optional(),
@@ -67,6 +70,7 @@ export interface Sfu {
 export function createSfu(
   env: { SFU_APP_ID?: string; SFU_APP_SECRET?: string },
   fetcher: typeof fetch = fetch,
+  retryDelays: readonly number[] = [],
 ): Sfu | null {
   const credentials = credentialsSchema.safeParse(env);
   if (!credentials.success) return null;
@@ -78,11 +82,22 @@ export function createSfu(
     body: unknown,
     schema: Schema,
   ): Promise<z.infer<Schema>> {
-    const response = await fetcher(`${BASE_URL}/${appId}/${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    });
+    const request = () =>
+      fetcher(`${BASE_URL}/${appId}/${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(5_000),
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+    let response = await request();
+    // A throttle explicitly rejects the request. An ambiguous network failure may
+    // have allocated tracks already, so its caller must replace the connection.
+    for (const delay of retryDelays) {
+      if (response.status !== 429) break;
+      await response.body?.cancel();
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      response = await request();
+    }
     const json: unknown = await response.json().catch(() => null);
     const parsed = schema.safeParse(json);
     if (!parsed.success) throw new SfuError(response.status, "BAD_RESPONSE");

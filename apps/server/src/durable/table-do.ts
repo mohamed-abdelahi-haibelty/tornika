@@ -309,6 +309,9 @@ export class TableDO extends DurableObject<Env> {
       case "chat.react":
       case "chat.sticker":
       case "chat.typing":
+      case "voice.leave":
+      case "voice.restart":
+      case "voice.published":
       case "voice.join":
       case "voice.offer":
       case "voice.answer":

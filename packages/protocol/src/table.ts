@@ -99,6 +99,8 @@ const reaction = z
 const sticker = z.int().min(0).max(63);
 /** The phone's two voice sessions: one publishes, one receives (voice-and-platform). */
 const voiceSession = z.enum(["publish", "receive"]);
+const voiceMid = z.string().regex(/^[a-zA-Z0-9_-]{1,32}$/);
+const exchange = z.uuid();
 const sdp = z.string().min(1).max(LIMITS.voiceSignalBytes);
 const displayName = z.string().min(1).max(LIMITS.nameChars);
 
@@ -185,8 +187,21 @@ export const tableClientMessageSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({ type: z.literal("chat.typing") }),
   z.strictObject({ type: z.literal("voice.join") }),
-  z.strictObject({ type: z.literal("voice.offer"), session: voiceSession, sdp }),
-  z.strictObject({ type: z.literal("voice.answer"), session: voiceSession, sdp }),
+  z.strictObject({
+    type: z.literal("voice.offer"),
+    session: voiceSession,
+    sdp,
+    mid: voiceMid.optional(),
+  }),
+  z.strictObject({
+    type: z.literal("voice.answer"),
+    session: voiceSession,
+    sdp,
+    exchange: exchange.optional(),
+  }),
+  z.strictObject({ type: z.literal("voice.leave") }),
+  z.strictObject({ type: z.literal("voice.restart") }),
+  z.strictObject({ type: z.literal("voice.published"), exchange }),
   z.strictObject({
     type: z.literal("voice.subscriptions"),
     seats: z.array(seatSchema).max(4),
@@ -253,8 +268,23 @@ export const tableServerMessageSchema = z.discriminatedUnion("type", [
     sticker,
   }),
   z.strictObject({ type: z.literal("chat.typing"), seat: seatSchema }),
-  z.strictObject({ type: z.literal("voice.offer"), session: voiceSession, sdp }),
-  z.strictObject({ type: z.literal("voice.answer"), session: voiceSession, sdp }),
+  z.strictObject({ type: z.literal("voice.joined"), publish: z.boolean(), receive: z.boolean() }),
+  z.strictObject({
+    type: z.literal("voice.offer"),
+    session: voiceSession,
+    sdp,
+    exchange: exchange.optional(),
+  }),
+  z.strictObject({
+    type: z.literal("voice.answer"),
+    session: voiceSession,
+    sdp,
+    exchange: exchange.optional(),
+  }),
+  z.strictObject({
+    type: z.literal("voice.subscriptions"),
+    tracks: z.array(z.strictObject({ seat: seatSchema, mid: voiceMid })).max(4),
+  }),
   z.strictObject({ type: z.literal("voice.muted"), seat: seatSchema, muted: z.boolean() }),
 ]);
 export type TableServerMessage = z.infer<typeof tableServerMessageSchema>;

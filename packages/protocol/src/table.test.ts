@@ -49,6 +49,11 @@ const clientSamples: Record<string, Sample> = {
   },
   "chat.typing": { message: { type: "chat.typing" } },
   "voice.join": { message: { type: "voice.join" } },
+  "voice.leave": { message: { type: "voice.leave" } },
+  "voice.restart": { message: { type: "voice.restart" } },
+  "voice.published": {
+    message: { type: "voice.published", exchange: "00000000-0000-4000-8000-000000000000" },
+  },
   "voice.offer": { message: { type: "voice.offer", session: "publish", sdp: SDP } },
   "voice.answer": { message: { type: "voice.answer", session: "receive", sdp: SDP } },
   "voice.subscriptions": { message: { type: "voice.subscriptions", seats: [0, 2] } },
@@ -116,6 +121,10 @@ const serverSamples: Record<string, Sample> = {
   "chat.reaction": { message: { type: "chat.reaction", seat: 1, reaction: 0 } },
   "chat.sticker": { message: { type: "chat.sticker", seat: 1, pack: "starter", sticker: 0 } },
   "chat.typing": { message: { type: "chat.typing", seat: 3 } },
+  "voice.joined": { message: { type: "voice.joined", publish: true, receive: true } },
+  "voice.subscriptions": {
+    message: { type: "voice.subscriptions", tracks: [{ seat: 1, mid: "0" }] },
+  },
   "voice.offer": { message: { type: "voice.offer", session: "receive", sdp: SDP } },
   "voice.answer": { message: { type: "voice.answer", session: "publish", sdp: SDP } },
   "voice.muted": { message: { type: "voice.muted", seat: 2, muted: false } },

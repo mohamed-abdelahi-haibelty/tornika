@@ -109,6 +109,8 @@ export function followTableUpdate(
     case "chat.reaction":
     case "chat.sticker":
     case "chat.typing":
+    case "voice.joined":
+    case "voice.subscriptions":
     case "voice.offer":
     case "voice.answer":
     case "voice.muted":
