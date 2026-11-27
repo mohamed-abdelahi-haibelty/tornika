@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-/** The staging build adds the voice lab (`app/lab/page.lab.tsx`); production never has it. */
+/** The staging build adds the voice lab (`app/(app)/lab/page.lab.tsx`); production never has it. */
 const withLab = process.env["TORNIKA_LAB"] === "1";
 
 const nextConfig: NextConfig = {

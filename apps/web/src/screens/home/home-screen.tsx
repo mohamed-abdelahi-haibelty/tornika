@@ -3,6 +3,8 @@
 import { useTranslations } from "use-intl";
 import { ConnectionBanner } from "@/components/connection-banner";
 import { Alert } from "@/components/ui/alert";
+import { BookOpen, Play, Settings } from "lucide-react";
+import { ListGroup, ListRow } from "@/components/list-row";
 import { Panel } from "@/components/panel";
 import { PRODUCT_NAME } from "@/lib/config";
 import { useNotices } from "@/lib/notices-store";
@@ -21,6 +23,7 @@ export function HomeScreen({ tab }: { tab: Tab }) {
   const online = useOnline();
   const banner = useNotices((state) => state.banner);
   const replace = useNavigator((state) => state.replace);
+  const push = useNavigator((state) => state.push);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -44,6 +47,34 @@ export function HomeScreen({ tab }: { tab: Tab }) {
               <p className="text-title font-semibold">{t(`screens.${tab}.emptyTitle`)}</p>
               <p className="text-body text-muted">{t(`screens.${tab}.emptyBody`)}</p>
             </Panel>
+            {tab === "profile" && (
+              <ListGroup>
+                <ListRow
+                  icon={<BookOpen aria-hidden />}
+                  title={t("about.howToPlay")}
+                  chevron
+                  onClick={() => {
+                    push({ name: "rules", page: 0 });
+                  }}
+                />
+                <ListRow
+                  icon={<Play aria-hidden />}
+                  title={t("howto.replay")}
+                  chevron
+                  onClick={() => {
+                    push({ name: "walkthrough" });
+                  }}
+                />
+                <ListRow
+                  icon={<Settings aria-hidden />}
+                  title={t("about.settings")}
+                  chevron
+                  onClick={() => {
+                    push({ name: "settings" });
+                  }}
+                />
+              </ListGroup>
+            )}
           </>
         )}
       </main>

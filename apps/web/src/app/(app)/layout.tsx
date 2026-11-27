@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { PRODUCT_NAME } from "@/lib/config";
 import { LOCALE_BOOT_SCRIPT } from "@/lib/locale";
-import "./globals.css";
+import "../globals.css";
 
 export const metadata: Metadata = {
   title: PRODUCT_NAME,

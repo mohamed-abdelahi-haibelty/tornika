@@ -13,6 +13,8 @@ import {
   EXPRESSIONS,
 } from "@/lib/characters";
 import { chooseCharacter, currentGuest } from "@/lib/guest";
+import { howtoOffered } from "@/features/howto/flag";
+import { HowtoPrompt } from "./howto/howto-prompt";
 import { goHome } from "./start";
 
 /** First launch, after the language: pick the character that shows at every table. */
@@ -20,6 +22,7 @@ export function CharacterScreen() {
   const t = useTranslations("character");
   const [character, setCharacter] = useState<CharacterKey>(currentGuest()?.character ?? "yuki");
   const name = characterName(character);
+  const [prompt, setPrompt] = useState(false);
 
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-[max(env(safe-area-inset-top),--spacing(14))] pb-[max(env(safe-area-inset-bottom),--spacing(11.5))]">
@@ -65,11 +68,14 @@ export function CharacterScreen() {
         className="mt-auto"
         onClick={() => {
           chooseCharacter(character);
-          goHome();
+          // First launch on this device: offer the walkthrough before Home (P39).
+          if (howtoOffered()) goHome();
+          else setPrompt(true);
         }}
       >
         {t("playAs", { name })}
       </Button>
+      <HowtoPrompt open={prompt} />
     </main>
   );
 }

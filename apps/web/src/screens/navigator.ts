@@ -13,7 +13,11 @@ export type Screen =
   | { name: "language" }
   | { name: "character" }
   | { name: "home"; tab: Tab }
-  | { name: "table"; code: string; watch: boolean };
+  | { name: "table"; code: string; watch: boolean }
+  | { name: "rules"; page: 0 | 1 | 2 }
+  | { name: "walkthrough" }
+  | { name: "about" }
+  | { name: "settings" };
 
 /** A bottom sheet over the current screen. */
 export type Sheet =

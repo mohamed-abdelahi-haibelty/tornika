@@ -14,12 +14,22 @@
     "apps/web/src/components",
     "apps/web/src/features/table",
     "apps/web/src/dev",
-    "apps/web/src/app/dev",
+    "apps/web/src/app/(app)/dev",
     "apps/web/src/styles",
     "apps/web/src/lib",
     "apps/server/src/index.ts"
   ],
   "tests/e2e/entry.spec.ts": ["apps/web/src/app", "apps/web/src/screens", "apps/server/src"],
+  "tests/e2e/howto.spec.ts": [
+    "apps/web/src/screens",
+    "apps/web/src/features/howto",
+    "apps/web/src/features/table",
+    "apps/web/src/components",
+    "apps/web/src/app",
+    "apps/web/src/i18n",
+    "apps/web/src/lib",
+    "packages/engine/src"
+  ],
   "tests/e2e/lab-absent.spec.ts": [
     "apps/web/next.config.ts",
     "apps/web/src/app",

@@ -2,9 +2,10 @@
 
 import { mayDeclareSuit, mustDeclareSuit } from "@tornika/engine";
 import { Crown, Layers, Moon, Play, Settings, TriangleAlert } from "lucide-react";
-import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useState } from "react";
 import type { AnimationJob } from "@/features/table/animation-queue";
 import { skipDeal, useAnimations } from "@/features/table/animations";
+import { useStageScale } from "@/features/table/use-stage-scale";
 import { useTranslations } from "use-intl";
 import { ConnectionBanner } from "@/components/connection-banner";
 import { Wordmark } from "@/components/wordmark";
@@ -32,38 +33,14 @@ import { haptic } from "@/lib/haptics";
 import { useMotion } from "@/lib/use-motion";
 import { cn } from "@/lib/utils";
 
-/** The design's table stage; it scales uniformly to fit the screen (ui-context). */
-const STAGE = { width: 390, height: 844 } as const;
 /** The smallest hit slice per card on screen (accessibility: 44 pt). */
 const MIN_HIT_PX = 44;
 const SUIT_KEYS = ["0", "1", "2", "3"] as const;
 /** Engine ranks, to read the view's plain-number rank as the engine's type. */
 const ENGINE_RANKS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 
-/** The uniform scale that fits the stage inside the element. */
-function useStageScale() {
-  const ref = useRef<HTMLElement>(null);
-  const [box, setBox] = useState({ scale: 1, top: 0 });
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (element === null) return;
-    const measure = () => {
-      const { width, height } = element.getBoundingClientRect();
-      const scale = Math.min(width / STAGE.width, height / STAGE.height);
-      setBox({ scale, top: Math.max(0, (height - STAGE.height * scale) / 2) });
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-  return [ref, box] as const;
-}
-
 /** Where each seat's block sits on the stage (physical: the table never mirrors). */
-const SEAT_PLACE: Record<Exclude<SeatPosition, "bottom">, string> = {
+export const SEAT_PLACE: Record<Exclude<SeatPosition, "bottom">, string> = {
   top: "top-23.5 left-1/2 -translate-x-1/2 flex-row items-start",
   left: "top-64 left-0.5 w-28 flex-col items-center",
   right: "top-64 right-0.5 w-28 flex-col items-center",

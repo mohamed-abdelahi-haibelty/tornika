@@ -18,6 +18,10 @@ import { ScreenErrorBoundary } from "./screen-error-boundary";
 import { SheetOutlet } from "./sheet-outlet";
 import { goHome, startApp } from "./start";
 import { TableScreen } from "./table/table-screen";
+import { AboutScreen } from "./howto/about-screen";
+import { RulesScreen } from "./howto/rules-screen";
+import { WalkthroughScreen } from "./howto/walkthrough-screen";
+import { SettingsScreen } from "./settings-screen";
 
 function renderScreen(screen: Screen) {
   switch (screen.name) {
@@ -29,6 +33,14 @@ function renderScreen(screen: Screen) {
       return <HomeScreen tab={screen.tab} />;
     case "table":
       return <TableScreen code={screen.code} watch={screen.watch} />;
+    case "rules":
+      return <RulesScreen page={screen.page} />;
+    case "walkthrough":
+      return <WalkthroughScreen />;
+    case "about":
+      return <AboutScreen />;
+    case "settings":
+      return <SettingsScreen />;
   }
 }
 

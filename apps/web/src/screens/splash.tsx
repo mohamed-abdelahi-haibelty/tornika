@@ -1,4 +1,5 @@
 import { Backdrop } from "@/components/backdrop";
+import { CreditLink } from "@/components/credit-link";
 import { Wordmark } from "@/components/wordmark";
 import ar from "@/i18n/ar.json";
 import en from "@/i18n/en.json";
@@ -22,6 +23,8 @@ html[data-ready] #splash{opacity:0;visibility:hidden}
 @keyframes splash-reveal{from{display:none;opacity:0}to{opacity:1}}
 #splash .tagline{display:none;font-size:15px;color:var(--color-muted)}
 html[lang=ar] #splash .tagline[lang=ar],html[lang=fr] #splash .tagline[lang=fr],html[lang=en] #splash .tagline[lang=en]{display:block}
+#splash .credit{position:absolute;inset-inline:16px;bottom:max(env(safe-area-inset-bottom),28px);display:none}
+html[lang=ar] #splash .credit[lang=ar],html[lang=fr] #splash .credit[lang=fr],html[lang=en] #splash .credit[lang=en]{display:block}
 @media (prefers-reduced-motion:reduce){#splash{transition:none}#splash .reveal{animation-duration:0s}}
 `;
 
@@ -60,6 +63,15 @@ export function Splash() {
               <p key={lang} lang={lang} className="tagline">
                 {messages.app.tagline}
               </p>
+            );
+          })}
+          {/* The splash is a hidden layer once the app shows: its link takes no focus. */}
+          {[ar, fr, en].map((messages, index) => {
+            const lang = (["ar", "fr", "en"] as const)[index];
+            return (
+              <div key={lang} lang={lang} className="credit">
+                <CreditLink label={messages.about.by} tabIndex={-1} />
+              </div>
             );
           })}
         </div>
