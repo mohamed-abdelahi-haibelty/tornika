@@ -14,6 +14,7 @@ export async function newPlayer(
   browser: Browser,
   locale: Locale,
   guest: Parameters<typeof seedDevice>[2] = {},
+  options: Parameters<typeof seedDevice>[3] = {},
 ): Promise<Page> {
   const use = test.info().project.use;
   const context = await browser.newContext({
@@ -30,7 +31,7 @@ export async function newPlayer(
     }),
   });
   const page = await context.newPage();
-  await seedDevice(page, locale, guest);
+  await seedDevice(page, locale, guest, options);
   return page;
 }
 

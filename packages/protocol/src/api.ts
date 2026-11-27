@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { tableCodeSchema } from "./hub";
-import { AVATARS, LANGUAGES } from "./config";
+import { AVATARS, LANGUAGES, LEDGER_TXN_KINDS } from "./config";
 import { modeSchema } from "./primitives";
 import { stakeSchema } from "./table";
 
@@ -90,3 +90,21 @@ export const claimResponseSchema = z.strictObject({
   streak: z.number().int().min(1).optional(),
 });
 export type ClaimResponse = z.infer<typeof claimResponseSchema>;
+
+/** `GET /api/wallet/history?cursor=`: the player's coin movements, newest first. */
+export const walletHistorySchema = z.strictObject({
+  items: z.array(
+    z.strictObject({
+      txnId: z.string().min(1).max(64),
+      kind: z.enum(LEDGER_TXN_KINDS),
+      /** Signed: what the movement did to the balance. */
+      amount: z.int(),
+      createdAt: z.int().min(0),
+    }),
+  ),
+  nextCursor: z.string().max(128).nullable(),
+});
+export type WalletHistory = z.infer<typeof walletHistorySchema>;
+
+/** One page of history. */
+export const WALLET_HISTORY_PAGE = 20;

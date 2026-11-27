@@ -8,6 +8,7 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import { LEDGER_TXN_KINDS } from "@tornika/protocol/config";
 import { user } from "./auth-schema";
 
 /** Key–value facts about the database itself; proves the migration flow end to end. */
@@ -143,20 +144,7 @@ export const signupEvent = sqliteTable(
   ],
 );
 
-/** What a ledger transaction is for (data model: Economy). */
-export const LEDGER_TXN_KINDS = [
-  "start_grant",
-  "daily_bonus",
-  "rescue",
-  "stake_lock",
-  "payout",
-  "forfeit",
-  "transfer",
-  "purchase",
-  "mission_reward",
-  "admin_correction",
-  "account_closure",
-] as const;
+export { LEDGER_TXN_KINDS };
 export type LedgerTxnKind = (typeof LEDGER_TXN_KINDS)[number];
 
 /**

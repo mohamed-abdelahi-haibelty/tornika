@@ -9,7 +9,7 @@ import {
   signOutOthers,
   testSignInRoute,
 } from "./features/auth/routes";
-import { getWallet, postClaim } from "./features/economy/routes";
+import { getWallet, getWalletHistory, postClaim } from "./features/economy/routes";
 import { reconcile } from "./features/economy/service";
 import { createTable, handleTableSocket } from "./features/table/routes";
 import { postTelemetry } from "./features/telemetry/routes";
@@ -73,6 +73,10 @@ async function routeApi(request: Request, env: Env, ref: string): Promise<Respon
 
   if (pathname === "/api/wallet" && method === "GET") {
     return getWallet(request, env);
+  }
+
+  if (pathname === "/api/wallet/history" && method === "GET") {
+    return getWalletHistory(request, env);
   }
 
   if (pathname === "/api/wallet/daily-bonus" && method === "POST") {

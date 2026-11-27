@@ -1,7 +1,11 @@
 import { env, exports } from "cloudflare:workers";
 import { and, eq, like } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { claimResponseSchema, walletSummarySchema } from "../../../packages/protocol/src/api";
+import {
+  claimResponseSchema,
+  walletHistorySchema,
+  walletSummarySchema,
+} from "../../../packages/protocol/src/api";
 import { purchase, startGrant } from "../../../apps/server/src/features/economy/lib/ledger";
 import {
   claimDailyBonus,
@@ -164,6 +168,15 @@ describe("starting grant (P7) and the wallet routes", () => {
       409,
       { ok: false, code: "NOT_ELIGIBLE" },
     ]);
+    const history = walletHistorySchema.parse(
+      await (await api("/api/wallet/history", cookie)).json(),
+    );
+    expect(history.items.map((i) => [i.kind, i.amount])).toEqual([
+      ["daily_bonus", 1_000],
+      ["start_grant", 10_000],
+    ]);
+    expect(history.nextCursor).toBeNull();
+    expect((await api("/api/wallet/history", "")).status).toBe(401);
     const after = walletSummarySchema.parse(await (await api("/api/wallet", cookie)).json());
     expect(after.bonus).toEqual({ available: false, streak: 1, amount: 1_000 });
   });

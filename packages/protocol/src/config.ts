@@ -60,6 +60,21 @@ export const COINS = {
   transfer: { dailyCap: 10_000, minAccountAgeDays: 3, minFinishedMatches: 10 },
 } as const;
 
+/** What a coin movement is for (data model: `ledger_txn.kind`); the wallet history labels each. */
+export const LEDGER_TXN_KINDS = [
+  "start_grant",
+  "daily_bonus",
+  "rescue",
+  "stake_lock",
+  "payout",
+  "forfeit",
+  "transfer",
+  "purchase",
+  "mission_reward",
+  "admin_correction",
+  "account_closure",
+] as const;
+
 /** Progression (Interpretations 6 and 7). Level L → L+1 needs `levelStep × L` more XP. */
 export const PROGRESSION = {
   xpPerMatch: 10,

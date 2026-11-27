@@ -11,6 +11,7 @@ import { type Sheet as SheetEntry, useNavigator } from "./navigator";
 import { goHome } from "./start";
 import { InviteSheet } from "./table/invite-sheet";
 import { TableSettingsSheet } from "./table/table-settings-sheet";
+import { WalletSheet } from "./wallet/wallet-sheet";
 
 function ErrorSheet({ code }: { code: Extract<SheetEntry, { name: "error" }>["code"] }) {
   const t = useTranslations();
@@ -37,6 +38,8 @@ function renderSheet(sheet: SheetEntry) {
       return <TableSettingsSheet />;
     case "signIn":
       return <SignInSheet />;
+    case "wallet":
+      return <WalletSheet />;
   }
 }
 

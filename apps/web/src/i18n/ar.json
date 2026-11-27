@@ -84,7 +84,38 @@
   "wallet": {
     "alreadyClaimed": "استلمتها اليوم بالفعل. عد غداً.",
     "notEligible": "لا يمكنك فعل هذا بعد.",
-    "transferLimit": "بلغت حدّ الإرسال لهذا اليوم."
+    "transferLimit": "بلغت حدّ الإرسال لهذا اليوم.",
+    "title": "المحفظة",
+    "chip": "المحفظة: {amount} عملة",
+    "bonusTitle": "المكافأة اليومية",
+    "bonusCollect": "اجمع +{amount} · اليوم {day}",
+    "bonusClaimed": "تم الجمع · عد غدًا",
+    "rescueTitle": "عملات النجدة",
+    "rescueCollect": "اجمع +{amount}",
+    "rescueHint": "عندما يكون لديك أقل من {amount}",
+    "rescueClaimed": "تم الجمع · عد غدًا",
+    "history": "السجل",
+    "historyEmpty": "لا توجد حركات عملات بعد.",
+    "more": "عرض المزيد",
+    "today": "اليوم {time}",
+    "yesterday": "أمس",
+    "kinds": {
+      "start_grant": "عملات البداية",
+      "daily_bonus": "المكافأة اليومية",
+      "rescue": "عملات النجدة",
+      "stake_lock": "رهان على طاولة",
+      "payout": "أرباح من طاولة",
+      "forfeit": "رهان مفقود",
+      "transfer": "تحويل مع صديق",
+      "purchase": "شراء من المتجر",
+      "mission_reward": "مكافأة مهمة",
+      "admin_correction": "تصحيح من الدعم",
+      "account_closure": "إغلاق الحساب"
+    },
+    "greetingTitle": "{greeting}، {name}",
+    "greetingBonus": "المكافأة اليومية · سلسلة اليوم {day}",
+    "greetingStreak": "السلسلة: اليوم {day} من 7",
+    "collect": "اجمع"
   },
   "friends": {
     "notFriends": "هذا ممكن مع الأصدقاء فقط."
@@ -228,7 +259,15 @@
     "friendly": "ودّية",
     "staked": "برهان",
     "stakedGuest": "سجّل الدخول للعب بالعملات.",
-    "create": "أنشئ الطاولة"
+    "create": "أنشئ الطاولة",
+    "stakeAmount": "الرهان بالعملات",
+    "multiples": "مضاعفات 100",
+    "stakeInvalid": "أدخل مضاعفًا لـ 100، من 100 إلى 1,000,000.",
+    "needCoins": "تحتاج إلى {amount} عملة لهذا الرهان.",
+    "walletLink": "المحفظة",
+    "payoutOneVsOne": "يأخذ الفائز الرهانين.",
+    "payoutTwoVsTwo": "في 2v2 يستعيد كل فائز رهانه ورهان أحد الخصمين.",
+    "locked": "{amount}، أكثر مما لديك"
   },
   "invite": {
     "title": "ادعُ إلى طاولتك",
@@ -285,7 +324,10 @@
     "leaveBody": "يصبح مقعدك متاحًا لغيرك.",
     "leave": "غادر",
     "cancel": "إلغاء",
-    "seats": "المقاعد"
+    "seats": "المقاعد",
+    "needCoins": "تحتاج إلى {amount}",
+    "signInToSit": "سجّل الدخول للعب بالعملات",
+    "stakeAmount": "{amount} عملة"
   },
   "closed": {
     "title": "هذه الطاولة مغلقة",
@@ -366,7 +408,12 @@
       "youSuit": "اخترت {suit}",
       "draws": "{name} يسحب {count, plural, one {ورقة} two {ورقتين} few {# أوراق} other {# ورقة}}",
       "youDraw": "تسحب {count, plural, one {ورقة} two {ورقتين} few {# أوراق} other {# ورقة}}"
-    }
+    },
+    "pot": "مجموع الرهانات",
+    "leaveStakedTitle": "المغادرة وخسارة {amount}؟",
+    "leaveStakedBody": "سيلعب روبوت مكانك حتى نهاية المباراة. وتخسر رهانك.",
+    "coinsWon": "ربحت {amount} عملة",
+    "coinsLost": "خسرت {amount} عملة"
   },
   "cards": {
     "name": "{rank} {suit}",
