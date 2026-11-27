@@ -236,7 +236,8 @@
     "unmutePlayer": "Rétablir le son de {name}",
     "retest": "Retester le micro",
     "muteMe": "Me couper",
-    "unmuteMe": "Rétablir mon micro"
+    "unmuteMe": "Rétablir mon micro",
+    "resume": "Appuie pour reprendre la voix"
   },
   "character": {
     "title": "Choisis ton personnage",

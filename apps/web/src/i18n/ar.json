@@ -236,7 +236,8 @@
     "unmutePlayer": "أعد صوت {name}",
     "retest": "أعد اختبار الميكروفون",
     "muteMe": "اكتم صوتي",
-    "unmuteMe": "أعد صوتي"
+    "unmuteMe": "أعد صوتي",
+    "resume": "اضغط لاستئناف الصوت"
   },
   "character": {
     "title": "اختر شخصيتك",

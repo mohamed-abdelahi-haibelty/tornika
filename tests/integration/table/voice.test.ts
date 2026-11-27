@@ -1,6 +1,18 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { VoiceBroker, voiceStateSchema } from "../../../apps/server/src/features/voice/broker";
-import { actionId, createTable, guest, join, randomIp, sit } from "./helpers";
+import { VoiceBroker } from "../../../apps/server/src/features/voice/broker";
+import { PROTOCOL_VERSION } from "../../../packages/protocol/src/version";
+import {
+  actionId,
+  appearance,
+  connect,
+  createTable,
+  eventually,
+  guest,
+  join,
+  randomIp,
+  sit,
+  tableSql,
+} from "./helpers";
 
 const SDP = "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=mid:0\r\na=sendonly\r\n";
 
@@ -173,23 +185,65 @@ it("does not allocate a receiving session when spectator audio is switched off",
       closeTracks: vi.fn(),
     },
     spectatorAudio: false,
+    parked: () => [],
+    report: vi.fn(),
   });
   await broker.handle(socket, { type: "voice.join" });
   expect(newSession).not.toHaveBeenCalled();
   expect(save).toHaveBeenCalledWith(
     socket,
-    voiceStateSchema.parse({
+    expect.objectContaining({
       publish: null,
       receive: null,
       publication: null,
       subscriptions: [],
       pendingAnswer: null,
       muted: false,
+      away: false,
     }),
   );
-  expect(send).toHaveBeenCalledWith(socket, {
-    type: "voice.joined",
-    publish: false,
-    receive: false,
+  expect(send).toHaveBeenCalledWith(
+    socket,
+    expect.objectContaining({ type: "voice.joined", publish: false, receive: false }),
+  );
+});
+
+it("reattaches live media after a socket drop only with the seat token and voice resume key", async () => {
+  const sfu = setupSfu();
+  const ip = randomIp();
+  const host = guest("Resume Host");
+  const code = await createTable("1v1", host, ip);
+  const { client: player } = await join(code, ip, host);
+  const { client: peer } = await join(code, ip, guest("Voice Peer"));
+  const seatToken = await sit(player, 0);
+  await sit(peer, 1);
+  player.send({ type: "voice.join" });
+  const { resume } = await player.next("voice.joined");
+  player.send({ type: "voice.offer", session: "publish", sdp: SDP, mid: "0" });
+  const answer = await player.next("voice.answer");
+  player.send({ type: "voice.published", exchange: answer.exchange });
+  player.send({ type: "voice.away", away: true });
+  expect(await peer.next("voice.away")).toMatchObject({ seat: 0, away: true });
+  player.socket.close();
+  await eventually(
+    async () =>
+      (await tableSql(code, "SELECT state FROM seats WHERE seat = 0"))[0]?.["state"] === "away",
+  );
+
+  const returning = await connect(code, ip, host);
+  returning.send({
+    type: "hello",
+    protocol: PROTOCOL_VERSION,
+    guest: appearance(host),
+    seatToken,
+    voiceResume: resume,
   });
+  expect(await returning.next("welcome")).toMatchObject({ role: "player", seat: 0 });
+  returning.send({ type: "voice.join" });
+  expect(await returning.next("voice.joined")).toMatchObject({ resume });
+  returning.send({ type: "voice.away", away: false });
+  expect(await peer.next("voice.away")).toMatchObject({ seat: 0, away: false });
+  expect(sfu.operations).toEqual(["create", "create", "publish"]);
+  returning.socket.close();
+  peer.socket.close();
 });

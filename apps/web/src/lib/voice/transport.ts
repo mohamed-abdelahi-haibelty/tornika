@@ -28,6 +28,7 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
   private receiver: RTCPeerConnection | null = null;
   private publishAllowed = false;
   private publication: string | null = null;
+  private resume: string | undefined;
   private tracks: readonly { mid: string; seat: Seat }[] = [];
   private muted = false;
   private incomingMuted = false;
@@ -82,6 +83,8 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
   subscribe(message: ServerVoice): void {
     switch (message.type) {
       case "voice.joined":
+        if (this.resume !== undefined && this.resume !== message.resume) this.resetPeers();
+        this.resume = message.resume;
         this.publishAllowed = message.publish;
         if (this.track !== null) void this.publish(this.track);
         return;
@@ -99,6 +102,7 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
           this.options.failed();
         });
         return;
+      case "voice.away":
       case "voice.muted":
         return;
     }
@@ -133,7 +137,12 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
     this.track = null;
     this.muted = false;
     this.incomingMuted = false;
+    this.resume = undefined;
     this.locallyMuted.clear();
+  }
+
+  resumeKey(): string | undefined {
+    return this.resume;
   }
 
   statsPeers(): readonly RTCPeerConnection[] {

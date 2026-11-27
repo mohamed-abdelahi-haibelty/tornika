@@ -116,6 +116,7 @@ export function reduceTable(state: TableData, message: TableServerMessage): Tabl
     case "voice.subscriptions":
     case "voice.offer":
     case "voice.answer":
+    case "voice.away":
     case "voice.muted":
       return state;
   }

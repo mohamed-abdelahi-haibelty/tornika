@@ -41,13 +41,15 @@ export function VoiceButton({ className }: { className?: string }) {
   const unavailable = state === "noMic" || state === "idle" || state === "tapNeeded";
   const key = busy
     ? "connecting"
-    : state === "interrupted"
-      ? "away"
-      : unavailable
-        ? "noMic"
-        : muted
-          ? "micOff"
-          : "micOn";
+    : state === "tapNeeded"
+      ? "resume"
+      : state === "interrupted"
+        ? "away"
+        : unavailable
+          ? "noMic"
+          : muted
+            ? "micOff"
+            : "micOn";
   const Icon = busy ? LoaderCircle : unavailable || muted || state === "interrupted" ? MicOff : Mic;
 
   return (
@@ -79,7 +81,8 @@ export function VoiceButton({ className }: { className?: string }) {
           held.current = false;
           return;
         }
-        if (unavailable || busy || state === "interrupted") open();
+        if (state === "tapNeeded") void requestTableMicrophone();
+        else if (unavailable || busy || state === "interrupted") open();
         else setTableMuted(!muted);
       }}
     >
@@ -195,6 +198,25 @@ export function VoiceSheetButton() {
     >
       <Headphones aria-hidden />
       {t("title")}
+    </Button>
+  );
+}
+
+export function VoiceResumePill() {
+  const state = useTableVoice((s) => s.state);
+  const t = useTranslations("voice");
+  if (state !== "tapNeeded") return null;
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      className="absolute inset-x-0 top-24 z-30 mx-auto w-fit"
+      onClick={() => {
+        void requestTableMicrophone();
+      }}
+    >
+      <Mic aria-hidden />
+      {t("resume")}
     </Button>
   );
 }

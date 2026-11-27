@@ -147,6 +147,7 @@ export const tableClientMessageSchema = z.discriminatedUnion("type", [
      */
     guest: guestIdentitySchema.optional(),
     seatToken: seatTokenSchema.optional(),
+    voiceResume: exchange.optional(),
     /** The last `version` the phone saw, to decide whether a snapshot is needed. */
     lastVersion: versionSchema.optional(),
   }),
@@ -207,6 +208,15 @@ export const tableClientMessageSchema = z.discriminatedUnion("type", [
     seats: z.array(seatSchema).max(4),
   }),
   z.strictObject({ type: z.literal("voice.muted"), muted: z.boolean() }),
+  z.strictObject({ type: z.literal("voice.away"), away: z.boolean() }),
+  z.strictObject({
+    type: z.literal("voice.telemetry"),
+    rttMs: z.int().min(0).max(60_000).nullable(),
+    jitterMs: z.int().min(0).max(60_000).nullable(),
+    packetsLost: z.int().min(0).max(1_000_000).nullable(),
+    concealedSamples: z.int().min(0).max(10_000_000).nullable(),
+    recoveryMs: z.int().min(0).max(600_000).nullable(),
+  }),
   z.strictObject({ type: z.literal("telemetry"), report: telemetrySchema }),
 ]);
 export type TableClientMessage = z.infer<typeof tableClientMessageSchema>;
@@ -268,7 +278,12 @@ export const tableServerMessageSchema = z.discriminatedUnion("type", [
     sticker,
   }),
   z.strictObject({ type: z.literal("chat.typing"), seat: seatSchema }),
-  z.strictObject({ type: z.literal("voice.joined"), publish: z.boolean(), receive: z.boolean() }),
+  z.strictObject({
+    type: z.literal("voice.joined"),
+    publish: z.boolean(),
+    receive: z.boolean(),
+    resume: exchange,
+  }),
   z.strictObject({
     type: z.literal("voice.offer"),
     session: voiceSession,
@@ -286,5 +301,6 @@ export const tableServerMessageSchema = z.discriminatedUnion("type", [
     tracks: z.array(z.strictObject({ seat: seatSchema, mid: voiceMid })).max(4),
   }),
   z.strictObject({ type: z.literal("voice.muted"), seat: seatSchema, muted: z.boolean() }),
+  z.strictObject({ type: z.literal("voice.away"), seat: seatSchema, away: z.boolean() }),
 ]);
 export type TableServerMessage = z.infer<typeof tableServerMessageSchema>;

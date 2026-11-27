@@ -88,6 +88,8 @@ const attachmentSchema = z.object({
   seat: z.literal([0, 1, 2, 3]).nullable(),
   voice: voiceStateSchema.nullish(),
 });
+const VOICE_RESUME_MS = 15_000;
+
 type Attachment = z.infer<typeof attachmentSchema>;
 type Joined = Attachment & { user: NonNullable<Attachment["user"]> };
 type Message<T extends TableClientMessage["type"]> = Extract<TableClientMessage, { type: T }>;
@@ -165,6 +167,10 @@ export class TableDO extends DurableObject<Env> {
       },
       sfu: createSfu(env, fetch, [150, 400]),
       spectatorAudio: flags.spectatorAudio,
+      parked: () => this.store.parkedVoice(),
+      report: (metrics) => {
+        logInfo("table_voice", metrics);
+      },
     });
   }
 
@@ -237,6 +243,11 @@ export class TableDO extends DurableObject<Env> {
   override async alarm(): Promise<void> {
     if (!this.store.exists()) return;
     const now = Date.now();
+    const expiredVoice = this.store.parkedVoice().filter((entry) => entry.until <= now);
+    for (const entry of expiredVoice) {
+      this.store.removeParkedVoice(entry.seat);
+      this.ctx.waitUntil(this.voice.expire(entry.state));
+    }
     await this.runStakeJobs(now);
     if (this.store.meta()?.status === "running") {
       const expired = this.store
@@ -350,6 +361,8 @@ export class TableDO extends DurableObject<Env> {
       case "voice.answer":
       case "voice.subscriptions":
       case "voice.muted":
+      case "voice.away":
+      case "voice.telemetry":
         await this.voice.handle(ws, message);
         return;
     }
@@ -401,9 +414,25 @@ export class TableDO extends DurableObject<Env> {
       }
       this.store.setEmptySince(null);
     });
+    let voice: Attachment["voice"] = null;
     if (seat !== null) {
+      const parked = this.store.parkedVoice().find((entry) => entry.seat === seat);
+      if (parked !== undefined) {
+        this.store.removeParkedVoice(seat);
+        if (parked.until > now && parked.state.resume === hello.voiceResume) {
+          voice = parked.state;
+        } else {
+          this.ctx.waitUntil(this.voice.expire(parked.state));
+        }
+      }
       for (const other of this.ctx.getWebSockets()) {
         if (other !== ws && this.attachment(other).seat === seat) {
+          if (
+            hello.voiceResume !== undefined &&
+            this.attachment(other).voice?.resume === hello.voiceResume
+          ) {
+            voice ??= this.voice.detach(other);
+          }
           this.attach(other, { ...this.attachment(other), role: "visitor", seat: null });
           other.close(CLOSE.replaced, "replaced");
           this.ctx.waitUntil(this.voice.drop(other));
@@ -415,6 +444,7 @@ export class TableDO extends DurableObject<Env> {
       user,
       role: seat === null ? "visitor" : "player",
       seat,
+      voice,
     };
     this.attach(ws, me);
     await this.scheduleAlarm();
@@ -661,11 +691,18 @@ export class TableDO extends DurableObject<Env> {
   /** A socket closed: its seat is away (never removed); the last one out starts the timer. */
   private async left(ws: WebSocket): Promise<void> {
     const me = this.attachment(ws);
-    this.attach(ws, { ...NEW_SOCKET, voice: me.voice });
-    this.ctx.waitUntil(this.voice.drop(ws));
-    if (!this.store.exists()) return;
-    const others = this.ctx.getWebSockets().filter((socket) => socket !== ws);
+    if (!this.store.exists()) {
+      this.ctx.waitUntil(this.voice.drop(ws));
+      return;
+    }
     const now = Date.now();
+    if (me.role === "player" && me.seat !== null) {
+      const voice = this.voice.detach(ws);
+      if (voice !== null) this.store.parkVoice(me.seat, voice, now + VOICE_RESUME_MS);
+    }
+    this.attach(ws, { ...NEW_SOCKET, voice: this.attachment(ws).voice });
+    this.ctx.waitUntil(this.voice.drop(ws));
+    const others = this.ctx.getWebSockets().filter((socket) => socket !== ws);
     const meta = this.store.meta();
     if (meta === null) return;
     const row = this.store.seats().find((s) => s.seat === me.seat);
@@ -1073,7 +1110,7 @@ export class TableDO extends DurableObject<Env> {
   private async scheduleAlarm(): Promise<void> {
     const meta = this.store.meta();
     if (meta === null) return;
-    const deadlines: number[] = [];
+    const deadlines = this.store.parkedVoice().map((entry) => entry.until);
     if (meta.emptySince !== null) deadlines.push(meta.emptySince + TIMERS.emptyTableDeleteMs);
     if (meta.stake > 0) {
       for (const job of [this.store.stakeJob("deal"), this.store.stakeJob("settle")]) {
@@ -1101,6 +1138,8 @@ export class TableDO extends DurableObject<Env> {
       await this.scheduleAlarm();
       return;
     }
+    for (const entry of this.store.parkedVoice())
+      this.ctx.waitUntil(this.voice.expire(entry.state));
     await this.store.deleteAll();
     for (const socket of this.ctx.getWebSockets()) this.tableGone(socket);
   }

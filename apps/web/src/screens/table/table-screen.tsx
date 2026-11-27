@@ -12,6 +12,7 @@ import { GameView } from "./game-view";
 import { GuestNameView } from "./guest-name-view";
 import { LobbyView } from "./lobby-view";
 import { usePresentError } from "../use-present-error";
+import { VoiceResumePill } from "./voice-controls";
 import { SitView } from "./sit-view";
 
 /** The name is asked once per device, unless this device already sits at the table. */
@@ -92,6 +93,7 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
   const seated = role === "player" || role === "spectator";
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {role === "player" && connection === "open" && <VoiceResumePill />}
       {connection === "reconnecting" && view === null && (
         <div className="absolute inset-x-4 top-[max(env(safe-area-inset-top),--spacing(3))] z-10">
           <ConnectionBanner title={t("connection.lost")} />

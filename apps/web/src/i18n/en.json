@@ -236,7 +236,8 @@
     "unmutePlayer": "Unmute {name}",
     "retest": "Re-test mic",
     "muteMe": "Mute me",
-    "unmuteMe": "Unmute me"
+    "unmuteMe": "Unmute me",
+    "resume": "Tap to resume voice"
   },
   "character": {
     "title": "Choose your character",

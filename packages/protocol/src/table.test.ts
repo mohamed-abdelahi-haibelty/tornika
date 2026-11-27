@@ -9,6 +9,7 @@ import {
 } from "./table";
 
 const ACTION_ID = "a1b2c3d4e5";
+const EXCHANGE = "00000000-0000-4000-8000-000000000000";
 const SDP = "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n";
 const view = project(newMatch({ mode: "2v2", dealerSeat: 0, rng: createSeededRng(3) }), 1);
 
@@ -20,8 +21,9 @@ const clientSamples: Record<string, Sample> = {
       guest: { name: "Mona", avatar: "yuki-1" },
       seatToken: "0".repeat(32),
       lastVersion: 3,
+      voiceResume: EXCHANGE,
     },
-    optional: ["guest", "seatToken", "lastVersion"],
+    optional: ["guest", "seatToken", "lastVersion", "voiceResume"],
   },
   sit: { message: { type: "sit", actionId: ACTION_ID, seat: 2 } },
   stand: { message: { type: "stand", actionId: ACTION_ID } },
@@ -58,6 +60,17 @@ const clientSamples: Record<string, Sample> = {
   "voice.answer": { message: { type: "voice.answer", session: "receive", sdp: SDP } },
   "voice.subscriptions": { message: { type: "voice.subscriptions", seats: [0, 2] } },
   "voice.muted": { message: { type: "voice.muted", muted: true } },
+  "voice.away": { message: { type: "voice.away", away: true } },
+  "voice.telemetry": {
+    message: {
+      type: "voice.telemetry",
+      rttMs: 30,
+      jitterMs: 150,
+      packetsLost: 0,
+      concealedSamples: null,
+      recoveryMs: 800,
+    },
+  },
   telemetry: {
     message: { type: "telemetry", report: { kind: "launch", readyMs: 900, returning: true } },
   },
@@ -121,13 +134,16 @@ const serverSamples: Record<string, Sample> = {
   "chat.reaction": { message: { type: "chat.reaction", seat: 1, reaction: 0 } },
   "chat.sticker": { message: { type: "chat.sticker", seat: 1, pack: "starter", sticker: 0 } },
   "chat.typing": { message: { type: "chat.typing", seat: 3 } },
-  "voice.joined": { message: { type: "voice.joined", publish: true, receive: true } },
+  "voice.joined": {
+    message: { type: "voice.joined", publish: true, receive: true, resume: EXCHANGE },
+  },
   "voice.subscriptions": {
     message: { type: "voice.subscriptions", tracks: [{ seat: 1, mid: "0" }] },
   },
   "voice.offer": { message: { type: "voice.offer", session: "receive", sdp: SDP } },
   "voice.answer": { message: { type: "voice.answer", session: "publish", sdp: SDP } },
   "voice.muted": { message: { type: "voice.muted", seat: 2, muted: false } },
+  "voice.away": { message: { type: "voice.away", seat: 2, away: false } },
 };
 
 checkSamples("table client messages", tableClientMessageSchema, clientSamples);

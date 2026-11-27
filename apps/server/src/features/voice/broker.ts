@@ -12,6 +12,7 @@ const subscription = z.object({
   mid: z.string(),
 });
 export const voiceStateSchema = z.object({
+  resume: z.uuid(),
   publish: session.nullable(),
   receive: session.nullable(),
   publication: z
@@ -20,8 +21,9 @@ export const voiceStateSchema = z.object({
   subscriptions: z.array(subscription).max(4),
   pendingAnswer: z.uuid().nullable(),
   muted: z.boolean(),
+  away: z.boolean(),
 });
-type VoiceState = z.infer<typeof voiceStateSchema>;
+export type VoiceState = z.infer<typeof voiceStateSchema>;
 type Subscription = z.infer<typeof subscription>;
 type Role = { type: "player"; seat: Seat } | { type: "spectator" };
 
@@ -34,6 +36,8 @@ interface BrokerOptions {
   waitUntil(work: Promise<void>): void;
   sfu: Sfu | null;
   spectatorAudio: boolean;
+  parked(): { seat: Seat; state: VoiceState }[];
+  report(metrics: Omit<Extract<VoiceMessage, { type: "voice.telemetry" }>, "type">): void;
 }
 
 function isAudioOffer(sdp: string, mid: string): boolean {
@@ -78,6 +82,16 @@ export class VoiceBroker {
         return;
       }
       switch (message.type) {
+        case "voice.telemetry": {
+          const { rttMs, jitterMs, packetsLost, concealedSamples, recoveryMs } = message;
+          this.options.report({ rttMs, jitterMs, packetsLost, concealedSamples, recoveryMs });
+          return;
+        }
+        case "voice.away":
+          if (role.type !== "player") return;
+          this.options.save(socket, { ...state, away: message.away });
+          this.broadcastPresence({ ...message, seat: role.seat });
+          return;
         case "voice.leave":
           await this.cleanup(socket, sfu);
           return;
@@ -117,11 +131,7 @@ export class VoiceBroker {
         case "voice.muted":
           if (role.type !== "player") return;
           this.options.save(socket, { ...state, muted: message.muted });
-          for (const peer of this.options.sockets()) {
-            if (this.options.role(peer) !== null) {
-              this.options.send(peer, { ...message, seat: role.seat });
-            }
-          }
+          this.broadcastPresence({ ...message, seat: role.seat });
           return;
         case "voice.subscriptions":
           // The broker derives the subscription list from table membership.
@@ -129,6 +139,27 @@ export class VoiceBroker {
           return;
       }
     });
+  }
+
+  /** Only completed exchanges can be attached to another signaling socket. */
+  detach(socket: WebSocket): VoiceState | null {
+    const state = this.options.read(socket);
+    if (state === null || state.pendingAnswer !== null || this.queues.has(socket)) return null;
+    if (state.publication !== null && !state.publication.announced) return null;
+    this.options.save(socket, null);
+    return state;
+  }
+
+  async expire(state: VoiceState): Promise<void> {
+    if (this.options.sfu !== null) await this.closeState(state, this.options.sfu);
+  }
+
+  private broadcastPresence(
+    message: Extract<TableServerMessage, { type: "voice.away" | "voice.muted" }>,
+  ): void {
+    for (const peer of this.options.sockets()) {
+      if (this.options.role(peer) !== null) this.options.send(peer, message);
+    }
   }
 
   drop(socket: WebSocket): Promise<void> {
@@ -169,12 +200,14 @@ export class VoiceBroker {
         return;
       }
       state = {
+        resume: crypto.randomUUID(),
         publish,
         receive,
         publication: null,
         subscriptions: [],
         pendingAnswer: null,
         muted: false,
+        away: false,
       };
       this.options.save(socket, state);
     }
@@ -182,7 +215,16 @@ export class VoiceBroker {
       type: "voice.joined",
       publish: state.publish !== null,
       receive: state.receive !== null,
+      resume: state.resume,
     });
+    for (const peer of this.options.sockets()) {
+      const member = this.options.role(peer);
+      const status = this.options.read(peer);
+      if (member?.type !== "player" || status === null) continue;
+      this.options.send(socket, { type: "voice.muted", seat: member.seat, muted: status.muted });
+      if (status.away)
+        this.options.send(socket, { type: "voice.away", seat: member.seat, away: true });
+    }
     await this.reconcile(socket, sfu);
   }
 
@@ -236,16 +278,17 @@ export class VoiceBroker {
   }
 
   private publications(socket: WebSocket) {
-    return this.options.sockets().flatMap((peer) => {
+    const connected = this.options.sockets().flatMap((peer) => {
       if (peer === socket) return [];
       const role = this.options.role(peer);
-      if (role?.type !== "player") return [];
       const state = this.options.read(peer);
-      if (state?.publish == null || state.publication?.announced !== true) return [];
-      return [
-        { seat: role.seat, sessionId: state.publish, trackName: state.publication.trackName },
-      ];
+      return role?.type === "player" && state !== null ? [{ seat: role.seat, state }] : [];
     });
+    return [...connected, ...this.options.parked()].flatMap(({ seat, state }) =>
+      state.publish !== null && state.publication?.announced === true
+        ? [{ seat, sessionId: state.publish, trackName: state.publication.trackName }]
+        : [],
+    );
   }
 
   private async reconcile(socket: WebSocket, sfu: Sfu): Promise<void> {
@@ -306,6 +349,10 @@ export class VoiceBroker {
     const state = this.options.read(socket);
     if (state === null) return;
     this.options.save(socket, null);
+    await this.closeState(state, sfu);
+  }
+
+  private async closeState(state: VoiceState, sfu: Sfu): Promise<void> {
     const operations: Promise<void>[] = [];
     if (state.publish !== null && state.publication !== null) {
       operations.push(sfu.closeTracks(state.publish, [state.publication.mid]));

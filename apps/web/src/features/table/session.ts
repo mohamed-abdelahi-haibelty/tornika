@@ -10,7 +10,16 @@ import { z } from "zod";
 import { currentGuest, guestIdentity } from "@/lib/guest";
 import { ensureSession } from "@/lib/session";
 import { type OutgoingAction, TableSocket } from "@/lib/ws";
-import { bindVoiceSocket, leaveTableVoice, receiveTableVoice } from "@/lib/voice/table-voice";
+import {
+  bindVoiceSocket,
+  interruptTableVoice,
+  leaveTableVoice,
+  networkChanged,
+  receiveTableVoice,
+  resumeTableVoice,
+  voiceResumeKey,
+  voiceSocketLost,
+} from "@/lib/voice/table-voice";
 import { releaseWakeLock } from "@/lib/wake-lock";
 import type { Mode } from "./seats";
 import { animateOwnPlay, followTableUpdate, resetAnimations } from "./animations";
@@ -66,14 +75,20 @@ function listen(client: TableSocket): () => void {
     client.suspend();
   };
   const online = () => {
+    networkChanged();
     client.resume();
   };
   const visibility = () => {
     if (document.visibilityState === "hidden") {
       hiddenAt = Date.now();
+      interruptTableVoice();
       return;
     }
-    if (hiddenAt !== null && Date.now() - hiddenAt >= RESUME_AFTER_HIDDEN_MS) client.reconnectNow();
+    if (hiddenAt !== null && Date.now() - hiddenAt >= RESUME_AFTER_HIDDEN_MS) {
+      client.reconnectNow();
+    } else {
+      resumeTableVoice();
+    }
     hiddenAt = null;
   };
   window.addEventListener("offline", offline);
@@ -135,7 +150,9 @@ export function openTable(code: string): void {
     hello: () => {
       const guest = currentGuest();
       const { seatToken } = useTable.getState();
+      const voiceResume = voiceResumeKey();
       return {
+        ...(voiceResume === undefined ? {} : { voiceResume }),
         ...(guest === null ? {} : { guest: guestIdentity(guest) }),
         ...(seatToken === null ? {} : { seatToken }),
       };
@@ -145,6 +162,8 @@ export function openTable(code: string): void {
     },
     onStatus: (connection) => {
       useTable.setState({ connection });
+      if (connection === "reconnecting") voiceSocketLost();
+      if (connection === "closed") leaveTableVoice();
     },
   });
   socket = client;
@@ -170,6 +189,9 @@ export function receiveTableMessage(
   useTable.setState({ ...reduceTable(before, message), pending });
   followTableUpdate(before, useTable.getState(), message);
   receiveTableVoice(message);
+  if (message.type === "snapshot" || (message.type === "lobby" && before.view === null)) {
+    resumeTableVoice();
+  }
   if (message.type === "welcome" || message.type === "lobby" || message.type === "error")
     rememberSeat();
 }

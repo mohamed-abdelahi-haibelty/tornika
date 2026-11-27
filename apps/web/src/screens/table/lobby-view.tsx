@@ -201,8 +201,10 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
                 {...(voice.mutedSeats[seat] !== undefined && {
                   mic: voice.mutedSeats[seat] ? "off" : "on",
                 })}
-                labels={{ micOff: tv("micOff"), micOn: tv("micOn") }}
-                presence={occupant.connected ? "connected" : "offline"}
+                labels={{ micOff: tv("micOff"), micOn: tv("micOn"), away: tv("away") }}
+                presence={
+                  voice.awaySeats[seat] ? "away" : occupant.connected ? "connected" : "offline"
+                }
               />
               <span dir="auto" className="max-w-full truncate text-body font-bold">
                 {mine ? t("you") : occupant.name}

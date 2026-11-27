@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { duckEffects } from "@/lib/audio";
 import { captureMicrophone } from "./rtc";
 import { voiceTransition, type VoiceEvent, type VoiceState } from "./state";
+import { voiceReport } from "./telemetry";
 import { CloudflareVoiceTransport } from "./transport";
 
 type Send = (message: Extract<TableClientMessage, { type: `voice.${string}` }>) => boolean;
@@ -13,6 +14,7 @@ interface VoiceView {
   speaking: Seat[];
   mutedSeats: Partial<Record<Seat, boolean>>;
   localMutes: Partial<Record<Seat, boolean>>;
+  awaySeats: Partial<Record<Seat, boolean>>;
 }
 
 const INITIAL: VoiceView = {
@@ -21,6 +23,7 @@ const INITIAL: VoiceView = {
   speaking: [],
   mutedSeats: {},
   localMutes: {},
+  awaySeats: {},
 };
 
 export const useTableVoice = create<VoiceView>()(() => INITIAL);
@@ -30,11 +33,81 @@ let membership: "player" | "spectator" | null = null;
 let microphone: MediaStreamTrack | null = null;
 let sampleTimer: ReturnType<typeof setInterval> | null = null;
 let captureId = 0;
+let degradation: ReturnType<typeof setTimeout> | null = null;
+let statsTimer: ReturnType<typeof setInterval> | null = null;
+let recoveryStarted: number | null = null;
+let recoveryMs: number | null = null;
+let shouldResume = false;
+let shouldRestart = false;
+let recovering = false;
 
 function advance(event: VoiceEvent): void {
   const state = useTableVoice.getState().state;
   const next = voiceTransition(state, event);
   if (next !== state) useTableVoice.setState({ state: next });
+  if (next === "live" && recoveryStarted !== null) {
+    recoveryMs = Math.min(600_000, Math.round(performance.now() - recoveryStarted));
+    recoveryStarted = null;
+    recovering = false;
+  }
+}
+
+export function voiceResumeKey(): string | undefined {
+  return transport?.resumeKey();
+}
+
+function setAway(away: boolean): void {
+  if (membership === "player") send?.({ type: "voice.away", away });
+}
+
+export function interruptTableVoice(): void {
+  if (membership === null) return;
+  advance("interrupt");
+  setAway(true);
+  shouldResume = true;
+}
+
+export function resumeTableVoice(): void {
+  if (!shouldResume || document.visibilityState === "hidden") return;
+  if (membership === null) return;
+  shouldResume = false;
+  advance("visible");
+  setAway(false);
+  if (
+    membership === "player" &&
+    (microphone === null || microphone.readyState !== "live" || microphone.muted)
+  ) {
+    advance("needsTap");
+  } else if (transport?.iceIsLive() === true) {
+    advance("connected");
+  } else {
+    restartVoice();
+  }
+}
+
+export function networkChanged(): void {
+  shouldRestart = true;
+}
+
+function restartVoice(): void {
+  if (membership === null || document.visibilityState === "hidden") return;
+  if (recovering) return;
+  advance("networkChanged");
+  recoveryStarted = performance.now();
+  recovering = true;
+  transport?.restartIce();
+}
+
+export function voiceSocketLost(): void {
+  recovering = false;
+}
+
+function reportVoice(): void {
+  const peer = transport;
+  if (peer === null || document.visibilityState === "hidden") return;
+  void voiceReport(peer.statsPeers(), recoveryMs).then((report) => {
+    if (transport === peer && report !== null) send?.(report);
+  });
 }
 
 function sampleSpeaking(): void {
@@ -55,9 +128,23 @@ function media(): CloudflareVoiceTransport {
   transport ??= new CloudflareVoiceTransport({
     send: (message) => send?.(message) ?? false,
     ice: (state) => {
-      if (state === "connected" || state === "completed") advance("connected");
-      if (state === "disconnected") advance("disconnected");
-      if (state === "failed") advance("failed");
+      if (state === "connected" || state === "completed") {
+        if (degradation !== null) clearTimeout(degradation);
+        degradation = null;
+        advance("connected");
+      }
+      if (state === "disconnected") {
+        advance("disconnected");
+        degradation ??= setTimeout(() => {
+          degradation = null;
+          advance("graceExpired");
+          restartVoice();
+        }, 3_000);
+      }
+      if (state === "failed") {
+        advance("failed");
+        restartVoice();
+      }
     },
     blocked: () => {
       advance("interrupt");
@@ -66,6 +153,7 @@ function media(): CloudflareVoiceTransport {
     },
     failed: () => {
       advance("failed");
+      restartVoice();
     },
   });
   return transport;
@@ -78,8 +166,22 @@ export function unlockTableVoice(): void {
 /** A Sit or voice-sheet gesture. A late permission result is discarded after leaving. */
 export async function requestTableMicrophone(): Promise<void> {
   unlockTableVoice();
+  if (
+    useTableVoice.getState().state === "tapNeeded" &&
+    microphone?.readyState === "live" &&
+    !microphone.muted
+  ) {
+    advance("request");
+    advance("granted");
+    advance("connected");
+    setAway(false);
+    return;
+  }
+  if (microphone?.readyState === "live" && !microphone.muted) return;
+  const replace = microphone !== null;
   const key = ++captureId;
-  if (microphone?.readyState === "live") return;
+  microphone?.stop();
+  microphone = null;
   advance("request");
   const track = await captureMicrophone();
   if (key !== captureId) {
@@ -92,8 +194,13 @@ export async function requestTableMicrophone(): Promise<void> {
     if (membership === "player") media().mute(true);
     return;
   }
+  track.addEventListener("ended", interruptTableVoice);
+  track.addEventListener("mute", interruptTableVoice);
+  track.addEventListener("unmute", resumeTableVoice);
   advance("granted");
   if (membership === "player") {
+    setAway(false);
+    if (replace) media().restartIce();
     media().mute(useTableVoice.getState().muted);
     await media().publish(track);
   }
@@ -126,6 +233,12 @@ export function receiveTableVoice(message: TableServerMessage): void {
         if (microphone !== null) void media().publish(microphone);
       }
       sampleTimer ??= setInterval(sampleSpeaking, 100);
+      statsTimer ??= setInterval(reportVoice, 10_000);
+      return;
+    case "voice.away":
+      useTableVoice.setState(({ awaySeats }) => ({
+        awaySeats: { ...awaySeats, [message.seat]: message.away },
+      }));
       return;
     case "voice.muted":
       useTableVoice.setState(({ mutedSeats }) => ({
@@ -136,6 +249,10 @@ export function receiveTableVoice(message: TableServerMessage): void {
       if (membership === "player")
         media().mute(useTableVoice.getState().muted || microphone === null);
       media().subscribe(message);
+      if (shouldRestart) {
+        shouldRestart = false;
+        restartVoice();
+      }
       return;
     case "voice.offer":
     case "voice.answer":
@@ -165,7 +282,16 @@ export function leaveTableVoice(): void {
   microphone = null;
   membership = null;
   if (sampleTimer !== null) clearInterval(sampleTimer);
+  if (statsTimer !== null) clearInterval(statsTimer);
+  if (degradation !== null) clearTimeout(degradation);
   sampleTimer = null;
+  statsTimer = null;
+  degradation = null;
+  recoveryMs = null;
+  recoveryStarted = null;
+  shouldRestart = false;
+  shouldResume = false;
+  recovering = false;
   useTableVoice.setState(INITIAL);
   duckEffects(false);
 }

@@ -195,10 +195,14 @@ export function GameView({
         attacked={view.pendingAttack === seat && view.winner === null}
         asleep={slept?.seat === seat}
         presence={
-          occupant?.bot === true ? "away" : occupant?.connected === false ? "offline" : "connected"
+          occupant?.bot === true || voice.awaySeats[seat]
+            ? "away"
+            : occupant?.connected === false
+              ? "offline"
+              : "connected"
         }
         labels={{
-          away: t("table.botPlaying"),
+          away: occupant?.bot === true ? t("table.botPlaying") : t("voice.away"),
           offline: t("table.away"),
           micOff: t("voice.micOff"),
           micOn: t("voice.micOn"),
