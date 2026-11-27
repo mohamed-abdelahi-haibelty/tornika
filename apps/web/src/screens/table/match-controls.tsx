@@ -1,7 +1,7 @@
 "use client";
 
 import { Bot, Eye, LogOut, Play } from "lucide-react";
-import { useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import {
   AlertDialog,
@@ -20,6 +20,10 @@ import { closeTable, forgetSeat, sendAndSettle, sendTable } from "@/features/tab
 import { type Lobby, type Projection, type Seat, useTable } from "@/features/table/store";
 import { useCardLabel } from "@/features/table/use-card-label";
 import { avatarSrc } from "@/lib/characters";
+import { CoinIcon, formatCoins } from "@/components/coin-amount";
+import { useI18n } from "@/lib/i18n-store";
+import { useMotion } from "@/lib/use-motion";
+import { cn } from "@/lib/utils";
 import { goHome } from "../start";
 import { CardBacks, seated } from "./seat-parts";
 
@@ -32,9 +36,13 @@ async function leaveTable(): Promise<void> {
   goHome();
 }
 
-/** The table's Leave control, with its confirmation (friendly tables). */
-export function LeaveButton() {
+/**
+ * The table's Leave control, with its confirmation; with a `stake` in play it names the
+ * amount the player loses (P16).
+ */
+export function LeaveButton({ stake }: { stake: number }) {
   const t = useTranslations("table");
+  const locale = useI18n((state) => state.locale);
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -43,8 +51,14 @@ export function LeaveButton() {
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
-        <AlertDialogTitle>{t("leaveTitle")}</AlertDialogTitle>
-        <AlertDialogDescription>{t("leaveBody")}</AlertDialogDescription>
+        <AlertDialogTitle>
+          {stake > 0
+            ? t("leaveStakedTitle", { amount: formatCoins(stake, locale) })
+            : t("leaveTitle")}
+        </AlertDialogTitle>
+        <AlertDialogDescription>
+          {stake > 0 ? t("leaveStakedBody") : t("leaveBody")}
+        </AlertDialogDescription>
         <DialogFooter>
           <AlertDialogCancel asChild>
             <Button variant="secondary">{t("stay")}</Button>
@@ -132,6 +146,7 @@ export function ResultsPanel({
   const events = useTable((state) => state.events);
   const version = useTable((state) => state.version);
   const [votedAt, setVotedAt] = useState<number | null>(null);
+  const motion = useMotion();
   const mode = view.mode;
   const winners = seatsOf(mode).filter((seat) => seat % 2 === view.winner);
   const won = viewer !== null && winners.includes(viewer);
@@ -163,6 +178,9 @@ export function ResultsPanel({
         : t("goodGame");
 
   const voted = votedAt !== null && votedAt === version;
+  const stake = typeof lobby.settings.stake === "number" ? lobby.settings.stake : 0;
+  // P25: a winner's net is +stake (their stake back plus one opponent's), a loser's −stake.
+  const net = stake === 0 || viewer === null ? null : won ? stake : -stake;
   const others = seatsOf(mode).filter((seat) => seat !== viewer);
 
   return (
@@ -170,6 +188,7 @@ export function ResultsPanel({
       aria-labelledby="results-title"
       className="absolute inset-x-0 top-62 bottom-0 z-30 flex flex-col gap-3 rounded-t-2xl border-t border-line-2 bg-linear-to-b from-surface-2 to-background-2 px-4.5 pt-6 pb-8 shadow-sheet"
     >
+      {stake > 0 && motion !== "reduced" && <FlyingCoins />}
       <div aria-hidden className="flex justify-center -space-x-5">
         {winners.map((seat) => (
           <span key={seat} className="rounded-full bg-linear-160 from-copper to-copper-deep p-1">
@@ -195,6 +214,7 @@ export function ResultsPanel({
           {subtitle}
         </p>
       )}
+      {net !== null && <CoinResult net={net} motion={motion} />}
       <h3 className="mt-2 text-small tracking-wider text-muted uppercase">{t("hands")}</h3>
       <ul className="flex flex-col gap-2">
         {others.map((seat) => (
@@ -241,5 +261,77 @@ export function ResultsPanel({
         </Button>
       </div>
     </section>
+  );
+}
+
+/** How long the payout count-up runs (game-ux Motion: coins ≤ 1.5 s). */
+const COUNT_UP_MS = 1_000;
+
+/** Counts from 0 to `target` over `ms`; at once when motion is reduced. */
+function useCountUp(target: number, ms: number, animate: boolean): number {
+  const [value, setValue] = useState(animate ? 0 : target);
+  useEffect(() => {
+    if (!animate) {
+      setValue(target);
+      return;
+    }
+    const started = performance.now();
+    let frame = requestAnimationFrame(function step(now) {
+      const done = Math.min((now - started) / ms, 1);
+      setValue(Math.round(target * done));
+      if (done < 1) frame = requestAnimationFrame(step);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [target, ms, animate]);
+  return value;
+}
+
+/**
+ * P25: what the match did to the player's coins: a win counts up, a loss shows the
+ * amount calmly. The server's balance is what the wallet shows.
+ */
+function CoinResult({ net, motion }: { net: number; motion: "reduced" | "full" | "auto" }) {
+  const t = useTranslations("table");
+  const locale = useI18n((state) => state.locale);
+  const shown = useCountUp(Math.abs(net), COUNT_UP_MS, net > 0 && motion !== "reduced");
+  const amount = formatCoins(Math.abs(net), locale);
+  return (
+    <p className="flex items-center justify-center gap-3 font-display text-hero leading-none font-bold">
+      <span className="sr-only">
+        {net > 0 ? t("coinsWon", { amount }) : t("coinsLost", { amount })}
+      </span>
+      <CoinIcon className="size-7 text-gold" />
+      <bdi dir="ltr" aria-hidden className={cn("num", net > 0 ? "text-gold-text" : "text-ink-2")}>
+        {net > 0 ? "+" : "\u2212"}
+        {formatCoins(shown, locale)}
+      </bdi>
+    </p>
+  );
+}
+
+/** Coins fly up from the pot to the winners, staggered (transform and opacity only). */
+function FlyingCoins() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-14 h-12">
+      {[-60, -30, 0, 30, 60].map((x, index) => (
+        <span
+          key={x}
+          className="tk-anim tk-fly absolute top-0 block text-gold"
+          style={
+            {
+              "--dur": "1100ms",
+              "--delay": `${String(index * 90)}ms`,
+              "--from-x": `${String(-x / 2)}px`,
+              "--from-y": "70px",
+              insetInlineStart: `calc(50% + ${String(x)}px - 12px)`,
+            } as CSSProperties
+          }
+        >
+          <CoinIcon className="size-6" />
+        </span>
+      ))}
+    </div>
   );
 }

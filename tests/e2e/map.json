@@ -86,5 +86,16 @@
     "apps/server/src",
     "packages/engine/src",
     "packages/protocol/src"
+  ],
+  "tests/e2e/wallet.spec.ts": [
+    "apps/web/src/screens",
+    "apps/web/src/features/wallet",
+    "apps/web/src/features/table",
+    "apps/web/src/features/account",
+    "apps/web/src/components",
+    "apps/web/src/i18n",
+    "apps/web/src/lib",
+    "apps/server/src",
+    "packages/protocol/src"
   ]
 }

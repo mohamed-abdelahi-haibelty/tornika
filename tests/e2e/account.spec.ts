@@ -2,26 +2,12 @@ import { randomInt } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { messages } from "./catalogues.ts";
 import { newPlayer, open } from "./players.ts";
-import { seatPlayers } from "./table-driver.ts";
+import { seatPlayers, signInAs } from "./table-driver.ts";
 
 const en = messages.en;
 
 function uniqueName(prefix: string): string {
   return `${prefix}_${String(randomInt(1e8))}`;
-}
-
-/**
- * Signs this phone in as `name` through the local-test sign-in (it stands in for Google,
- * which a test cannot drive); a guest session is upgraded, as a Google link would.
- */
-async function signInAs(page: Page, name: string): Promise<void> {
-  const status = await page.evaluate(async (as) => {
-    const response = await fetch(`/api/test/sign-in?as=${encodeURIComponent(as)}`, {
-      method: "POST",
-    });
-    return response.status;
-  }, name);
-  expect(status).toBe(200);
 }
 
 async function me(page: Page): Promise<{ status: number; body: Record<string, unknown> | null }> {

@@ -9,12 +9,15 @@ import { useStageScale } from "@/features/table/use-stage-scale";
 import { useTranslations } from "use-intl";
 import { ConnectionBanner } from "@/components/connection-banner";
 import { Wordmark } from "@/components/wordmark";
+import { useI18n } from "@/lib/i18n-store";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Pile } from "@/features/table/components/pile";
 import { PlayableHand } from "@/features/table/components/playable-hand";
 import { SeatAvatar } from "@/features/table/components/seat-avatar";
 import { SuitBadge } from "@/features/table/components/suit-badge";
+import { Pot } from "@/features/table/components/pot";
+import { CoinAmount } from "@/components/coin-amount";
 import { SuitPicker } from "@/features/table/components/suit-picker";
 import { TurnRing } from "@/features/table/components/turn-ring";
 import { artSuit, cardFace, type EngineSuit } from "@/features/table/deck";
@@ -68,6 +71,9 @@ export function GameView({
   const optimistic = useTable((state) => state.optimistic);
   const version = useTable((state) => state.version);
   const pending = useTable((state) => state.pending);
+  const pot = useTable((state) => state.pot);
+  const locale = useI18n((state) => state.locale);
+  const stake = typeof lobby.settings.stake === "number" ? lobby.settings.stake : 0;
   const faces = useSeatExpressions(events);
   const jobs = useAnimations((state) => state.jobs);
   const active = useAnimations((state) => state.active);
@@ -334,9 +340,13 @@ export function GameView({
           <Wordmark className="text-h2" />
           <Badge dir="auto" variant="dark" className="h-8 px-3 text-small">
             {t(mode === "1v1" ? "table.modes.oneVsOne" : "table.modes.twoVsTwo")} ·{" "}
-            {t("lobby.friendly")}
+            {stake === 0 ? (
+              t("lobby.friendly")
+            ) : (
+              <CoinAmount value={stake} locale={locale} className="font-bold text-gold-text" />
+            )}
           </Badge>
-          {viewer !== null && <LeaveButton />}
+          {viewer !== null && <LeaveButton stake={view.winner === null ? stake : 0} />}
           <Button
             variant="ghost"
             size="icon"
@@ -472,6 +482,15 @@ export function GameView({
             {caption.tone === "sleep" && <Moon aria-hidden className="size-3.5" />}
             <span dir="auto">{caption.text}</span>
           </p>
+        )}
+
+        {pot > 0 && (
+          <Pot
+            amount={pot}
+            label={t("table.pot")}
+            locale={locale}
+            className="absolute top-125.5 left-1/2 -translate-x-1/2"
+          />
         )}
 
         <div className={cn("absolute top-117 left-1/2 -translate-x-1/2", attackOnMe && "hidden")}>

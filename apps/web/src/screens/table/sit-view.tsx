@@ -12,6 +12,11 @@ import type { Lobby, Seat } from "@/features/table/store";
 import { unlockTableMedia } from "@/features/table/unlock";
 import { isCharacterKey } from "@/lib/characters";
 import { currentGuest } from "@/lib/guest";
+import { CoinAmount, CoinIcon, formatCoins } from "@/components/coin-amount";
+import { useAccount } from "@/features/account/store";
+import { useStakeAccess } from "@/features/wallet/use-stake-access";
+import { useI18n } from "@/lib/i18n-store";
+import { useNavigator } from "../navigator";
 import { SeatRing } from "./seat-ring";
 import { useTableTitle } from "./lobby-view";
 
@@ -33,6 +38,13 @@ export function SitView({ lobby, code }: { lobby: Lobby; code: string }) {
   const free = seatsOf(mode).filter((seat) => lobby.seats[seat] === null);
   const firstFree = free[0];
   const guest = currentGuest();
+  const tn = useTranslations("newTable");
+  const locale = useI18n((state) => state.locale);
+  const openSheet = useNavigator((state) => state.openSheet);
+  const stake = typeof lobby.settings.stake === "number" ? lobby.settings.stake : 0;
+  const access = useStakeAccess(stake);
+  const me = useAccount((state) => state.me);
+  const isAccount = me !== null && !me.guest;
 
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-[max(env(safe-area-inset-top),--spacing(14))] pb-[max(env(safe-area-inset-bottom),--spacing(6))]">
@@ -77,10 +89,12 @@ export function SitView({ lobby, code }: { lobby: Lobby; code: string }) {
               <button
                 type="button"
                 aria-label={t("sitHere")}
+                disabled={access === "short" || access === "loading"}
                 onClick={() => {
-                  sit(seat);
+                  if (access === "signIn") openSheet({ name: "signIn" });
+                  else sit(seat);
                 }}
-                className="grid size-16 place-items-center rounded-full border border-dashed border-copper/70 text-copper-text outline-none focus-visible:ring-3 focus-visible:ring-copper/50"
+                className="grid size-16 place-items-center rounded-full border border-dashed border-copper/70 text-copper-text outline-none focus-visible:ring-3 focus-visible:ring-copper/50 disabled:opacity-45"
               >
                 <Plus aria-hidden className="size-6" />
               </button>
@@ -100,9 +114,16 @@ export function SitView({ lobby, code }: { lobby: Lobby; code: string }) {
           <span className="text-muted">{t("mode")}</span>
           <span className="num font-semibold">{mode}</span>
         </p>
-        <p className="flex gap-3 px-4 py-3 text-body">
+        <p className="flex items-center gap-3 px-4 py-3 text-body">
           <span className="text-muted">{t("stake")}</span>
-          <span className="font-semibold">{t("friendly")}</span>
+          {stake === 0 ? (
+            <span className="font-semibold">{t("friendly")}</span>
+          ) : (
+            <span className="flex items-center gap-1.5 font-semibold text-gold-text">
+              <CoinIcon className="size-4.5 text-gold" />
+              <CoinAmount value={stake} locale={locale} />
+            </span>
+          )}
         </p>
       </Panel>
       <div className="mt-auto flex flex-col items-center gap-2">
@@ -120,13 +141,38 @@ export function SitView({ lobby, code }: { lobby: Lobby; code: string }) {
           </>
         ) : (
           <>
-            <Button
-              onClick={() => {
-                sit(firstFree);
-              }}
-            >
-              {t("sit")}
-            </Button>
+            {access === "signIn" ? (
+              <Button
+                onClick={() => {
+                  openSheet({ name: "signIn" });
+                }}
+              >
+                {t("signInToSit")}
+              </Button>
+            ) : (
+              <Button
+                disabled={access !== "open"}
+                onClick={() => {
+                  sit(firstFree);
+                }}
+              >
+                {t("sit")}
+              </Button>
+            )}
+            {access === "short" && (
+              <p className="text-small text-copper-text">
+                {t("needCoins", { amount: formatCoins(stake, locale) })}{" "}
+                <button
+                  type="button"
+                  className="underline outline-none focus-visible:ring-3 focus-visible:ring-copper/50"
+                  onClick={() => {
+                    openSheet({ name: "wallet" });
+                  }}
+                >
+                  {tn("walletLink")}
+                </button>
+              </p>
+            )}
             <Button
               variant="ghost"
               onClick={() => {
@@ -137,7 +183,7 @@ export function SitView({ lobby, code }: { lobby: Lobby; code: string }) {
             </Button>
           </>
         )}
-        {guest !== null && (
+        {guest !== null && !isAccount && (
           <p dir="auto" className="text-small text-muted">
             {t("playingAs", { name: guest.name })}
           </p>

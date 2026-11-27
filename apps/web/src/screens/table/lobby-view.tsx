@@ -20,6 +20,9 @@ import { sameTeam, seatsOf } from "@/features/table/seats";
 import { closeTable, hostName, sendAndSettle, sendTable } from "@/features/table/session";
 import { type Lobby, type Seat, useTable } from "@/features/table/store";
 import { isCharacterKey } from "@/lib/characters";
+import { CoinAmount, CoinIcon, formatCoins } from "@/components/coin-amount";
+import { useStakeAccess } from "@/features/wallet/use-stake-access";
+import { useI18n } from "@/lib/i18n-store";
 import { useNavigator } from "../navigator";
 import { goHome } from "../start";
 import { SeatRing } from "./seat-ring";
@@ -99,6 +102,9 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
   const me = mySeat === null ? null : lobby.seats[mySeat];
   const ready = me?.ready === true;
   const startable = canStart(lobby);
+  const locale = useI18n((state) => state.locale);
+  const stake = typeof lobby.settings.stake === "number" ? lobby.settings.stake : 0;
+  const access = useStakeAccess(stake);
 
   const sitAt = (seat: Seat) => {
     if (mySeat !== null) sendTable({ type: "stand" });
@@ -113,8 +119,16 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
           <h1 dir="auto" className="truncate font-display text-h2 leading-tight font-bold">
             {title}
           </h1>
-          <p className="text-small text-muted">
-            <span className="num">{mode}</span> · {t("friendly")}
+          <p className="flex items-center gap-1 text-small text-muted">
+            <span className="num">{mode}</span> ·{" "}
+            {stake === 0 ? (
+              t("friendly")
+            ) : (
+              <>
+                <CoinIcon className="size-4 text-gold" />
+                <CoinAmount value={stake} locale={locale} />
+              </>
+            )}
           </p>
         </div>
         <Badge
@@ -148,20 +162,26 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
         renderSeat={(seat, position) => {
           const occupant = lobby.seats[seat];
           if (occupant === null || occupant === undefined) {
-            const canSit = role === "player";
+            const canSit = role === "player" && access !== "short" && access !== "loading";
             return (
               <button
                 type="button"
                 disabled={!canSit}
                 onClick={() => {
-                  sitAt(seat);
+                  if (access === "signIn") openSheet({ name: "signIn" });
+                  else sitAt(seat);
                 }}
-                className="flex w-24 flex-col items-center gap-1.5 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-copper/50"
+                className="flex w-24 flex-col items-center gap-1.5 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-copper/50 disabled:[&>span:first-child]:opacity-45"
               >
                 <span className="grid size-17.5 place-items-center rounded-full border border-dashed border-line-2 text-copper-text">
                   <Plus aria-hidden className="size-6" />
                 </span>
                 <span className="text-small text-ink-2">{t("sitHere")}</span>
+                {access === "short" && (
+                  <span className="text-small text-copper-text">
+                    {t("needCoins", { amount: formatCoins(stake, locale) })}
+                  </span>
+                )}
               </button>
             );
           }

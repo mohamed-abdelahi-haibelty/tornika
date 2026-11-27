@@ -240,7 +240,7 @@ export type CreateResult = { ok: true; code: string } | { ok: false; code: Error
 const errorReplySchema = z.object({ code: z.enum(ERROR_CODES) });
 
 /** `POST /api/tables`: a new friendly table hosted by this device's user (a guest too). */
-export async function createTable(mode: Mode): Promise<CreateResult> {
+export async function createTable(mode: Mode, stake = 0): Promise<CreateResult> {
   if (currentGuest() === null || !(await ensureSession())) {
     return { ok: false, code: "UNAUTHENTICATED" };
   }
@@ -249,7 +249,7 @@ export async function createTable(mode: Mode): Promise<CreateResult> {
     response = await fetch("/api/tables", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mode }),
+      body: JSON.stringify(stake === 0 ? { mode } : { mode, stake }),
     });
   } catch {
     return { ok: false, code: "INTERNAL" };
