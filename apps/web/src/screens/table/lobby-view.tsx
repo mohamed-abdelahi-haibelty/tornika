@@ -15,6 +15,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
+import { VoiceSheetButton } from "./voice-controls";
+import { useTableVoice } from "@/lib/voice/table-voice";
 import { SeatAvatar } from "@/features/table/components/seat-avatar";
 import { sameTeam, seatsOf } from "@/features/table/seats";
 import { closeTable, hostName, sendAndSettle, sendTable } from "@/features/table/session";
@@ -93,6 +95,8 @@ function BackButton({ isHost, seated }: { isHost: boolean; seated: boolean }) {
  */
 export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
   const t = useTranslations("lobby");
+  const voice = useTableVoice();
+  const tv = useTranslations("voice");
   const mySeat = useTable((state) => state.seat);
   const role = useTable((state) => state.role);
   const openSheet = useNavigator((state) => state.openSheet);
@@ -193,6 +197,11 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
                 name={occupant.name}
                 size={position === "top" ? "top" : "side"}
                 team={mode === "1v1" ? "neutral" : sameTeam(seat, mySeat ?? 0) ? "a" : "b"}
+                speaking={voice.speaking.includes(seat)}
+                {...(voice.mutedSeats[seat] !== undefined && {
+                  mic: voice.mutedSeats[seat] ? "off" : "on",
+                })}
+                labels={{ micOff: tv("micOff"), micOn: tv("micOn") }}
                 presence={occupant.connected ? "connected" : "offline"}
               />
               <span dir="auto" className="max-w-full truncate text-body font-bold">
@@ -216,6 +225,7 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
       <div className="mt-auto flex flex-col gap-2.5">
         {role === "player" ? (
           <>
+            <VoiceSheetButton />
             <Button
               variant="secondary"
               aria-pressed={ready}

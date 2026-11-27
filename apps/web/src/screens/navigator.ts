@@ -30,6 +30,7 @@ export type Sheet =
   | { name: "join" }
   | { name: "invite" }
   | { name: "tableSettings" }
+  | { name: "voice" }
   | { name: "signIn" }
   | { name: "wallet" };
 

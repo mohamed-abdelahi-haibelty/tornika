@@ -9,6 +9,7 @@ import { CARD_BACK_SRC } from "@/features/table/deck";
 import { seatsOf } from "@/features/table/seats";
 import { hostName, sendTable } from "@/features/table/session";
 import type { Lobby, Seat } from "@/features/table/store";
+import { requestTableMicrophone, unlockTableVoice } from "@/lib/voice/table-voice";
 import { unlockTableMedia } from "@/features/table/unlock";
 import { isCharacterKey } from "@/lib/characters";
 import { currentGuest } from "@/lib/guest";
@@ -23,6 +24,7 @@ import { useTableTitle } from "./lobby-view";
 /** Sits at `seat`. Audio unlock and the wake lock run first, inside this same tap. */
 function sit(seat: Seat): void {
   unlockTableMedia();
+  void requestTableMicrophone();
   sendTable({ type: "sit", seat });
 }
 
@@ -133,6 +135,7 @@ export function SitView({ lobby, code }: { lobby: Lobby; code: string }) {
             <p className="text-small text-muted">{t("fullBody")}</p>
             <Button
               onClick={() => {
+                unlockTableVoice();
                 sendTable({ type: "watch" });
               }}
             >
@@ -176,6 +179,7 @@ export function SitView({ lobby, code }: { lobby: Lobby; code: string }) {
             <Button
               variant="ghost"
               onClick={() => {
+                unlockTableVoice();
                 sendTable({ type: "watch" });
               }}
             >

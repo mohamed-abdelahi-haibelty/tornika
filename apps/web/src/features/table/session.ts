@@ -10,6 +10,7 @@ import { z } from "zod";
 import { currentGuest, guestIdentity } from "@/lib/guest";
 import { ensureSession } from "@/lib/session";
 import { type OutgoingAction, TableSocket } from "@/lib/ws";
+import { bindVoiceSocket, leaveTableVoice, receiveTableVoice } from "@/lib/voice/table-voice";
 import { releaseWakeLock } from "@/lib/wake-lock";
 import type { Mode } from "./seats";
 import { animateOwnPlay, followTableUpdate, resetAnimations } from "./animations";
@@ -120,6 +121,7 @@ function rememberSeat(): void {
  * for that table is sent in `hello`, so the seat comes back.
  */
 export function openTable(code: string): void {
+  leaveTableVoice();
   socket?.close();
   unlisten?.();
   const held = readHeldSeat();
@@ -146,6 +148,7 @@ export function openTable(code: string): void {
     },
   });
   socket = client;
+  bindVoiceSocket((message) => client.signal(message));
   unlisten = listen(client);
   void ensureSession().then(() => {
     // Another table may have been opened meanwhile; without a session `hello` is refused.
@@ -166,7 +169,9 @@ export function receiveTableMessage(
   const before = useTable.getState();
   useTable.setState({ ...reduceTable(before, message), pending });
   followTableUpdate(before, useTable.getState(), message);
-  rememberSeat();
+  receiveTableVoice(message);
+  if (message.type === "welcome" || message.type === "lobby" || message.type === "error")
+    rememberSeat();
 }
 
 /** Sends a table message; `null` when no table is open. */
@@ -221,6 +226,7 @@ export function sendAndSettle(message: OutgoingAction): Promise<void> {
 
 /** Leaves the table screen: the socket closes; a held seat stays held (never a Leave). */
 export function closeTable(): void {
+  leaveTableVoice();
   socket?.close();
   socket = null;
   unlisten?.();

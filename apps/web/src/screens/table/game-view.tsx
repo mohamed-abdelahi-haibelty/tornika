@@ -14,6 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Pile } from "@/features/table/components/pile";
 import { PlayableHand } from "@/features/table/components/playable-hand";
+import { VoiceButton } from "./voice-controls";
+import { useTableVoice } from "@/lib/voice/table-voice";
 import { SeatAvatar } from "@/features/table/components/seat-avatar";
 import { SuitBadge } from "@/features/table/components/suit-badge";
 import { Pot } from "@/features/table/components/pot";
@@ -173,23 +175,34 @@ export function GameView({
       : t("table.teamWins", { first: nameOf(first), second: nameOf(second) });
   })();
 
+  const voice = useTableVoice();
+
   const seatAvatar = (seat: Seat, size: "top" | "side" | "me") => {
     const who = seated(lobby, seat);
     const occupant = lobby.seats[seat];
     return (
       <SeatAvatar
         character={who.character}
-        expression={faces[seat] ?? "neutral"}
+        expression={voice.speaking.includes(seat) ? "talking" : (faces[seat] ?? "neutral")}
         name={who.name}
         size={size}
         team={team(seat)}
         turn={activeSeat === seat}
+        speaking={voice.speaking.includes(seat)}
+        {...(voice.mutedSeats[seat] !== undefined && {
+          mic: voice.mutedSeats[seat] ? "off" : "on",
+        })}
         attacked={view.pendingAttack === seat && view.winner === null}
         asleep={slept?.seat === seat}
         presence={
           occupant?.bot === true ? "away" : occupant?.connected === false ? "offline" : "connected"
         }
-        labels={{ away: t("table.botPlaying"), offline: t("table.away") }}
+        labels={{
+          away: t("table.botPlaying"),
+          offline: t("table.away"),
+          micOff: t("voice.micOff"),
+          micOn: t("voice.micOn"),
+        }}
         {...(view.lastCardCalled[seat] === true && { lastCard: t("table.lastCardCalled") })}
       />
     );
@@ -616,6 +629,7 @@ export function GameView({
           aria-label={t("table.controls")}
           className="absolute inset-x-2 top-188.5 flex h-13.5 items-center justify-end rounded-xl border border-line bg-surface/80 px-1.5"
         >
+          {viewer !== null && <VoiceButton className="me-auto" />}
           {viewer === null ? (
             <SpectatorBar count={lobby.spectators} />
           ) : paused ? (

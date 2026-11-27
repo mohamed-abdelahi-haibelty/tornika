@@ -220,7 +220,23 @@
     "muted": "You’re muted until {until, time, short}."
   },
   "voice": {
-    "unavailable": "Voice is unavailable. The game goes on."
+    "unavailable": "Voice is unavailable. The game goes on.",
+    "title": "Voice",
+    "connected": "Connected",
+    "connecting": "Connecting voice…",
+    "away": "Away",
+    "noMic": "No mic",
+    "micOn": "Mic on",
+    "micOff": "Mic off",
+    "output": "Sound comes from the speaker. Turn the volume up or use headphones.",
+    "permission": "Allow microphone access in your browser settings, then re-test your mic.",
+    "speaking": "Speaking",
+    "listening": "Listening",
+    "mutePlayer": "Mute {name}",
+    "unmutePlayer": "Unmute {name}",
+    "retest": "Re-test mic",
+    "muteMe": "Mute me",
+    "unmuteMe": "Unmute me"
   },
   "character": {
     "title": "Choose your character",

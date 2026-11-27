@@ -10,6 +10,7 @@ import { NewTableSheet } from "./home/new-table-sheet";
 import { type Sheet as SheetEntry, useNavigator } from "./navigator";
 import { goHome } from "./start";
 import { InviteSheet } from "./table/invite-sheet";
+import { VoiceSheet } from "./table/voice-controls";
 import { TableSettingsSheet } from "./table/table-settings-sheet";
 import { WalletSheet } from "./wallet/wallet-sheet";
 
@@ -36,6 +37,8 @@ function renderSheet(sheet: SheetEntry) {
       return <InviteSheet />;
     case "tableSettings":
       return <TableSettingsSheet />;
+    case "voice":
+      return <VoiceSheet />;
     case "signIn":
       return <SignInSheet />;
     case "wallet":

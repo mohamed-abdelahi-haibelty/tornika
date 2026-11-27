@@ -148,6 +148,15 @@ export class TableSocket {
     socket.onerror = () => undefined;
   }
 
+  /** Voice SDP belongs to the current signaling connection and is never replayed. */
+  signal(message: Exclude<TableClientMessage, ActionMessage | { type: "hello" }>): boolean {
+    if (!this.bound || this.socket === null) return false;
+    const encoded = encode(message);
+    if (!encoded.ok) return false;
+    this.socket.send(encoded.data);
+    return true;
+  }
+
   /** Queues a state-changing message and returns its `actionId`. */
   send(message: OutgoingAction): string {
     const actionId = this.options.newActionId();
