@@ -1,4 +1,20 @@
 [
-  { "path": "/", "folders": ["apps/web", "packages/protocol/src"] },
-  { "path": "/r/TESTCD", "folders": ["apps/web", "packages/protocol/src"] }
+  {
+    "path": "/",
+    "folders": ["apps/web", "packages/protocol/src"]
+  },
+  {
+    "path": "/r/TESTCD",
+    "folders": ["apps/web", "packages/protocol/src"]
+  },
+  {
+    "path": "/how-to-play",
+    "folders": [
+      "apps/web/src/app/how-to-play",
+      "apps/web/src/features/howto",
+      "apps/web/src/components",
+      "apps/web/src/i18n",
+      "apps/web/src/styles"
+    ]
+  }
 ]

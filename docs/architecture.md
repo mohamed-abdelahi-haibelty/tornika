@@ -4,7 +4,8 @@
 
 - Next.js 16 static export with React 19 and TypeScript, served by the Worker's static
   assets with a single-page fallback
-- Tailwind CSS v4, shadcn/ui, Motion, Zustand, `use-intl` (ar, fr, en)
+- Tailwind CSS v4, shadcn/ui, CSS keyframes for table motion, Web Audio, Zustand,
+  `use-intl` (ar, fr, en)
 - Cloudflare Workers (free plan): one Worker serves the app, `/api/*` and WebSocket
   upgrades
 - Durable Objects with WebSocket Hibernation and SQLite storage: `TableDO` (one per
@@ -214,10 +215,33 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   `features/table/components/`. The Sit and Create taps call `unlockTableMedia`
   (AudioContext resume, iPhone `audioSession.type`, Wake Lock) synchronously.
 
+- **Motion, sound and haptics** (`features/table/animation-queue.ts`, `animations.ts`,
+  `effects.ts`; `screens/table/animation-layer.tsx`; `styles/motion.css`): the session
+  applies every server message to the store first, then `followTableUpdate` turns it
+  into animation jobs. Jobs of one update run in order behind any still running; a
+  backlog over 1 s is dropped; a snapshot whose version differs from the last events
+  batch (a resync) cancels everything; a fresh deal after the lobby or a win queues the
+  deal. Elements mount at once with a fixed delay and only `transform`/`opacity`
+  animate; the overlay never takes taps. `data-motion` on the table (from
+  `lib/use-motion.ts`: setting or `prefers-reduced-motion`) swaps every keyframe for a
+  fade, stops moving transitions, and shows captions. Sounds are synthesised in
+  `lib/audio.ts` through one effects gain (volume × 0.25, mute, `duckEffects` for voice)
+  and the context is resumed or rebuilt on `visibilitychange`. `lib/haptics.ts` never
+  vibrates for another seat's event; iPhone uses the switch-input tick on own taps only,
+  behind `flags.iosHaptics`. Device settings live in `lib/settings.ts` (`app.settings`).
+- **How to play** (`features/howto/`, `screens/howto/`, `app/how-to-play/`): the rules
+  are data (`content.ts`, three languages, each section with its rule IDs); the in-app
+  screens and the static page render the same sections. The page has its own root layout
+  per language (`[[...lang]]`, static params `[]`, `fr`, `en`), so its HTML carries the
+  right `lang`/`dir`, canonical and hreflang links; the app moved into the `(app)` route
+  group. The walkthrough's eight positions are built with the engine's `scenario` (and
+  one real `apply`), rendered locally. `tornika.howto.v1` marks the first-launch prompt
+  as answered. `CREDIT_URL` and `CREDIT_NAME` live in `lib/config.ts`.
+
 ## Planned
 
-- **Tables, still to come**: stakes and payouts, chat, voice brokering, quick play, motion
-  and sound.
+- **Tables, still to come**: stakes and payouts, chat, voice brokering (and the voice
+  side of effects ducking), quick play, coin animations.
 - **Coins**: a double-entry ledger in D1. Every movement is one balanced transaction with
   an idempotency key, written in one guarded batch with the balance updates. Stakes move
   to an escrow account when the deal starts and pay out at the end. A daily job
