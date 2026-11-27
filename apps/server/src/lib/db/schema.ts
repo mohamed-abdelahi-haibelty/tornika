@@ -258,3 +258,62 @@ export const reconciliationRun = sqliteTable(
   },
   (t) => [check("reconciliation_run_ok_check", sql`${t.ok} IN (0, 1)`)],
 );
+
+/** Account-level blocks. Guest devices keep their own blocks on the phone. */
+export const userBlock = sqliteTable(
+  "user_block",
+  {
+    blockerId: text("blocker_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    blockedId: text("blocked_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.blockerId, t.blockedId] }),
+    index("user_block_blocked_idx").on(t.blockedId),
+    check("user_block_not_self", sql`${t.blockerId} <> ${t.blockedId}`),
+  ],
+);
+
+export const report = sqliteTable(
+  "report",
+  {
+    id: text("id").primaryKey(),
+    reporterId: text("reporter_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    reportedId: text("reported_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    tableCode: text("table_code").notNull(),
+    messages: text("messages").notNull(),
+    reason: text("reason", {
+      enum: ["abuse", "cheating", "offensive_name", "spam", "other"],
+    }).notNull(),
+    note: text("note"),
+    status: text("status", { enum: ["open", "dismissed", "actioned"] })
+      .notNull()
+      .default("open"),
+    reviewedBy: text("reviewed_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: integer("created_at").notNull(),
+    reviewedAt: integer("reviewed_at"),
+  },
+  (t) => [
+    uniqueIndex("report_reporter_reported_table_unique").on(
+      t.reporterId,
+      t.reportedId,
+      t.tableCode,
+    ),
+    index("report_reported_idx").on(t.reportedId),
+    check("report_not_self", sql`${t.reporterId} <> ${t.reportedId}`),
+    check(
+      "report_reason_check",
+      sql`${t.reason} IN ('abuse', 'cheating', 'offensive_name', 'spam', 'other')`,
+    ),
+    check("report_note_check", sql`${t.note} IS NULL OR length(${t.note}) <= 200`),
+    check("report_status_check", sql`${t.status} IN ('open', 'dismissed', 'actioned')`),
+  ],
+);
