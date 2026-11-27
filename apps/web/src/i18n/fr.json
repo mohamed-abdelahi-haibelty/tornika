@@ -284,7 +284,9 @@
     "resume": "Appuie pour reprendre la voix",
     "onCall": "En appel",
     "resuming": "Reprise de la voix…",
-    "blocked": "Ton micro est bloqué"
+    "blocked": "Ton micro est bloqué",
+    "continueWithout": "Continuer sans micro",
+    "tryAgain": "Réessayer le micro"
   },
   "character": {
     "title": "Choisis ton personnage",

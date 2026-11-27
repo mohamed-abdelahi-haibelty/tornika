@@ -1,5 +1,9 @@
 import type { Seat } from "@tornika/engine";
-import type { TableClientMessage, TableServerMessage } from "@tornika/protocol";
+import {
+  micAvailabilitySchema,
+  type TableClientMessage,
+  type TableServerMessage,
+} from "@tornika/protocol";
 import { z } from "zod";
 import type { Sfu } from "./sfu-client";
 
@@ -24,6 +28,7 @@ export const voiceStateSchema = z.object({
   subscriptions: z.array(subscription).max(4),
   pendingAnswer: z.uuid().nullable(),
   muted: z.boolean(),
+  availability: micAvailabilitySchema.optional(),
   away: z.boolean(),
 });
 export type VoiceState = z.infer<typeof voiceStateSchema>;
@@ -133,7 +138,11 @@ export class VoiceBroker {
           return;
         case "voice.muted":
           if (role.type !== "player") return;
-          this.options.save(socket, { ...state, muted: message.muted });
+          this.options.save(socket, {
+            ...state,
+            muted: message.muted,
+            availability: message.availability,
+          });
           this.broadcastPresence({ ...message, seat: role.seat });
           return;
         case "voice.subscriptions":
@@ -224,7 +233,12 @@ export class VoiceBroker {
       const member = this.options.role(peer);
       const status = this.options.read(peer);
       if (member?.type !== "player" || status === null) continue;
-      this.options.send(socket, { type: "voice.muted", seat: member.seat, muted: status.muted });
+      this.options.send(socket, {
+        type: "voice.muted",
+        seat: member.seat,
+        muted: status.muted,
+        ...(status.availability === undefined ? {} : { availability: status.availability }),
+      });
       if (status.away)
         this.options.send(socket, { type: "voice.away", seat: member.seat, away: true });
     }

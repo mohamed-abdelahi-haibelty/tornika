@@ -20,7 +20,7 @@ import { PlayerCardTrigger } from "./player-card";
 import { ChatButton } from "./chat-sheet";
 import { ChatOverlays } from "./chat-overlays";
 import { VoiceSheetButton } from "./voice-controls";
-import { useTableVoice } from "@/lib/voice/table-voice";
+import { microphoneBadge, useTableVoice } from "@/lib/voice/table-voice";
 import { SeatAvatar } from "@/features/table/components/seat-avatar";
 import { sameTeam, seatsOf } from "@/features/table/seats";
 import { closeTable, hostName, sendAndSettle, sendTable } from "@/features/table/session";
@@ -195,6 +195,7 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
             );
           }
           const mine = seat === mySeat;
+          const mic = microphoneBadge(voice, seat);
           return (
             <div className="relative flex w-24 flex-col items-center gap-1">
               <ChatOverlays seat={seat} name={occupant.name} />
@@ -206,12 +207,12 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
                   team={mode === "1v1" ? "neutral" : sameTeam(seat, mySeat ?? 0) ? "a" : "b"}
                   speaking={voice.speaking.includes(seat)}
                   silent={voice.silentSeats[seat] === true}
-                  {...(voice.mutedSeats[seat] !== undefined && {
-                    mic: voice.mutedSeats[seat] ? "off" : "on",
-                  })}
+                  {...(mic !== undefined && { mic })}
                   labels={{
                     micOff: tv("micOff"),
                     micOn: tv("micOn"),
+                    noMic: tv("noMic"),
+                    connecting: tv("connecting"),
                     away: tv("away"),
                     silent: ts("title"),
                   }}

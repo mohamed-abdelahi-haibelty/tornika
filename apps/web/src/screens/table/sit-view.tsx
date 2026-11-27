@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { MicOff, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
@@ -23,9 +24,9 @@ import { SeatRing } from "./seat-ring";
 import { useTableTitle } from "./lobby-view";
 
 /** Sits at `seat`. Audio unlock and the wake lock run first, inside this same tap. */
-function sit(seat: Seat): void {
+function sit(seat: Seat, requestMic = true): void {
   unlockTableMedia();
-  if (useSettings.getState().silentMode === "off") void requestTableMicrophone();
+  if (requestMic && useSettings.getState().silentMode === "off") void requestTableMicrophone();
   sendTable({ type: "sit", seat });
 }
 
@@ -35,6 +36,29 @@ function sit(seat: Seat): void {
  */
 export function SitView({ lobby, code }: { lobby: Lobby; code: string }) {
   const t = useTranslations("lobby");
+  const tv = useTranslations("voice");
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => {
+    const browser: { permissions?: Permissions } = navigator;
+    let permission: PermissionStatus | undefined;
+    let disposed = false;
+    const update = () => {
+      setBlocked(permission?.state === "denied");
+    };
+    void browser.permissions
+      ?.query({ name: "microphone" })
+      .then((value) => {
+        if (disposed) return;
+        permission = value;
+        update();
+        value.addEventListener("change", update);
+      })
+      .catch(() => undefined);
+    return () => {
+      disposed = true;
+      permission?.removeEventListener("change", update);
+    };
+  }, []);
   const title = useTableTitle(lobby, code);
   const host = hostName(lobby);
   const mode = lobby.settings.mode;
@@ -95,7 +119,7 @@ export function SitView({ lobby, code }: { lobby: Lobby; code: string }) {
                 disabled={access === "short" || access === "loading"}
                 onClick={() => {
                   if (access === "signIn") openSheet({ name: "signIn" });
-                  else sit(seat);
+                  else sit(seat, !blocked);
                 }}
                 className="grid size-16 place-items-center rounded-full border border-dashed border-copper/70 text-copper-text outline-none focus-visible:ring-3 focus-visible:ring-copper/50 disabled:opacity-45"
               >
@@ -153,6 +177,28 @@ export function SitView({ lobby, code }: { lobby: Lobby; code: string }) {
               >
                 {t("signInToSit")}
               </Button>
+            ) : blocked && access === "open" ? (
+              <>
+                <p role="status" className="flex items-center gap-2 text-small text-ink-2">
+                  <MicOff aria-hidden className="size-4" />
+                  {tv("blocked")}
+                </p>
+                <Button
+                  onClick={() => {
+                    sit(firstFree, false);
+                  }}
+                >
+                  {tv("continueWithout")}
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    sit(firstFree);
+                  }}
+                >
+                  {tv("tryAgain")}
+                </Button>
+              </>
             ) : (
               <Button
                 disabled={access !== "open"}

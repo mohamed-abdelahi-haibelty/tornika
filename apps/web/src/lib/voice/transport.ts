@@ -1,6 +1,11 @@
 import { audioContext } from "@/lib/audio";
 import type { Seat } from "@tornika/engine";
-import type { TableClientMessage, TableServerMessage, VoiceTransport } from "@tornika/protocol";
+import type {
+  MicAvailability,
+  TableClientMessage,
+  TableServerMessage,
+  VoiceTransport,
+} from "@tornika/protocol";
 import { iceGathered, RTC_CONFIG } from "./rtc";
 import { applyOpusSettings } from "./sdp";
 
@@ -146,10 +151,15 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
     }
   }
 
-  mute(muted: boolean): void {
+  mute(muted: boolean, availability?: MicAvailability): void {
     this.muted = muted;
     if (this.track !== null) this.track.enabled = !muted;
-    if (this.resume !== undefined) this.options.send({ type: "voice.muted", muted });
+    if (this.resume !== undefined)
+      this.options.send({
+        type: "voice.muted",
+        muted,
+        ...(availability === undefined ? {} : { availability }),
+      });
   }
 
   muteSeat(seat: Seat, muted: boolean): void {

@@ -19,7 +19,7 @@ import { PlayerCardTrigger } from "./player-card";
 import { ChatButton } from "./chat-sheet";
 import { ChatOverlays } from "./chat-overlays";
 import { VoiceButton } from "./voice-controls";
-import { useTableVoice } from "@/lib/voice/table-voice";
+import { microphoneBadge, useTableVoice } from "@/lib/voice/table-voice";
 import { SeatAvatar } from "@/features/table/components/seat-avatar";
 import { SuitBadge } from "@/features/table/components/suit-badge";
 import { Pot } from "@/features/table/components/pot";
@@ -184,6 +184,7 @@ export function GameView({
   const seatAvatar = (seat: Seat, size: "top" | "side" | "me") => {
     const who = seated(lobby, seat);
     const occupant = lobby.seats[seat];
+    const mic = microphoneBadge(voice, seat);
     return (
       <span className="relative inline-flex shrink-0">
         <ChatOverlays
@@ -209,9 +210,7 @@ export function GameView({
             turn={activeSeat === seat}
             speaking={voice.speaking.includes(seat)}
             silent={voice.silentSeats[seat] === true}
-            {...(voice.mutedSeats[seat] !== undefined && {
-              mic: voice.mutedSeats[seat] ? "off" : "on",
-            })}
+            {...(mic !== undefined && { mic })}
             attacked={view.pendingAttack === seat && view.winner === null}
             asleep={slept?.seat === seat}
             presence={
@@ -227,6 +226,8 @@ export function GameView({
               silent: t("silent.title"),
               micOff: t("voice.micOff"),
               micOn: t("voice.micOn"),
+              noMic: t("voice.noMic"),
+              connecting: t("voice.connecting"),
             }}
             {...(view.lastCardCalled[seat] === true && { lastCard: t("table.lastCardCalled") })}
           />

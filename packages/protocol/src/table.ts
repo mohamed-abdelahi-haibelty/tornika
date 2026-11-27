@@ -113,6 +113,8 @@ const chatContentSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("sticker"), body: sticker }),
 ]);
 /** The phone's two voice sessions: one publishes, one receives (voice-and-platform). */
+export const micAvailabilitySchema = z.enum(["noMic", "connecting", "ready"]);
+export type MicAvailability = z.infer<typeof micAvailabilitySchema>;
 const voiceSession = z.enum(["publish", "receive"]);
 const voiceMid = z.string().regex(/^[a-zA-Z0-9_-]{1,32}$/);
 const exchange = z.uuid();
@@ -228,7 +230,11 @@ export const tableClientMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("voice.subscriptions"),
     seats: z.array(seatSchema).max(4),
   }),
-  z.strictObject({ type: z.literal("voice.muted"), muted: z.boolean() }),
+  z.strictObject({
+    type: z.literal("voice.muted"),
+    muted: z.boolean(),
+    availability: micAvailabilitySchema.optional(),
+  }),
   z.strictObject({ type: z.literal("voice.away"), away: z.boolean() }),
   z.strictObject({ type: z.literal("voice.silent"), silent: z.boolean() }),
   z.strictObject({
@@ -313,7 +319,12 @@ export const tableServerMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("voice.subscriptions"),
     tracks: z.array(z.strictObject({ seat: seatSchema, mid: voiceMid })).max(4),
   }),
-  z.strictObject({ type: z.literal("voice.muted"), seat: seatSchema, muted: z.boolean() }),
+  z.strictObject({
+    type: z.literal("voice.muted"),
+    seat: seatSchema,
+    muted: z.boolean(),
+    availability: micAvailabilitySchema.optional(),
+  }),
   z.strictObject({ type: z.literal("voice.away"), seat: seatSchema, away: z.boolean() }),
   z.strictObject({ type: z.literal("voice.silent"), seat: seatSchema, silent: z.boolean() }),
 ]);

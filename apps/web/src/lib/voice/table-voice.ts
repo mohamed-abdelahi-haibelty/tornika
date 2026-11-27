@@ -1,5 +1,5 @@
 import type { Seat } from "@tornika/engine";
-import type { TableClientMessage, TableServerMessage } from "@tornika/protocol";
+import type { MicAvailability, TableClientMessage, TableServerMessage } from "@tornika/protocol";
 import { create } from "zustand";
 import { audioContext, duckEffects, unlockAudio } from "@/lib/audio";
 import { useSettings, type Settings } from "@/lib/settings";
@@ -16,6 +16,7 @@ interface VoiceView {
   muted: boolean;
   speaking: Seat[];
   mutedSeats: Partial<Record<Seat, boolean>>;
+  availability: Partial<Record<Seat, MicAvailability | undefined>>;
   localMutes: Partial<Record<Seat, boolean>>;
   awaySeats: Partial<Record<Seat, boolean>>;
   silentSeats: Partial<Record<Seat, boolean>>;
@@ -28,6 +29,7 @@ const INITIAL: VoiceView = {
   muted: false,
   speaking: [],
   mutedSeats: {},
+  availability: {},
   localMutes: {},
   awaySeats: {},
   silentSeats: {},
@@ -149,6 +151,7 @@ function media(): CloudflareVoiceTransport {
         if (degradation !== null) clearTimeout(degradation);
         degradation = null;
         advance("connected");
+        if (membership === "player") syncMicrophone();
       }
       if (state === "disconnected") {
         advance("disconnected");
@@ -211,7 +214,7 @@ export async function requestTableMicrophone(): Promise<void> {
   if (track === null) {
     useTableVoice.setState({ permissionDenied: true });
     advance("denied");
-    if (membership === "player") media().mute(true);
+    if (membership === "player") syncMicrophone();
     return;
   }
   track.addEventListener("ended", interruptTableVoice);
@@ -236,7 +239,16 @@ export async function requestTableMicrophone(): Promise<void> {
 
 function syncMicrophone(): void {
   const { silentMode } = useSettings.getState();
-  media().mute(useTableVoice.getState().muted || microphone === null || silentMode !== "off");
+  const { state, muted } = useTableVoice.getState();
+  const availability =
+    state === "requesting"
+      ? "connecting"
+      : microphone === null
+        ? "noMic"
+        : state === "live"
+          ? "ready"
+          : "connecting";
+  media().mute(muted || microphone === null || silentMode !== "off", availability);
 }
 
 export function applySilentMode(mode: Settings["silentMode"]): void {
@@ -290,8 +302,9 @@ export function receiveTableVoice(message: TableServerMessage): void {
       }));
       return;
     case "voice.muted":
-      useTableVoice.setState(({ mutedSeats }) => ({
+      useTableVoice.setState(({ mutedSeats, availability }) => ({
         mutedSeats: { ...mutedSeats, [message.seat]: message.muted },
+        availability: { ...availability, [message.seat]: message.availability },
       }));
       return;
     case "voice.joined":
@@ -341,4 +354,11 @@ export function leaveTableVoice(): void {
   recovering = false;
   useTableVoice.setState(INITIAL);
   duckEffects(false);
+}
+
+export function microphoneBadge(voice: Pick<VoiceView, "mutedSeats" | "availability">, seat: Seat) {
+  const availability = voice.availability[seat];
+  if (availability === "noMic" || availability === "connecting") return availability;
+  const muted = voice.mutedSeats[seat];
+  return muted === undefined ? undefined : muted ? "off" : "on";
 }

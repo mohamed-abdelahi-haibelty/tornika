@@ -284,7 +284,9 @@
     "resume": "Tap to resume voice",
     "onCall": "On a call",
     "resuming": "Resuming voice…",
-    "blocked": "Your microphone is blocked"
+    "blocked": "Your microphone is blocked",
+    "continueWithout": "Continue without mic",
+    "tryAgain": "Try the mic again"
   },
   "character": {
     "title": "Choose your character",

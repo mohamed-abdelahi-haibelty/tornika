@@ -1,4 +1,4 @@
-import { Bot, Mic, MicOff, Moon, WifiOff } from "lucide-react";
+import { Bot, LoaderCircle, Mic, MicOff, Moon, WifiOff } from "lucide-react";
 import { Avatar, AvatarBadge, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { avatarSrc, type CharacterKey, type Expression } from "@/lib/characters";
@@ -9,6 +9,8 @@ const SIZE = { top: "size-18", side: "size-17.5", me: "size-16", small: "size-12
 export interface SeatAvatarLabels {
   micOn?: string;
   micOff?: string;
+  noMic?: string;
+  connecting?: string;
   silent?: string;
   away?: string;
   offline?: string;
@@ -29,7 +31,7 @@ interface SeatAvatarProps {
   speaking?: boolean;
   /** Under an Ace attack: red ring. */
   attacked?: boolean;
-  mic?: "on" | "off";
+  mic?: "on" | "off" | "noMic" | "connecting";
   /** Silent mode on: moon badge (takes the mic badge's place). */
   silent?: boolean;
   presence?: "connected" | "away" | "offline";
@@ -92,8 +94,16 @@ export function SeatAvatar({
             <Mic />
           </AvatarBadge>
         )}
-        {presence === "connected" && !silent && mic === "off" && (
-          <AvatarBadge className="text-muted" {...badgeA11y(labels.micOff)}>
+        {presence === "connected" && !silent && mic === "connecting" && (
+          <AvatarBadge className="text-muted" {...badgeA11y(labels.connecting)}>
+            <LoaderCircle className="motion-safe:animate-spin" />
+          </AvatarBadge>
+        )}
+        {presence === "connected" && !silent && (mic === "off" || mic === "noMic") && (
+          <AvatarBadge
+            className="text-muted"
+            {...badgeA11y(mic === "noMic" ? labels.noMic : labels.micOff)}
+          >
             <MicOff />
           </AvatarBadge>
         )}
