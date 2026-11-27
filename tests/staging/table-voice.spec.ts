@@ -169,11 +169,13 @@ test(
     });
     await expect
       .poll(() =>
-        first.evaluate(
-          () => window.tableTestSignals.filter((signal) => signal === "rx:voice.joined").length,
-        ),
+        first.evaluate(() => ({
+          joins: window.tableTestSignals.filter((signal) => signal === "rx:voice.joined").length,
+          signals: window.tableTestSignals,
+          sockets: [...window.tableTestSockets].map((socket) => socket.readyState),
+        })),
       )
-      .toBe(2);
+      .toMatchObject({ joins: 2 });
     expect(await first.evaluate(() => window.tableTestMedia.size)).toBe(2);
     await hears(second, 1);
 
