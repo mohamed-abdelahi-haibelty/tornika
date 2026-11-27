@@ -718,8 +718,8 @@ the decision, the alternatives considered, and why.
 
 - **Chosen**: a Settings screen with the rows that exist (language, game sounds, How to
   play, About); Profile shows How to play, Replay the walkthrough and Settings; About
-  links to How to play only; "Practice against bots" stays hidden; the credit link is a
-  `#` placeholder until the owner gives the address.
+  links to How to play only; "Practice against bots" stays hidden. The credit link opens
+  the owner's site, `https://abdellahi.dev/en`.
 - **Alternatives**: placeholder rows and pages.
 - **Why**: Privacy, licences, accounts and bot practice belong to later work; a row that
   leads nowhere would be a stub.
