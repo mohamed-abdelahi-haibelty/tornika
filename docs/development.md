@@ -46,8 +46,14 @@ committed.
 | `apps/server/.dev.vars.example` | `apps/server/.dev.vars` | Worker variables and secrets for local development: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SFU_APP_ID`, `SFU_APP_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `HASH_SALT`, `ADMIN_USER_IDS`, `ALLOWED_ORIGINS`, `E2E` |
 | `.env.example`                  | `.env.local`            | Shell values for the scripts that reach deployed environments: `PROD_URL`, `STAGING_URL`, and optionally `CLOUDFLARE_API_TOKEN` with `CLOUDFLARE_ACCOUNT_ID` (otherwise the `wrangler login` session is used)                                                             |
 
-Only `ALLOWED_ORIGINS`, `E2E` and, in staging, `SFU_APP_ID` and `SFU_APP_SECRET` (the
-voice lab's SFU app, stored as Worker secrets) are read so far. `ALLOWED_ORIGINS` (comma-separated)
+Read so far: `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and
+`HASH_SALT` (Worker secrets in staging and production), `BETTER_AUTH_URL` (each
+environment's own address, set in `wrangler.jsonc`; locally `http://localhost:8787`),
+`ADMIN_USER_IDS`, `ALLOWED_ORIGINS`, `E2E` and, in staging, `SFU_APP_ID` and
+`SFU_APP_SECRET` (the voice lab's SFU app). The Google OAuth client (Web application)
+lists the production, staging and `localhost:8787` origins and their
+`/api/auth/callback/google` redirect URIs. Tests never read `.dev.vars`: integration runs
+take test-only values from `vitest.config.ts`, e2e runs from `scripts/lib/e2e.ts`. `ALLOWED_ORIGINS` (comma-separated)
 adds origins allowed to call the JSON API besides the Worker's own; production and
 staging leave it unset. `E2E` is for local test runs only and is never set in staging or
 production. `BUILD_SHA` and `BUILT_AT` are not in these files: they are
@@ -173,6 +179,11 @@ tables are declared in `apps/server/src/lib/db/schema.ts`. The only table so far
 4. `pnpm db:migrate:local` applies it to the local database; `pnpm db:migrate:staging`
    applies it to staging. Both apply only what is missing, so running one again is a
    no-op. Wrangler records applied migrations in the `d1_migrations` table.
+
+Better Auth's tables (`user`, `session`, `account`, `verification`, `passkey`,
+`rate_limit`) live in `apps/server/src/lib/db/auth-schema.ts`, written by its CLI: after
+changing the plugins in `src/lib/auth-plugins.ts`, run `pnpm auth:generate` (never edit
+the file by hand), then `pnpm db:generate`.
 
 ### Writes that must all succeed together
 
@@ -357,10 +368,10 @@ can run on any CI runner; this project has none today (see Decisions).
 Both environments are the same Worker with its own D1 database, served on the account's
 workers.dev subdomain (no routes, no custom domain):
 
-| Environment | Worker            | URL                                                       | Deployed by                                   |
-| ----------- | ----------------- | --------------------------------------------------------- | --------------------------------------------- |
-| Staging     | `tornika-staging` | `https://tornika-staging.mohamedabdelahi2002.workers.dev` | `pnpm deploy:staging`, from the laptop        |
-| Production  | `tornika`         | `https://tornika.mohamedabdelahi2002.workers.dev`         | Cloudflare Workers Builds, on merge to `main` |
+| Environment | Worker            | URL                                           | Deployed by                                   |
+| ----------- | ----------------- | --------------------------------------------- | --------------------------------------------- |
+| Staging     | `tornika-staging` | `https://tornika-staging.maryass.workers.dev` | `pnpm deploy:staging`, from the laptop        |
+| Production  | `tornika`         | `https://tornika.maryass.workers.dev`         | Cloudflare Workers Builds, on merge to `main` |
 
 `GET /api/version` returns `{ "sha": "<commit>", "builtAt": "<ISO time>" }` for the commit
 the deployment was built from (`dev` locally). The deploy script bakes both values in as
@@ -412,7 +423,7 @@ that production has no voice lab is skipped when the target is `STAGING_URL`.
 
 ### Voice lab (staging)
 
-Open `https://tornika-staging.mohamedabdelahi2002.workers.dev/lab` on two or more
+Open `https://tornika-staging.maryass.workers.dev/lab` on two or more
 devices with the same room code (`?room=ABC123&name=Ali`, `&listen=1` for a listener),
 press **Join**, then **Sit** (the tap that unlocks audio, sets the iPhone audio session
 to play-and-record, captures the microphone and requests Wake Lock). The panel shows the

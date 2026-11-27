@@ -54,7 +54,7 @@
   `replace`, `reset`, bottom sheets) and never change the URL; on Android each open sheet
   adds one same-URL history entry so the back gesture closes it. The first launch shows
   the language picker, then the character picker; afterwards Home opens with its tab
-  bar (Play is built; Friends, Leaderboard, Shop and Profile are empty placeholders). Every screen sits in
+  bar (Play and Profile are built; Friends, Leaderboard and Shop are empty placeholders). Every screen sits in
   an error boundary that shows the friendly error screen with a reference ID and posts
   the reference to telemetry. On large screens the phone layout is centred in a frame.
 - **Languages** (`apps/web/src/i18n`, `src/lib/i18n.ts`): `use-intl` with one ICU
@@ -238,6 +238,33 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   one real `apply`), rendered locally. `tornika.howto.v1` marks the first-launch prompt
   as answered. `CREDIT_URL` and `CREDIT_NAME` live in `lib/config.ts`.
 
+- **Accounts** (`apps/server/src/lib/auth.ts`, `lib/auth-plugins.ts`,
+  `features/auth/`): Better Auth 1.7.28 at `/api/auth/*` on D1 (Drizzle adapter) with
+  Google, passkeys (relying party = the environment's own host), anonymous users for
+  guests and usernames as public handles; no password or email routes. A guest gets an
+  anonymous user the first time they open a table; linking Google (`/link-social`) or
+  adding a passkey turns that same user into an account (hooks clear `isAnonymous`), so
+  everything keyed by the user ID stays. Sessions are a 30-day rolling HttpOnly, Secure,
+  SameSite=Lax cookie. Limits: sign-in 5 per 15 min per IP, new guests 30 per 10 min per
+  IP (Better Auth's limiter, `rate_limit` table), new accounts 3 per 24 h per salted IP
+  hash and per device hash (`signup_event`, device ID in the `tornika_device` cookie).
+  Every user has a `profile` row (language from the app's `tornika_lang` cookie, else
+  `Accept-Language`). Routes: `GET /api/account/me`, `PATCH /api/account/profile`,
+  `POST /api/account/username` (+ `/check`), `POST /api/account/sign-out-others`,
+  `DELETE /api/account` (match rows keep an anonymous `deleted_<uuid>` placeholder).
+  `lib/authz.ts` holds the permission matrix (`decide`, `authorize`). In local test runs
+  (`E2E=1`) `POST /api/test/sign-in?as=<name>` signs in as, or upgrades a guest to, that
+  username.
+- **Table identity**: the Worker resolves the session cookie on the socket upgrade and
+  passes the user to the TableDO in `X-Tornika-User` (always overwritten); `hello` only
+  says how a guest appears. Protocol version 2.0.0. Table creation needs a session.
+- **Account screens** (`apps/web/src/screens/account`, `features/account`): sign-in sheet
+  (Continue with Google, Use a passkey, Create an account), Create account (live username
+  check, then a passkey), the Profile tab, Edit profile, Settings rows (Add a passkey,
+  Sign out, Sign out other devices, Delete account with a typed confirmation) and the
+  privacy page. The Better Auth browser client loads only when a sign-in action needs it.
+  An account's saved language becomes the language of every phone it signs in on.
+
 ## Planned
 
 - **Tables, still to come**: stakes and payouts, chat, voice brokering (and the voice
@@ -250,8 +277,8 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   subscribe only. The SFU secret never leaves the server.
 - **Capacity**: counters for every free daily budget; at 80%, spectator audio goes off
   first, then new tables are refused until midnight UTC. Running tables are never cut.
-- **Environments**: local (Miniflare), staging (`tornika-staging.mohamedabdelahi2002.workers.dev`,
-  deployed from the laptop) and production (`tornika.mohamedabdelahi2002.workers.dev`,
+- **Environments**: local (Miniflare), staging (`tornika-staging.maryass.workers.dev`,
+  deployed from the laptop) and production (`tornika.maryass.workers.dev`,
   deployed from `main` by Cloudflare Workers Builds, D1 migrations first, verified by a
   production smoke test with automatic rollback). `GET /api/version` reports the
   deployed commit.
