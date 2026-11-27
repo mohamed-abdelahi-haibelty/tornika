@@ -259,7 +259,9 @@
   },
   "silent": {
     "title": "Silent mode",
-    "hint": "Hold or press Shift+Enter to silence incoming voice"
+    "hint": "Hold or press Shift+Enter to silence incoming voice",
+    "enabled": "Silent mode on. Mic and game sounds are off.",
+    "fullyEnabled": "Silent mode on. Incoming voice is off too."
   },
   "voice": {
     "unavailable": "Voice is unavailable. The game goes on.",
@@ -279,7 +281,10 @@
     "retest": "Re-test mic",
     "muteMe": "Mute me",
     "unmuteMe": "Unmute me",
-    "resume": "Tap to resume voice"
+    "resume": "Tap to resume voice",
+    "onCall": "On a call",
+    "resuming": "Resuming voice…",
+    "blocked": "Your microphone is blocked"
   },
   "character": {
     "title": "Choose your character",

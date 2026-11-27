@@ -3,6 +3,7 @@
 import { Moon, VolumeX } from "lucide-react";
 import { useRef } from "react";
 import { flushSync } from "react-dom";
+import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { updateSettings, useSettings } from "@/lib/settings";
@@ -23,6 +24,7 @@ export function SilentButton() {
     updateSettings({ silentMode: next });
     applySilentMode(next);
     if (next !== "off") {
+      toast(t(next === "all" ? "fullyEnabled" : "enabled"));
       // Mount and focus the composer inside the gesture for Safari's software keyboard.
       flushSync(() => {
         openChat({ name: "chat", focusComposer: true });

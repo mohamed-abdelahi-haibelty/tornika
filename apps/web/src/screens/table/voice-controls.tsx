@@ -20,7 +20,7 @@ import { seated } from "./seat-parts";
 
 export function VoiceButton({ className }: { className?: string }) {
   const t = useTranslations("voice");
-  const { state, muted } = useTableVoice();
+  const { state, muted, onCall } = useTableVoice();
   const openSheet = useNavigator((s) => s.openSheet);
   const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
   const held = useRef(false);
@@ -39,17 +39,19 @@ export function VoiceButton({ className }: { className?: string }) {
     state === "reconnecting" ||
     state === "resuming";
   const unavailable = state === "noMic" || state === "idle" || state === "tapNeeded";
-  const key = busy
-    ? "connecting"
-    : state === "tapNeeded"
-      ? "resume"
-      : state === "interrupted"
-        ? "away"
-        : unavailable
-          ? "noMic"
-          : muted
-            ? "micOff"
-            : "micOn";
+  const key = onCall
+    ? "onCall"
+    : busy
+      ? "connecting"
+      : state === "tapNeeded"
+        ? "resume"
+        : state === "interrupted"
+          ? "away"
+          : unavailable
+            ? "noMic"
+            : muted
+              ? "micOff"
+              : "micOn";
   const Icon = busy ? LoaderCircle : unavailable || muted || state === "interrupted" ? MicOff : Mic;
 
   return (
@@ -205,6 +207,16 @@ export function VoiceSheetButton() {
 export function VoiceResumePill() {
   const state = useTableVoice((s) => s.state);
   const t = useTranslations("voice");
+  if (state === "resuming") {
+    return (
+      <p
+        role="status"
+        className="absolute inset-x-0 top-24 z-30 mx-auto w-fit rounded-full border border-line bg-surface px-3 py-1 text-small"
+      >
+        {t("resuming")}
+      </p>
+    );
+  }
   if (state !== "tapNeeded") return null;
   return (
     <Button

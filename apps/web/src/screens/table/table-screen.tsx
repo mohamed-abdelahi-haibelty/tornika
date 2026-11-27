@@ -8,6 +8,8 @@ import { openTable, readHeldSeat, sendTable } from "@/features/table/session";
 import { useTable } from "@/features/table/store";
 import { loadPlayerBlocks } from "@/features/chat/moderation";
 import { useAccount } from "@/features/account/store";
+import { useTableVoice } from "@/lib/voice/table-voice";
+import { useNavigator } from "../navigator";
 import { currentGuest } from "@/lib/guest";
 import { ClosedView, HostClosedSheet } from "./closed-view";
 import { GameView } from "./game-view";
@@ -46,6 +48,18 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
   const connection = useTable((state) => state.connection);
   const error = useTable((state) => state.error);
   const presentError = usePresentError();
+  const permissionDenied = useTableVoice((state) => state.permissionDenied);
+  useEffect(() => {
+    if (!permissionDenied || role !== "player") return;
+    toast(t("voice.blocked"), {
+      action: {
+        label: t("voice.retest"),
+        onClick: () => {
+          useNavigator.getState().openSheet({ name: "voice" });
+        },
+      },
+    });
+  }, [permissionDenied, role, t]);
 
   useEffect(() => {
     if (!askName) join(code, watch);

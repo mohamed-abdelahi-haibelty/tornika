@@ -18,6 +18,7 @@ import {
   networkChanged,
   receiveTableVoice,
   resumeTableVoice,
+  tableAudioDeviceChanged,
   voiceResumeKey,
   voiceSocketLost,
 } from "@/lib/voice/table-voice";
@@ -95,10 +96,14 @@ function listen(client: TableSocket): () => void {
   window.addEventListener("offline", offline);
   window.addEventListener("online", online);
   document.addEventListener("visibilitychange", visibility);
+  const nav: { mediaDevices?: MediaDevices } = navigator;
+  const devices = nav.mediaDevices;
+  devices?.addEventListener("devicechange", tableAudioDeviceChanged);
   return () => {
     window.removeEventListener("offline", offline);
     window.removeEventListener("online", online);
     document.removeEventListener("visibilitychange", visibility);
+    devices?.removeEventListener("devicechange", tableAudioDeviceChanged);
   };
 }
 

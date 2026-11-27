@@ -259,7 +259,9 @@
   },
   "silent": {
     "title": "Mode silencieux",
-    "hint": "Maintiens ou appuie sur Maj+Entrée pour couper les voix"
+    "hint": "Maintiens ou appuie sur Maj+Entrée pour couper les voix",
+    "enabled": "Mode silencieux activé. Micro et sons du jeu coupés.",
+    "fullyEnabled": "Mode silencieux activé. Les voix sont aussi coupées."
   },
   "voice": {
     "unavailable": "La voix est indisponible. La partie continue.",
@@ -279,7 +281,10 @@
     "retest": "Retester le micro",
     "muteMe": "Me couper",
     "unmuteMe": "Rétablir mon micro",
-    "resume": "Appuie pour reprendre la voix"
+    "resume": "Appuie pour reprendre la voix",
+    "onCall": "En appel",
+    "resuming": "Reprise de la voix…",
+    "blocked": "Ton micro est bloqué"
   },
   "character": {
     "title": "Choisis ton personnage",

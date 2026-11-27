@@ -11,6 +11,8 @@ import { CloudflareVoiceTransport } from "./transport";
 type Send = (message: Extract<TableClientMessage, { type: `voice.${string}` }>) => boolean;
 interface VoiceView {
   state: VoiceState;
+  onCall: boolean;
+  permissionDenied: boolean;
   muted: boolean;
   speaking: Seat[];
   mutedSeats: Partial<Record<Seat, boolean>>;
@@ -21,6 +23,8 @@ interface VoiceView {
 
 const INITIAL: VoiceView = {
   state: "idle",
+  onCall: false,
+  permissionDenied: false,
   muted: false,
   speaking: [],
   mutedSeats: {},
@@ -90,6 +94,16 @@ export function resumeTableVoice(): void {
 
 export function networkChanged(): void {
   shouldRestart = true;
+}
+
+/** Keep the current capture when Bluetooth or headphones change. */
+export function tableAudioDeviceChanged(): void {
+  if (membership === null || document.visibilityState === "hidden") return;
+  if (microphone !== null && (microphone.readyState === "ended" || microphone.muted)) {
+    useTableVoice.setState({ onCall: false });
+    interruptTableVoice();
+    resumeTableVoice();
+  }
 }
 
 function restartVoice(): void {
@@ -186,6 +200,7 @@ export async function requestTableMicrophone(): Promise<void> {
   microphone?.stop();
   microphone = null;
   advance("request");
+  useTableVoice.setState({ onCall: false, permissionDenied: false });
   const track = await captureMicrophone();
   if (key !== captureId) {
     track?.stop();
@@ -193,13 +208,22 @@ export async function requestTableMicrophone(): Promise<void> {
   }
   microphone = track;
   if (track === null) {
+    useTableVoice.setState({ permissionDenied: true });
     advance("denied");
     if (membership === "player") media().mute(true);
     return;
   }
   track.addEventListener("ended", interruptTableVoice);
-  track.addEventListener("mute", interruptTableVoice);
-  track.addEventListener("unmute", resumeTableVoice);
+  track.addEventListener("mute", () => {
+    if (track !== microphone) return;
+    if (document.visibilityState === "visible") useTableVoice.setState({ onCall: true });
+    interruptTableVoice();
+  });
+  track.addEventListener("unmute", () => {
+    if (track !== microphone) return;
+    useTableVoice.setState({ onCall: false });
+    resumeTableVoice();
+  });
   advance("granted");
   if (membership === "player") {
     setAway(false);
