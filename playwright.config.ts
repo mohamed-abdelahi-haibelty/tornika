@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { E2E_PORT, e2eWorkers } from "./scripts/lib/e2e.ts";
+import { E2E_PORT, E2E_WORKER_VARS, e2eWorkers } from "./scripts/lib/e2e.ts";
 
 /** A deployed environment to test (set by the production smoke test); no local server then. */
 const REMOTE_URL = process.env["E2E_BASE_URL"];
@@ -50,7 +50,9 @@ export default defineConfig({
   // local D1 gets the committed migrations first, so match rows can be written.
   ...(REMOTE_URL === undefined && {
     webServer: {
-      command: "pnpm db:migrate:local && pnpm dev:worker --var E2E:1",
+      command: `pnpm db:migrate:local && pnpm dev:worker ${Object.entries(E2E_WORKER_VARS)
+        .map(([name, value]) => `--var ${name}:${value}`)
+        .join(" ")}`,
       env: { WORKER_PORT: String(E2E_PORT), E2E: "1" },
       url: `${LOCAL_URL}/api/health`,
       reuseExistingServer: false,

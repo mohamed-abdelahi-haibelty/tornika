@@ -21,6 +21,7 @@ import {
   createTable,
   eventually,
   guest,
+  userIdOf,
   join,
   ORIGIN,
   postCreate,
@@ -321,7 +322,7 @@ describe("a full match, D1 records and rematch (P11, P14, scenario 11)", () => {
       expect(p.team).toBe(p.seat % 2);
       expect(p.result).toBe(p.team === winner ? "won" : "lost");
       expect(p.is_bot).toBe(0);
-      expect(p.user_id).toMatch(/^guest_/);
+      expect(p.user_id).toBe(await userIdOf(t.players[p.seat] ?? guest("x")));
     }
 
     // A second action after the win is refused.
@@ -401,14 +402,19 @@ describe("leave (P16, Interpretation 15)", () => {
 describe("the seeded deck test hook", () => {
   it("is refused without E2E=1 and stored with it", async () => {
     const ip = randomIp();
-    const token = guest("Host").token;
-    expect((await postCreate({ mode: "1v1", guestToken: token, seed: 5 }, ip)).status).toBe(400);
+    const host = guest("Host");
+    expect((await postCreate({ mode: "1v1", seed: 5 }, ip, host)).status).toBe(400);
 
     const response = await worker.fetch(
       new Request(`${ORIGIN}/api/tables`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Origin: ORIGIN, "CF-Connecting-IP": ip },
-        body: JSON.stringify({ mode: "1v1", guestToken: token, seed: 5 }),
+        headers: {
+          "Content-Type": "application/json",
+          Origin: ORIGIN,
+          "CF-Connecting-IP": ip,
+          Cookie: host.cookie ?? "",
+        },
+        body: JSON.stringify({ mode: "1v1", seed: 5 }),
       }),
       { ...env, E2E: "1" },
     );

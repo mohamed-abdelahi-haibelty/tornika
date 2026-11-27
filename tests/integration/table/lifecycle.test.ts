@@ -2,6 +2,7 @@ import { evictDurableObject, runDurableObjectAlarm } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import {
   actionId,
+  appearance,
   connect,
   createTable,
   eventually,
@@ -28,13 +29,13 @@ describe("table creation", () => {
   it("returns a 6-character code and a table that answers hello with welcome and lobby", async () => {
     const ip = randomIp();
     const host = guest("Host");
-    const response = await postCreate({ mode: "2v2", guestToken: host.token }, ip);
+    const response = await postCreate({ mode: "2v2" }, ip, host);
     expect(response.status).toBe(201);
     const { code } = await response.json<{ code: string }>();
     expect(code).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/);
 
     const { client, welcome } = await join(code, ip, host);
-    expect(welcome).toEqual({ type: "welcome", protocol: "1.0.0", role: "visitor", seat: null });
+    expect(welcome).toEqual({ type: "welcome", protocol: "2.0.0", role: "visitor", seat: null });
     expect(await client.next("lobby")).toEqual({
       type: "lobby",
       seats: [null, null, null, null],
@@ -50,22 +51,24 @@ describe("table creation", () => {
     const ip = randomIp();
     const host = guest("Host");
     for (let i = 0; i < 10; i++) await createTable("1v1", host, ip);
-    const refused = await postCreate({ mode: "1v1", guestToken: host.token }, ip);
+    const refused = await postCreate({ mode: "1v1" }, ip, host);
     expect(refused.status).toBe(429);
     expect(await refused.json()).toEqual({ ok: false, code: "RATE_LIMITED" });
     // Another address is not affected.
-    expect((await postCreate({ mode: "1v1", guestToken: host.token }, randomIp())).status).toBe(
-      201,
-    );
+    expect((await postCreate({ mode: "1v1" }, randomIp(), host)).status).toBe(201);
   });
 
   it("refuses a bad body and a foreign origin", async () => {
     const ip = randomIp();
-    expect((await postCreate({ mode: "3v3", guestToken: "0".repeat(32) }, ip)).status).toBe(400);
-    expect(
-      (await postCreate({ mode: "1v1", guestToken: "0".repeat(32) }, ip, "https://evil.test"))
-        .status,
-    ).toBe(403);
+    const host = guest("Host");
+    expect((await postCreate({ mode: "3v3" }, ip, host)).status).toBe(400);
+    expect((await postCreate({ mode: "1v1" }, ip, host, "https://evil.test")).status).toBe(403);
+  });
+
+  it("refuses a caller without a session with UNAUTHENTICATED", async () => {
+    const refused = await postCreate({ mode: "1v1" }, randomIp(), null);
+    expect(refused.status).toBe(401);
+    expect(await refused.json()).toEqual({ ok: false, code: "UNAUTHENTICATED" });
   });
 });
 
@@ -107,16 +110,25 @@ describe("hello and identity", () => {
       code: "UNAUTHENTICATED",
       actionId: id,
     });
-    client.send({ type: "hello", protocol: "1.0.0" });
+    // No session cookie on the upgrade: who the guest is never comes from the message.
+    client.send({ type: "hello", protocol: "2.0.0", guest: appearance(guest("Nobody")) });
     expect(await client.next("error")).toEqual({ type: "error", code: "UNAUTHENTICATED" });
     client.socket.send("{not json");
     expect(await client.next("error")).toEqual({ type: "error", code: "VALIDATION" });
   });
 
+  it("refuses a guest session whose hello does not say how to show the guest", async () => {
+    const ip = randomIp();
+    const code = await createTable("1v1", guest("Host"), ip);
+    const client = await connect(code, ip, guest("Shy"));
+    client.send({ type: "hello", protocol: "2.0.0" });
+    expect(await client.next("error")).toEqual({ type: "error", code: "UNAUTHENTICATED" });
+  });
+
   it("answers TABLE_NOT_FOUND to a hello on a code that was never created", async () => {
     const ip = randomIp();
     const client = await connect("ZZZZZ2", ip);
-    client.send({ type: "hello", protocol: "1.0.0", guest: guest("Late") });
+    client.send({ type: "hello", protocol: "2.0.0", guest: appearance(guest("Late")) });
     expect(await client.next("error")).toEqual({ type: "error", code: "TABLE_NOT_FOUND" });
     expect(await client.closed).toBe(4004);
   });
@@ -355,7 +367,7 @@ describe("seat tokens and eviction (scenario 8)", () => {
     await t.a.closed;
 
     const again = await join(t.code, ip, t.host, t.tokenA);
-    expect(again.welcome).toEqual({ type: "welcome", protocol: "1.0.0", role: "player", seat: 0 });
+    expect(again.welcome).toEqual({ type: "welcome", protocol: "2.0.0", role: "player", seat: 0 });
     const snapshot = await again.client.next("snapshot");
     expect(snapshot.version).toBe(t.snapA.version);
     expect(snapshot.view).toEqual(t.snapA.view);
@@ -437,7 +449,7 @@ describe("cleanup alarm", () => {
     expect(await runDurableObjectAlarm(stub)).toBe(false);
 
     const late = await connect(code, ip);
-    late.send({ type: "hello", protocol: "1.0.0", guest: host });
+    late.send({ type: "hello", protocol: "2.0.0", guest: appearance(host) });
     expect(await late.next("error")).toEqual({ type: "error", code: "TABLE_NOT_FOUND" });
     expect(await late.closed).toBe(4004);
   });

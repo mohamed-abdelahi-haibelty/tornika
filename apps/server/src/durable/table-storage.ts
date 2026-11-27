@@ -298,6 +298,17 @@ export class TableStorage {
     );
   }
 
+  /** How the seat's player appears, refreshed when they come back (a guest may have signed up). */
+  setSeatAppearance(seat: Seat, who: { name: string; avatar: string; guest: boolean }): void {
+    this.sql.exec(
+      "UPDATE seats SET name = ?, avatar = ?, guest = ? WHERE seat = ?",
+      who.name,
+      who.avatar,
+      who.guest ? 1 : 0,
+      seat,
+    );
+  }
+
   removeSeat(seat: Seat): void {
     this.sql.exec("DELETE FROM seats WHERE seat = ?", seat);
   }

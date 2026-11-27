@@ -50,7 +50,8 @@ import {
 } from "../features/table/lib/lobby";
 import { allHumansGoneAt, nextSeatState } from "../features/table/lib/seat-state";
 import { getDb } from "../lib/db";
-import { resolveUser } from "../lib/identity";
+import { readUpgradeUser, resolveUser, upgradeUserSchema } from "../lib/identity";
+import { setGuestName } from "../features/auth/service";
 import { logError, logInfo } from "../lib/log";
 import { slidingWindow } from "../lib/ratelimit";
 import { randomHex, sha256Hex } from "../lib/tokens";
@@ -66,6 +67,8 @@ const PLAYOUT_MAX_STEPS = 5_000;
 const attachmentSchema = z.object({
   /** Recent message times, for the per-socket rate limit. */
   hits: z.array(z.number()),
+  /** The session's user, set by the Worker at the upgrade; `null` without a session. */
+  upgrade: upgradeUserSchema.nullable(),
   /** Set by `hello`; `null` until then. */
   user: z
     .object({ userId: z.string(), name: z.string(), avatar: z.string(), guest: z.boolean() })
@@ -77,7 +80,7 @@ type Attachment = z.infer<typeof attachmentSchema>;
 type Joined = Attachment & { user: NonNullable<Attachment["user"]> };
 type Message<T extends TableClientMessage["type"]> = Extract<TableClientMessage, { type: T }>;
 
-const NEW_SOCKET: Attachment = { hits: [], user: null, role: "visitor", seat: null };
+const NEW_SOCKET: Attachment = { hits: [], upgrade: null, user: null, role: "visitor", seat: null };
 
 /** Who sends an action down the one action path. */
 type Actor = { kind: "human"; ws: WebSocket } | { kind: "bot" };
@@ -143,10 +146,11 @@ export class TableDO extends DurableObject<Env> {
    * even for an unknown code: a browser cannot read a refused upgrade's status, so the
    * answer to its `hello` is `TABLE_NOT_FOUND` instead.
    */
-  override fetch(): Response {
+  override fetch(request: Request): Response {
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
-    pair[1].serializeAttachment(NEW_SOCKET);
+    const fresh: Attachment = { ...NEW_SOCKET, upgrade: readUpgradeUser(request) };
+    pair[1].serializeAttachment(fresh);
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
@@ -319,7 +323,7 @@ export class TableDO extends DurableObject<Env> {
       return;
     }
     // Hash first: after these awaits everything up to the write runs without a pause.
-    const user = await resolveUser(hello);
+    const user = resolveUser(hello, this.attachment(ws).upgrade);
     const tokenHash = hello.seatToken === undefined ? null : await sha256Hex(hello.seatToken);
     if (user === null) {
       this.fail(ws, "UNAUTHENTICATED", hello);
@@ -337,6 +341,7 @@ export class TableDO extends DurableObject<Env> {
     this.store.transaction(() => {
       if (row !== null && seat !== null) {
         this.store.setSeatState(seat, nextSeatState(row.state, "reconnected"), now);
+        this.store.setSeatAppearance(seat, user);
         const snapshot = this.store.snapshot();
         if (snapshot !== null && meta.status === "running" && row.state !== "taken") {
           this.store.putSnapshot({
@@ -410,6 +415,9 @@ export class TableDO extends DurableObject<Env> {
       seatToken,
     });
     this.sendLobby(meta);
+    // A guest's sit keeps their chosen name on their profile (data model), after every
+    // reply, so nothing of the table waits on D1.
+    if (me.user.guest) await setGuestName(this.env, me.user.userId, me.user.name, Date.now());
   }
 
   private stand(ws: WebSocket, me: Joined, meta: TableMeta, message: Message<"stand">): void {

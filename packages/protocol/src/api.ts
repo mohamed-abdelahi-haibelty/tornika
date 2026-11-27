@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { tableCodeSchema } from "./hub";
-import { guestTokenSchema, modeSchema } from "./primitives";
+import { modeSchema } from "./primitives";
 
 /** JSON API replies known so far; later tasks add their routes here. */
 
@@ -8,11 +8,12 @@ import { guestTokenSchema, modeSchema } from "./primitives";
 export const healthResponseSchema = z.strictObject({ ok: z.literal(true) });
 
 /** `GET /api/version`: the commit this deployment was built from. */
-/** `POST /api/tables`: a private friendly table; the creator becomes its host. */
+/**
+ * `POST /api/tables`: a private friendly table; the creator (the session's user, a guest
+ * included) becomes its host.
+ */
 export const createTableRequestSchema = z.strictObject({
   mode: modeSchema,
-  /** The host's identity, until accounts exist (then the session cookie). */
-  guestToken: guestTokenSchema,
   /** Test runs only (`E2E=1`): a seeded deck. Refused everywhere else. */
   seed: z
     .int()

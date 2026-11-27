@@ -3,6 +3,19 @@
 /** The port the e2e and Lighthouse servers use, apart from `pnpm dev` (8787). */
 export const E2E_PORT = 8790;
 
+/**
+ * The local e2e Worker's variables, passed with `--var` so a developer's own `.dev.vars`
+ * (real Google keys, another port) never changes a test run. Test-only values.
+ */
+export const E2E_WORKER_VARS: Readonly<Record<string, string>> = {
+  E2E: "1",
+  BETTER_AUTH_URL: `http://localhost:${String(E2E_PORT)}`,
+  BETTER_AUTH_SECRET: "e2e-tests-only-secret-0123456789abcdef",
+  GOOGLE_CLIENT_ID: "e2e-tests.apps.googleusercontent.com",
+  GOOGLE_CLIENT_SECRET: "e2e-tests-only",
+  HASH_SALT: "e2e-tests-only-salt",
+};
+
 /** The most e2e workers this 8 GB machine allows. */
 export const MAX_E2E_WORKERS = 1;
 

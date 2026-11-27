@@ -112,13 +112,13 @@ test.describe("match lifecycle", () => {
           const ws = new WebSocket(
             `${location.origin.replace(/^http/, "ws")}/api/tables/${table}/ws`,
           );
-          const token = crypto.randomUUID().replaceAll("-", "");
+          // The page's own (anonymous) session cookie goes with the upgrade.
           ws.onopen = () => {
             ws.send(
               JSON.stringify({
                 type: "hello",
                 protocol,
-                guest: { token, name: "Spy", avatar: "kai" },
+                guest: { name: "Spy", avatar: "kai" },
               }),
             );
           };

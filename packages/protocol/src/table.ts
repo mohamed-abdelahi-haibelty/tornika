@@ -4,7 +4,6 @@ import { ERROR_CODES } from "./errors";
 import {
   actionIdSchema,
   cardSchema,
-  guestTokenSchema,
   itemIdSchema,
   modeSchema,
   rankSchema,
@@ -103,9 +102,11 @@ const voiceSession = z.enum(["publish", "receive"]);
 const sdp = z.string().min(1).max(LIMITS.voiceSignalBytes);
 const displayName = z.string().min(1).max(LIMITS.nameChars);
 
-/** A guest's identity (Interpretation 2: the name is asked once per device). */
+/**
+ * How a guest appears at the table (Interpretation 2: the name is asked once per device).
+ * Who the guest is comes from their anonymous session, never from the message.
+ */
 export const guestIdentitySchema = z.strictObject({
-  token: guestTokenSchema,
   name: z.string().min(NAMES.guest.min).max(NAMES.guest.max),
   avatar: itemIdSchema,
 });
@@ -138,11 +139,10 @@ export const tableClientMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("hello"),
     protocol: semverSchema,
-    sessionToken: z
-      .string()
-      .regex(/^[A-Za-z0-9._~+/=-]{1,512}$/)
-      .optional(),
-    /** Until accounts exist, a guest identity; one of `sessionToken` or `guest` is needed. */
+    /**
+     * The user is the session the upgrade carried (cookie); a guest (anonymous session)
+     * also sends how they appear at the table.
+     */
     guest: guestIdentitySchema.optional(),
     seatToken: seatTokenSchema.optional(),
     /** The last `version` the phone saw, to decide whether a snapshot is needed. */

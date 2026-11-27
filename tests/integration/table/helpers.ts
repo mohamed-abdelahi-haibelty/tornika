@@ -5,6 +5,7 @@ import {
 import { runInDurableObject } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { createTableResponseSchema } from "../../../packages/protocol/src/api";
+import { PROTOCOL_VERSION } from "../../../packages/protocol/src/version";
 import type { TableDO } from "../../../apps/server/src/index";
 
 /** Same origin as the requests below, so the Origin check passes. */
@@ -26,30 +27,77 @@ export function actionId(): string {
   return `act-${hex(6)}`;
 }
 
+/** A guest: an anonymous session (signed in on first use) and how they appear. */
 export interface Guest {
-  token: string;
   name: string;
   avatar: string;
+  /** The session cookie (`name=value`), once signed in. */
+  cookie: string | null;
 }
 
 export function guest(name: string): Guest {
-  return { token: hex(16), name, avatar: "yuki-1" };
+  return { name, avatar: "yuki-1", cookie: null };
+}
+
+/** The `guest` part of `hello`. */
+export function appearance(who: Guest): { name: string; avatar: string } {
+  return { name: who.name, avatar: who.avatar };
+}
+
+/** The `name=value` of the session cookie a Better Auth reply sets. */
+export function sessionCookie(response: Response): string {
+  const cookie = response.headers
+    .getSetCookie()
+    .map((header) => header.split(";")[0] ?? "")
+    .find((pair) => pair.includes("session_token="));
+  if (cookie === undefined) throw new Error(`no session cookie (HTTP ${String(response.status)})`);
+  return cookie;
+}
+
+/** Signs `who` in anonymously (a guest's first table), once; returns the cookie. */
+export async function signInGuest(who: Guest, ip: string): Promise<string> {
+  if (who.cookie !== null) return who.cookie;
+  const response = await exports.default.fetch(`${ORIGIN}/api/auth/sign-in/anonymous`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: ORIGIN, "CF-Connecting-IP": ip },
+    body: "{}",
+  });
+  who.cookie = sessionCookie(response);
+  return who.cookie;
+}
+
+/** The user ID behind a guest's session (Better Auth's `get-session`). */
+export async function userIdOf(who: Guest): Promise<string> {
+  const response = await exports.default.fetch(`${ORIGIN}/api/auth/get-session`, {
+    headers: { Cookie: who.cookie ?? "" },
+  });
+  const body = await response.json<{ user?: { id?: string } } | null>();
+  const id = body?.user?.id;
+  if (id === undefined) throw new Error("no session");
+  return id;
 }
 
 export async function postCreate(
   body: unknown,
   ip: string,
+  who: Guest | null,
   origin: string = ORIGIN,
 ): Promise<Response> {
+  const cookie = who === null ? null : await signInGuest(who, ip);
   return exports.default.fetch(`${ORIGIN}/api/tables`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Origin: origin, "CF-Connecting-IP": ip },
+    headers: {
+      "Content-Type": "application/json",
+      Origin: origin,
+      "CF-Connecting-IP": ip,
+      ...(cookie === null ? {} : { Cookie: cookie }),
+    },
     body: JSON.stringify(body),
   });
 }
 
 export async function createTable(mode: "1v1" | "2v2", host: Guest, ip: string): Promise<string> {
-  const response = await postCreate({ mode, guestToken: host.token }, ip);
+  const response = await postCreate({ mode }, ip, host);
   if (response.status !== 201) throw new Error(`create failed: HTTP ${String(response.status)}`);
   return createTableResponseSchema.parse(await response.json()).code;
 }
@@ -92,14 +140,22 @@ export async function upgrade(
   code: string,
   ip: string,
   origin: string = ORIGIN,
+  cookie: string | null = null,
 ): Promise<Response> {
   return exports.default.fetch(`${ORIGIN}/api/tables/${code}/ws`, {
-    headers: { Upgrade: "websocket", Origin: origin, "CF-Connecting-IP": ip },
+    headers: {
+      Upgrade: "websocket",
+      Origin: origin,
+      "CF-Connecting-IP": ip,
+      ...(cookie === null ? {} : { Cookie: cookie }),
+    },
   });
 }
 
-export async function connect(code: string, ip: string): Promise<Client> {
-  const response = await upgrade(code, ip);
+/** Opens a table socket; with `who`, as that guest's session (signing in on first use). */
+export async function connect(code: string, ip: string, who: Guest | null = null): Promise<Client> {
+  const cookie = who === null ? null : await signInGuest(who, ip);
+  const response = await upgrade(code, ip, ORIGIN, cookie);
   const socket = response.webSocket;
   if (socket === null) throw new Error(`no socket (HTTP ${String(response.status)})`);
   socket.accept();
@@ -150,11 +206,11 @@ export async function join(
   who: Guest,
   seatToken?: string,
 ): Promise<{ client: Client; welcome: Extract<TableServerMessage, { type: "welcome" }> }> {
-  const client = await connect(code, ip);
+  const client = await connect(code, ip, who);
   client.send({
     type: "hello",
-    protocol: "1.0.0",
-    guest: who,
+    protocol: PROTOCOL_VERSION,
+    guest: appearance(who),
     ...(seatToken === undefined ? {} : { seatToken }),
   });
   return { client, welcome: await client.next("welcome") };

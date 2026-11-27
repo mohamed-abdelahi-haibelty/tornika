@@ -21,23 +21,16 @@ describe("API schemas", () => {
   });
 
   it("create-table request and reply", () => {
-    const token = "0123456789abcdef".repeat(2);
-    expect(createTableRequestSchema.safeParse({ mode: "2v2", guestToken: token }).success).toBe(
-      true,
-    );
-    expect(createTableRequestSchema.safeParse({ mode: "3v3", guestToken: token }).success).toBe(
-      false,
-    );
-    expect(createTableRequestSchema.safeParse({ mode: "1v1" }).success).toBe(false);
+    // The host is the session's user: the body carries no identity.
+    expect(createTableRequestSchema.safeParse({ mode: "2v2" }).success).toBe(true);
+    expect(createTableRequestSchema.safeParse({ mode: "3v3" }).success).toBe(false);
+    expect(createTableRequestSchema.safeParse({}).success).toBe(false);
     expect(
-      createTableRequestSchema.safeParse({ mode: "1v1", guestToken: token, seed: 42 }).success,
-    ).toBe(true);
-    expect(
-      createTableRequestSchema.safeParse({ mode: "1v1", guestToken: token, seed: -1 }).success,
+      createTableRequestSchema.safeParse({ mode: "1v1", guestToken: "0".repeat(32) }).success,
     ).toBe(false);
-    expect(
-      createTableRequestSchema.safeParse({ mode: "1v1", guestToken: token, stake: 100 }).success,
-    ).toBe(false);
+    expect(createTableRequestSchema.safeParse({ mode: "1v1", seed: 42 }).success).toBe(true);
+    expect(createTableRequestSchema.safeParse({ mode: "1v1", seed: -1 }).success).toBe(false);
+    expect(createTableRequestSchema.safeParse({ mode: "1v1", stake: 100 }).success).toBe(false);
     expect(createTableResponseSchema.safeParse({ code: "K7MPQ2" }).success).toBe(true);
     // I, L, O, 0 and 1 are not in the alphabet; codes are exactly 6 characters.
     for (const code of ["K7MPQI", "K7MPQ0", "K7MPQ", "K7MPQ22", "k7mpq2"])

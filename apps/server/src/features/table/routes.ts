@@ -2,8 +2,9 @@ import { createCryptoRng } from "@tornika/engine";
 import { createTableRequestSchema, tableCodeSchema } from "@tornika/protocol";
 import { RATE_LIMITS } from "@tornika/protocol/config";
 import { CAPACITY_NAME } from "../../durable/capacity-do";
+import { authorize, getCaller } from "../../lib/authz";
 import { isAllowedOrigin, jsonError, readJsonBody } from "../../lib/http";
-import { guestUserId } from "../../lib/identity";
+import { UPGRADE_USER_HEADER, upgradeUserFor } from "../../lib/identity";
 import { clientIp, consumeRateLimit } from "../../lib/ratelimit";
 import { withSecurityHeaders } from "../../lib/security-headers";
 import { generateTableCode } from "./lib/lobby";
@@ -15,8 +16,8 @@ const TABLE_SOCKET = /^\/api\/tables\/([^/]+)\/ws$/;
 
 /**
  * `POST /api/tables` → `201 { code }`: a private friendly table whose host is the
- * caller. Guests are limited by IP (accounts, by account, once they exist); the capacity
- * guard is asked before anything is created.
+ * session's user, a guest included. Guests are limited by IP (a new guest is cheap),
+ * accounts by account; the capacity guard is asked before anything is created.
  */
 export async function createTable(request: Request, env: Env): Promise<Response> {
   const body = await readJsonBody(request, createTableRequestSchema, env.ALLOWED_ORIGINS);
@@ -24,8 +25,12 @@ export async function createTable(request: Request, env: Env): Promise<Response>
   // A seeded deck is a test hook: only local test runs (`E2E=1`) accept it.
   const seed = body.data.seed ?? null;
   if (seed !== null && env.E2E !== "1") return jsonError("VALIDATION", 400);
-  const hostUserId = await guestUserId(body.data.guestToken);
-  const key = `tableCreate:ip:${clientIp(request)}`;
+  const allowed = await authorize(request, env, "table.friendly");
+  if (!allowed.ok) return allowed.response;
+  const hostUserId = allowed.caller.userId;
+  const key = allowed.caller.isAnonymous
+    ? `tableCreate:ip:${clientIp(request)}`
+    : `tableCreate:user:${hostUserId}`;
   if (!(await consumeRateLimit(env, key, RATE_LIMITS.tableCreate))) {
     return jsonError("RATE_LIMITED", 429);
   }
@@ -46,7 +51,8 @@ export async function createTable(request: Request, env: Env): Promise<Response>
 /**
  * `GET /api/tables/<CODE>/ws`: the table socket. The Origin is checked before the
  * upgrade (no cross-site use), then the join limit per IP; no credential is ever read
- * from the URL. Null for any other path.
+ * from the URL. The session cookie's user (if any) goes to the table in a header only
+ * the Worker sets. Null for any other path.
  */
 export async function handleTableSocket(request: Request, env: Env): Promise<Response | null> {
   const match = TABLE_SOCKET.exec(new URL(request.url).pathname);
@@ -65,6 +71,10 @@ export async function handleTableSocket(request: Request, env: Env): Promise<Res
   if (!(await consumeRateLimit(env, key, RATE_LIMITS.tableJoinPerIp))) {
     return withSecurityHeaders(jsonError("RATE_LIMITED", 429));
   }
+  const headers = new Headers(request.headers);
+  headers.delete(UPGRADE_USER_HEADER);
+  const user = await upgradeUserFor(env, await getCaller(request, env));
+  if (user !== null) headers.set(UPGRADE_USER_HEADER, JSON.stringify(user));
   // The 101 reply is returned as is: copying it into a new Response would drop the socket.
-  return env.TABLE.get(env.TABLE.idFromName(code.data)).fetch(request);
+  return env.TABLE.get(env.TABLE.idFromName(code.data)).fetch(new Request(request, { headers }));
 }
