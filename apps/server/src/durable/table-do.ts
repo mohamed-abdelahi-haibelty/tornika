@@ -54,7 +54,9 @@ import { allHumansGoneAt, nextSeatState } from "../features/table/lib/seat-state
 import { getDb } from "../lib/db";
 import { readUpgradeUser, resolveUser, upgradeUserSchema } from "../lib/identity";
 import { setGuestName } from "../features/auth/service";
-import { STAKE_TIMERS } from "../lib/config";
+import { flags, STAKE_TIMERS } from "../lib/config";
+import { VoiceBroker, voiceStateSchema } from "../features/voice/broker";
+import { createSfu } from "../features/voice/sfu-client";
 import { logError, logInfo } from "../lib/log";
 import { slidingWindow } from "../lib/ratelimit";
 import { randomHex, sha256Hex } from "../lib/tokens";
@@ -84,6 +86,7 @@ const attachmentSchema = z.object({
     .nullable(),
   role: z.enum(["visitor", "player", "spectator"]),
   seat: z.literal([0, 1, 2, 3]).nullable(),
+  voice: voiceStateSchema.nullish(),
 });
 type Attachment = z.infer<typeof attachmentSchema>;
 type Joined = Attachment & { user: NonNullable<Attachment["user"]> };
@@ -129,6 +132,7 @@ function botPlays(row: SeatRow | undefined): boolean {
 
 export class TableDO extends DurableObject<Env> {
   private readonly store: TableStorage;
+  private readonly voice: VoiceBroker;
   /** True only while the bots play a match out inside one alarm (never across a wake). */
   private playingOut = false;
   /** True while a staked deal locks stakes (D1 calls let other messages in meanwhile). */
@@ -137,6 +141,31 @@ export class TableDO extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.store = new TableStorage(ctx.storage);
+    this.voice = new VoiceBroker({
+      sockets: () => this.ctx.getWebSockets(),
+      role: (ws) => {
+        const me = this.attachment(ws);
+        if (me.user === null || ws.readyState !== WebSocket.OPEN) return null;
+        if (me.role === "spectator") return { type: "spectator" };
+        if (me.role !== "player" || me.seat === null || !this.store.exists()) return null;
+        const row = this.store.seats().find((seat) => seat.seat === me.seat);
+        return row?.userId === me.user.userId && this.canAct({ kind: "human", ws }, row)
+          ? { type: "player", seat: me.seat }
+          : null;
+      },
+      read: (ws) => this.attachment(ws).voice ?? null,
+      save: (ws, voice) => {
+        this.attach(ws, { ...this.attachment(ws), voice });
+      },
+      send: (ws, message) => {
+        this.send(ws, message);
+      },
+      waitUntil: (work) => {
+        this.ctx.waitUntil(work);
+      },
+      sfu: createSfu(env, fetch, [150, 400]),
+      spectatorAudio: flags.spectatorAudio,
+    });
   }
 
   /** Called by the create route with a fresh code; `false` if the code is already in use. */
@@ -309,6 +338,10 @@ export class TableDO extends DurableObject<Env> {
       case "chat.react":
       case "chat.sticker":
       case "chat.typing":
+      case "telemetry":
+        // Areas this table does not handle yet are refused, never half-applied.
+        this.fail(ws, "VALIDATION", message);
+        return;
       case "voice.leave":
       case "voice.restart":
       case "voice.published":
@@ -317,9 +350,7 @@ export class TableDO extends DurableObject<Env> {
       case "voice.answer":
       case "voice.subscriptions":
       case "voice.muted":
-      case "telemetry":
-        // Areas this table does not handle yet are refused, never half-applied.
-        this.fail(ws, "VALIDATION", message);
+        await this.voice.handle(ws, message);
         return;
     }
   }
@@ -375,6 +406,7 @@ export class TableDO extends DurableObject<Env> {
         if (other !== ws && this.attachment(other).seat === seat) {
           this.attach(other, { ...this.attachment(other), role: "visitor", seat: null });
           other.close(CLOSE.replaced, "replaced");
+          this.ctx.waitUntil(this.voice.drop(other));
         }
       }
     }
@@ -460,6 +492,7 @@ export class TableDO extends DurableObject<Env> {
     }
     this.store.removeSeat(me.seat);
     this.attach(ws, { ...me, role: "visitor", seat: null });
+    this.ctx.waitUntil(this.voice.drop(ws));
     this.ack(ws, message);
     this.send(ws, { type: "welcome", protocol: PROTOCOL_VERSION, role: "visitor", seat: null });
     this.sendLobby(meta);
@@ -557,6 +590,7 @@ export class TableDO extends DurableObject<Env> {
       if (meta.status === "running") this.refreshBotDue(now);
     });
     this.attach(ws, { ...me, role: "visitor", seat: null });
+    this.ctx.waitUntil(this.voice.drop(ws));
     this.ack(ws, message);
     this.send(ws, { type: "welcome", protocol: PROTOCOL_VERSION, role: "visitor", seat: null });
     this.sendLobby(meta);
@@ -626,8 +660,10 @@ export class TableDO extends DurableObject<Env> {
 
   /** A socket closed: its seat is away (never removed); the last one out starts the timer. */
   private async left(ws: WebSocket): Promise<void> {
-    if (!this.store.exists()) return;
     const me = this.attachment(ws);
+    this.attach(ws, { ...NEW_SOCKET, voice: me.voice });
+    this.ctx.waitUntil(this.voice.drop(ws));
+    if (!this.store.exists()) return;
     const others = this.ctx.getWebSockets().filter((socket) => socket !== ws);
     const now = Date.now();
     const meta = this.store.meta();
@@ -639,8 +675,6 @@ export class TableDO extends DurableObject<Env> {
       }
       if (others.length === 0) this.store.setEmptySince(now);
     });
-    // The socket is still listed while its close runs: build the lobby without it.
-    this.attach(ws, NEW_SOCKET);
     if (others.length > 0 && me.user !== null) this.sendLobby(meta);
     await this.scheduleAlarm();
   }
