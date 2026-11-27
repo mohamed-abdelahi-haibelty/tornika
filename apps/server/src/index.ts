@@ -9,6 +9,7 @@ import {
   signOutOthers,
   testSignInRoute,
 } from "./features/auth/routes";
+import { getBlocks, postBlock, postReport } from "./features/chat/routes";
 import { getWallet, getWalletHistory, postClaim } from "./features/economy/routes";
 import { reconcile } from "./features/economy/service";
 import { createTable, handleTableSocket } from "./features/table/routes";
@@ -69,6 +70,12 @@ async function routeApi(request: Request, env: Env, ref: string): Promise<Respon
 
   if (pathname === "/api/tables" && method === "POST") {
     return createTable(request, env);
+  }
+
+  if (pathname === "/api/reports" && method === "POST") return postReport(request, env);
+  if (pathname === "/api/blocks") {
+    if (method === "GET") return getBlocks(request, env);
+    if (method === "POST") return postBlock(request, env);
   }
 
   if (pathname === "/api/wallet" && method === "GET") {

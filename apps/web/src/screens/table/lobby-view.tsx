@@ -15,6 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
+import { PlayerCardTrigger } from "./player-card";
 import { ChatButton } from "./chat-sheet";
 import { ChatOverlays } from "./chat-overlays";
 import { VoiceSheetButton } from "./voice-controls";
@@ -195,20 +196,22 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
           return (
             <div className="relative flex w-24 flex-col items-center gap-1">
               <ChatOverlays seat={seat} name={occupant.name} />
-              <SeatAvatar
-                character={isCharacterKey(occupant.avatar) ? occupant.avatar : "yuki"}
-                name={occupant.name}
-                size={position === "top" ? "top" : "side"}
-                team={mode === "1v1" ? "neutral" : sameTeam(seat, mySeat ?? 0) ? "a" : "b"}
-                speaking={voice.speaking.includes(seat)}
-                {...(voice.mutedSeats[seat] !== undefined && {
-                  mic: voice.mutedSeats[seat] ? "off" : "on",
-                })}
-                labels={{ micOff: tv("micOff"), micOn: tv("micOn"), away: tv("away") }}
-                presence={
-                  voice.awaySeats[seat] ? "away" : occupant.connected ? "connected" : "offline"
-                }
-              />
+              <PlayerCardTrigger seat={seat} name={occupant.name}>
+                <SeatAvatar
+                  character={isCharacterKey(occupant.avatar) ? occupant.avatar : "yuki"}
+                  name={occupant.name}
+                  size={position === "top" ? "top" : "side"}
+                  team={mode === "1v1" ? "neutral" : sameTeam(seat, mySeat ?? 0) ? "a" : "b"}
+                  speaking={voice.speaking.includes(seat)}
+                  {...(voice.mutedSeats[seat] !== undefined && {
+                    mic: voice.mutedSeats[seat] ? "off" : "on",
+                  })}
+                  labels={{ micOff: tv("micOff"), micOn: tv("micOn"), away: tv("away") }}
+                  presence={
+                    voice.awaySeats[seat] ? "away" : occupant.connected ? "connected" : "offline"
+                  }
+                />
+              </PlayerCardTrigger>
               <span dir="auto" className="max-w-full truncate text-body font-bold">
                 {mine ? t("you") : occupant.name}
               </span>

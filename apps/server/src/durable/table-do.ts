@@ -35,6 +35,7 @@ import {
   type ChatEntry,
   type ClientAction,
   type ErrorCode,
+  type ModerationTarget,
   type TableClientMessage,
   type TableServerMessage,
 } from "@tornika/protocol";
@@ -62,7 +63,7 @@ import { logError, logInfo } from "../lib/log";
 import { slidingWindow } from "../lib/ratelimit";
 import { randomHex, sha256Hex } from "../lib/tokens";
 import { ChatStorage } from "./chat-storage";
-import { chatIsMuted } from "../features/chat/service";
+import { activeChatMute } from "../features/chat/service";
 import { TableStorage, type SeatRow, type Snapshot, type TableMeta } from "./table-storage";
 
 /** Close codes: 1008 = policy violation (RFC 6455); 4000+ are ours. */
@@ -700,6 +701,49 @@ export class TableDO extends DurableObject<Env> {
     this.sendLobby({ ...meta, spectatorChat: message.value });
   }
 
+  private currentMember(userId: string): Attachment | null {
+    for (const socket of this.ctx.getWebSockets()) {
+      const member = this.attachment(socket);
+      if (
+        socket.readyState === WebSocket.OPEN &&
+        member.role !== "visitor" &&
+        member.user?.userId === userId
+      )
+        return member;
+    }
+    return null;
+  }
+
+  /** Only the table can decide who occupied a seat and which evidence the reporter saw. */
+  moderationTarget(callerId: string, expected: ModerationTarget, includeEvidence: boolean) {
+    const member = this.currentMember(callerId);
+    if (member === null || this.store.meta()?.code !== expected.table) return null;
+    const target = this.store.seats().find((row) => row.seat === expected.seat);
+    if (
+      target?.userId == null ||
+      target.userId === callerId ||
+      target.bot ||
+      target.state === "left" ||
+      target.name !== expected.name ||
+      (target.guest ? null : target.userId) !== expected.userId
+    )
+      return null;
+    return {
+      userId: target.userId,
+      evidence: includeEvidence
+        ? this.chat.evidence(target.userId, member.role === "spectator")
+        : [],
+    };
+  }
+
+  seatsBlockedBy(callerId: string, userIds: string[]): Seat[] | null {
+    if (this.currentMember(callerId) === null || !this.store.exists()) return null;
+    return this.store
+      .seats()
+      .filter(({ userId }) => userId !== null && userIds.includes(userId))
+      .map(({ seat }) => seat);
+  }
+
   private sendChatHistory(ws: WebSocket, spectator: boolean): void {
     const history = this.chat.history(spectator);
     if (history.length === 0) {
@@ -721,7 +765,7 @@ export class TableDO extends DurableObject<Env> {
       this.fail(ws, "FORBIDDEN", message);
       return;
     }
-    const muted = await chatIsMuted(this.env, me.user.userId, Date.now());
+    const mutedUntil = await activeChatMute(this.env, me.user.userId, Date.now());
     const current = this.attachment(ws);
     const meta = this.store.meta();
     if (
@@ -732,8 +776,13 @@ export class TableDO extends DurableObject<Env> {
       ws.readyState !== WebSocket.OPEN
     )
       return;
-    if (muted) {
-      this.fail(ws, "CHAT_MUTED", message);
+    if (mutedUntil !== null) {
+      this.send(ws, {
+        type: "error",
+        code: "CHAT_MUTED",
+        actionId: message.actionId,
+        until: mutedUntil,
+      });
       return;
     }
     const entry: ChatEntry = {

@@ -230,7 +230,32 @@
     "stickers": "Stickers",
     "reaction": "React {emoji}",
     "sticker": "Sticker {count}",
-    "typing": "{name} is typing…"
+    "typing": "{name} is typing…",
+    "reasons": {
+      "abuse": "Abusive chat or voice",
+      "cheating": "Cheating or teaming up",
+      "offensive_name": "Offensive name or character",
+      "spam": "Spam",
+      "other": "Something else"
+    },
+    "openPlayer": "Player options for {name}",
+    "muteForMe": "Mute for me",
+    "unmuteForMe": "Unmute for me",
+    "block": "Block",
+    "unblock": "Unblock",
+    "report": "Report",
+    "reportTitle": "Report {name}",
+    "reason": "Reason",
+    "note": "Add details (optional)",
+    "evidence": "The last messages at this table are sent with your report. {name} won’t know who reported.",
+    "sendReport": "Send report",
+    "reported": "Report sent",
+    "review": "Thank you. The team will review your report.",
+    "alsoMute": "Also mute {name} for me",
+    "blockName": "Block {name}",
+    "back": "Back to the game",
+    "failed": "Couldn’t save. Please try again.",
+    "merge": "Merge spectator chat"
   },
   "voice": {
     "unavailable": "Voice is unavailable. The game goes on.",

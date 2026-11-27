@@ -6,6 +6,7 @@ import { MessageCircle, Send, Smile, Sticker } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChatMessageBody, ChatSticker } from "@/features/chat/chat-message";
@@ -45,6 +46,7 @@ export function ChatSheet({ focusComposer = false }: { focusComposer?: boolean }
   const t = useTranslations("chat");
   const chat = useTableChat();
   const role = useTable((state) => state.role);
+  const isHost = useTable((state) => state.seat !== null && state.seat === state.lobby?.host);
   const merged = useTable((state) => state.lobby?.settings.spectatorChat);
   const separate = role === "spectator" && merged !== true;
   const [channel, setChannel] = useState(separate ? "spectators" : "table");
@@ -77,7 +79,20 @@ export function ChatSheet({ focusComposer = false }: { focusComposer?: boolean }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <SheetTitle>{t("title")}</SheetTitle>
+      <div className="flex items-center justify-between gap-2">
+        <SheetTitle>{t("title")}</SheetTitle>
+        {isHost && (
+          <label className="flex min-h-11 items-center gap-2 text-small">
+            {t("merge")}
+            <Switch
+              checked={merged === true}
+              onCheckedChange={(value) => {
+                sendTable({ type: "spectatorChat", value });
+              }}
+            />
+          </label>
+        )}
+      </div>
       {separate && (
         <Tabs value={shown} onValueChange={setChannel}>
           <TabsList aria-label={t("channels")} className="w-full">

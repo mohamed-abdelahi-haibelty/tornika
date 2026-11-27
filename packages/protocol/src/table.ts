@@ -274,6 +274,7 @@ export const tableServerMessageSchema = z.discriminatedUnion("type", [
     type: z.literal("error"),
     code: z.enum(ERROR_CODES),
     actionId: actionIdSchema.optional(),
+    until: z.int().positive().optional(),
   }),
   z.strictObject({
     type: z.literal("lobby"),

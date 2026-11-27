@@ -11,6 +11,7 @@ import { NewTableSheet } from "./home/new-table-sheet";
 import { type Sheet as SheetEntry, useNavigator } from "./navigator";
 import { goHome } from "./start";
 import { InviteSheet } from "./table/invite-sheet";
+import { PlayerCard, ReportedSheet, ReportSheet } from "./table/player-card";
 import { ChatSheet } from "./table/chat-sheet";
 import { VoiceSheet } from "./table/voice-controls";
 import { TableSettingsSheet } from "./table/table-settings-sheet";
@@ -39,6 +40,12 @@ function renderSheet(sheet: SheetEntry) {
       return <InviteSheet />;
     case "tableSettings":
       return <TableSettingsSheet />;
+    case "playerCard":
+      return <PlayerCard target={sheet.target} />;
+    case "report":
+      return <ReportSheet target={sheet.target} />;
+    case "reported":
+      return <ReportedSheet target={sheet.target} />;
     case "chat":
       return <ChatSheet focusComposer={sheet.focusComposer ?? false} />;
     case "voice":

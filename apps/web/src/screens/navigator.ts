@@ -1,4 +1,4 @@
-import type { ErrorCode } from "@tornika/protocol";
+import type { ErrorCode, ModerationTarget } from "@tornika/protocol";
 import { create } from "zustand";
 
 /** The Home tabs, in tab-bar order. */
@@ -31,6 +31,7 @@ export type Sheet =
   | { name: "invite" }
   | { name: "tableSettings" }
   | { name: "voice" }
+  | { name: "playerCard" | "report" | "reported"; target: ModerationTarget }
   | { name: "chat"; focusComposer?: boolean }
   | { name: "signIn" }
   | { name: "wallet" };

@@ -34,7 +34,7 @@ export interface TableData {
   /** The table no longer exists (closed, expired, or an unknown code). */
   gone: boolean;
   /** The last refusal, for the screen to present. */
-  error: { code: ErrorCode; actionId?: string } | null;
+  error: { code: ErrorCode; actionId?: string; until?: number } | null;
 }
 
 /** Cards of the discard pile kept for its fan. */
@@ -104,6 +104,7 @@ export function reduceTable(state: TableData, message: TableServerMessage): Tabl
         optimistic: state.optimistic?.actionId === message.actionId ? null : state.optimistic,
         error: {
           code: message.code,
+          ...(message.until === undefined ? {} : { until: message.until }),
           ...(message.actionId === undefined ? {} : { actionId: message.actionId }),
         },
       };

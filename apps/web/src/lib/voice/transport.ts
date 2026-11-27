@@ -22,6 +22,7 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
     { element: HTMLAudioElement; receiver: RTCRtpReceiver }
   >();
   private readonly locallyMuted = new Set<Seat>();
+  private readonly moderationMuted = new Set<Seat>();
   private readonly idleAudio: HTMLAudioElement[] = [];
   private track: MediaStreamTrack | null = null;
   private publisher: RTCPeerConnection | null = null;
@@ -120,6 +121,12 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
     this.updatePlayback();
   }
 
+  muteFromModeration(seat: Seat, muted: boolean): void {
+    if (muted) this.moderationMuted.add(seat);
+    else this.moderationMuted.delete(seat);
+    this.updatePlayback();
+  }
+
   muteIncoming(muted: boolean): void {
     this.incomingMuted = muted;
     this.updatePlayback();
@@ -139,6 +146,7 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
     this.incomingMuted = false;
     this.resume = undefined;
     this.locallyMuted.clear();
+    this.moderationMuted.clear();
   }
 
   resumeKey(): string | undefined {
@@ -246,7 +254,10 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
     for (const [mid, { element }] of this.audio) {
       const track = this.tracks.find((item) => item.mid === mid);
       element.muted =
-        this.incomingMuted || track === undefined || this.locallyMuted.has(track.seat);
+        this.incomingMuted ||
+        track === undefined ||
+        this.locallyMuted.has(track.seat) ||
+        this.moderationMuted.has(track.seat);
     }
   }
 

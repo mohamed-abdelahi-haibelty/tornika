@@ -230,7 +230,32 @@
     "stickers": "الملصقات",
     "reaction": "تفاعل {emoji}",
     "sticker": "ملصق {count}",
-    "typing": "{name} يكتب…"
+    "typing": "{name} يكتب…",
+    "reasons": {
+      "abuse": "إساءة في الدردشة أو الصوت",
+      "cheating": "غش أو تواطؤ",
+      "offensive_name": "اسم أو شخصية مسيئة",
+      "spam": "رسائل مزعجة",
+      "other": "شيء آخر"
+    },
+    "openPlayer": "خيارات اللاعب {name}",
+    "muteForMe": "اكتم لديّ",
+    "unmuteForMe": "ألغِ الكتم لديّ",
+    "block": "حظر",
+    "unblock": "إلغاء الحظر",
+    "report": "إبلاغ",
+    "reportTitle": "أبلغ عن {name}",
+    "reason": "السبب",
+    "note": "أضف تفاصيل (اختياري)",
+    "evidence": "تُرسل آخر الرسائل على هذه الطاولة مع بلاغك. لن يعرف {name} من أبلغ عنه.",
+    "sendReport": "أرسل البلاغ",
+    "reported": "تم إرسال البلاغ",
+    "review": "شكرًا. سيراجع الفريق بلاغك.",
+    "alsoMute": "اكتم {name} لديّ أيضًا",
+    "blockName": "احظر {name}",
+    "back": "العودة إلى اللعب",
+    "failed": "تعذّر الحفظ. حاول مجددًا.",
+    "merge": "ادمج دردشة المتفرّجين"
   },
   "voice": {
     "unavailable": "الصوت غير متاح. تستمر اللعبة.",

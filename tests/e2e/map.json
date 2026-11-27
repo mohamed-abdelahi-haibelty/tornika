@@ -20,6 +20,13 @@
     "scripts/csp-headers.ts",
     "scripts/lib/csp.ts"
   ],
+  "tests/e2e/chat.spec.ts": [
+    "apps/web/src/features/chat",
+    "apps/web/src/screens/table",
+    "apps/server/src/features/chat",
+    "apps/server/src/durable",
+    "packages/protocol/src"
+  ],
   "tests/e2e/design-system.spec.ts": [
     "apps/web/src/components",
     "apps/web/src/features/table",

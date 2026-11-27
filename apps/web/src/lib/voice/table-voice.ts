@@ -211,6 +211,10 @@ export function setTableMuted(muted: boolean): void {
   media().mute(muted || microphone === null);
 }
 
+export function setModerationVoiceMute(seat: Seat, muted: boolean): void {
+  media().muteFromModeration(seat, muted);
+}
+
 export function setLocalVoiceMute(seat: Seat, muted: boolean): void {
   useTableVoice.setState(({ localMutes }) => ({ localMutes: { ...localMutes, [seat]: muted } }));
   media().muteSeat(seat, muted);

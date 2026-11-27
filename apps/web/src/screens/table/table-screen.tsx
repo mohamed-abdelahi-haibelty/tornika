@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { ConnectionBanner } from "@/components/connection-banner";
 import { openTable, readHeldSeat, sendTable } from "@/features/table/session";
 import { useTable } from "@/features/table/store";
+import { loadPlayerBlocks } from "@/features/chat/moderation";
 import { useAccount } from "@/features/account/store";
 import { currentGuest } from "@/lib/guest";
 import { ClosedView, HostClosedSheet } from "./closed-view";
@@ -55,6 +57,25 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
     state.me === null ? null : `${state.me.userId}:${String(state.me.guest)}`,
   );
   const seenIdentity = useRef(identity);
+  const roster = useTable((state) =>
+    JSON.stringify(
+      state.lobby?.seats.map((seat) => (seat === null ? null : [seat.userId, seat.name])),
+    ),
+  );
+  useEffect(() => {
+    const table = useTable.getState();
+    if (
+      connection !== "open" ||
+      (role !== "player" && role !== "spectator") ||
+      table.lobby === null
+    )
+      return;
+    const abort = new AbortController();
+    void loadPlayerBlocks(code, table.lobby, identity?.endsWith(":false") === true, abort.signal);
+    return () => {
+      abort.abort();
+    };
+  }, [code, connection, identity, role, roster]);
   useEffect(() => {
     if (identity === seenIdentity.current) return;
     seenIdentity.current = identity;
@@ -66,8 +87,10 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
   useEffect(() => {
     if (error === null) return;
     useTable.setState({ error: null });
-    if (error.code !== "TABLE_FULL") presentError(error.code);
-  }, [error, presentError]);
+    if (error.code === "CHAT_MUTED" && error.until !== undefined) {
+      toast(t("chat.muted", { until: new Date(error.until) }));
+    } else if (error.code !== "TABLE_FULL") presentError(error.code);
+  }, [error, presentError, t]);
 
   if (askName) {
     return (

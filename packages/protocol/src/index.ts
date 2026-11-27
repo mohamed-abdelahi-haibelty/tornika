@@ -9,3 +9,4 @@ export * from "./version";
 export * from "./api";
 export * from "./hub";
 export * from "./voice";
+export * from "./moderation";
