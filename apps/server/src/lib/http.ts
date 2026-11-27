@@ -10,15 +10,19 @@ export function jsonError(code: ErrorCode, status: number, ref?: string): Respon
   });
 }
 
+/** `ownUrl`'s origin plus the comma-separated `ALLOWED_ORIGINS` (local development). */
+export function allowedOrigins(ownUrl: string, extraOrigins: string | undefined): string[] {
+  const extra = (extraOrigins ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "");
+  return [new URL(ownUrl).origin, ...extra];
+}
+
 /** The origins allowed to call the JSON API: our own, plus `ALLOWED_ORIGINS` (local dev). */
 export function isAllowedOrigin(request: Request, extraOrigins: string | undefined): boolean {
   const origin = request.headers.get("Origin");
-  if (origin === null) return false;
-  if (origin === new URL(request.url).origin) return true;
-  return (extraOrigins ?? "")
-    .split(",")
-    .map((entry) => entry.trim())
-    .includes(origin);
+  return origin !== null && allowedOrigins(request.url, extraOrigins).includes(origin);
 }
 
 /** Reads at most `limit` bytes; `null` when the body is longer. */

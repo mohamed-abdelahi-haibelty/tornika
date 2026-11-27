@@ -9,17 +9,21 @@
     "dev:worker": "wrangler dev --port ${WORKER_PORT:-8787}",
     "types": "wrangler types --env-file .dev.vars.example --strict-vars=false",
     "types:check": "wrangler types --env-file .dev.vars.example --strict-vars=false --check",
+    "auth:generate": "auth generate --config auth.config.ts --output src/lib/db/auth-schema.ts --yes && prettier --write src/lib/db/auth-schema.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:staging": "wrangler d1 migrations apply DB --env staging --remote"
   },
   "devDependencies": {
+    "auth": "1.7.28",
     "drizzle-kit": "0.31.11",
     "wrangler": "4.168.0"
   },
   "dependencies": {
+    "@better-auth/passkey": "1.7.28",
     "@tornika/engine": "workspace:*",
     "@tornika/protocol": "workspace:*",
+    "better-auth": "1.7.28",
     "drizzle-orm": "0.45.4",
     "zod": "4.6.7"
   }

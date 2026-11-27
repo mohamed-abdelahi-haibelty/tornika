@@ -2,6 +2,21 @@ import { fileURLToPath } from "node:url";
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 
+/**
+ * Test-only values for the Worker's secrets, so integration runs never depend on a local
+ * `.dev.vars`. `E2E` stays unset: tests that need it pass `{ ...env, E2E: "1" }`.
+ */
+const TEST_VARS = {
+  BETTER_AUTH_SECRET: "integration-tests-only-secret-0123456789abcdef",
+  BETTER_AUTH_URL: "https://tornika.test",
+  GOOGLE_CLIENT_ID: "integration-tests.apps.googleusercontent.com",
+  GOOGLE_CLIENT_SECRET: "integration-tests-only",
+  HASH_SALT: "integration-tests-only-salt",
+  ADMIN_USER_IDS: "",
+  ALLOWED_ORIGINS: "",
+  E2E: "",
+};
+
 /** Committed D1 migrations, applied to the pool's database before each integration file. */
 const migrations = await readD1Migrations(
   fileURLToPath(new URL("apps/server/migrations", import.meta.url)),
@@ -42,7 +57,7 @@ export default defineConfig({
         plugins: [
           cloudflareTest({
             wrangler: { configPath: "./apps/server/wrangler.jsonc" },
-            miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+            miniflare: { bindings: { ...TEST_VARS, TEST_MIGRATIONS: migrations } },
           }),
         ],
         test: {
@@ -57,7 +72,7 @@ export default defineConfig({
         plugins: [
           cloudflareTest({
             wrangler: { configPath: "./apps/server/wrangler.jsonc", environment: "staging" },
-            miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+            miniflare: { bindings: { ...TEST_VARS, TEST_MIGRATIONS: migrations } },
           }),
         ],
         test: {
