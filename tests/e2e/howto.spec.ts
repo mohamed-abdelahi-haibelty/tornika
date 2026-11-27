@@ -71,6 +71,7 @@ test.describe("how to play", () => {
       await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
       await expect(page.locator('a[hreflang="fr"]')).toHaveAttribute("href", "/how-to-play/fr");
       const credit = page.getByRole("link", { name: /Mohamed Abdellahi Haibelty/ });
+      await expect(credit).toHaveAttribute("href", "https://abdellahi.dev/en");
       await expect(credit).toHaveAttribute("target", "_blank");
       await expect(credit).toHaveAttribute("rel", /noopener/);
     });

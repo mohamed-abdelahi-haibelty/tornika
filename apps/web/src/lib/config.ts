@@ -13,8 +13,8 @@ export const flags: Readonly<typeof FLAGS & { fourColourDeck: boolean }> = {
 /** The app version shown on About. */
 export const APP_VERSION = "1.0.0";
 
-/** The designer's website for the credit link; `#` until the owner gives it (open question 8). */
-export const CREDIT_URL = "#";
+/** The designer's website for the credit link. */
+export const CREDIT_URL = "https://abdellahi.dev/en";
 
 /** The designer credited on the splash, Settings, About, the desktop frame and the rules page. */
 export const CREDIT_NAME = "Mohamed Abdellahi Haibelty";
