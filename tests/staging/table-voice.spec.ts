@@ -9,6 +9,7 @@ declare global {
   interface Window {
     tableTestMedia: Set<RTCPeerConnection>;
     tableTestSockets: Set<WebSocket>;
+    tableTestSignals: string[];
   }
 }
 
@@ -23,6 +24,21 @@ async function voicePlayer(browser: Browser, name: string): Promise<Page> {
   await page.addInitScript(() => {
     window.tableTestMedia = new Set();
     window.tableTestSockets = new Set();
+    window.tableTestSignals = [];
+    const record = (direction: string, data: unknown) => {
+      if (typeof data !== "string") return;
+      const value: unknown = JSON.parse(data);
+      if (
+        typeof value !== "object" ||
+        value === null ||
+        !("type" in value) ||
+        typeof value.type !== "string"
+      )
+        return;
+      if (!value.type.startsWith("voice.") && value.type !== "error") return;
+      const code = "code" in value && typeof value.code === "string" ? `:${value.code}` : "";
+      window.tableTestSignals.push(`${direction}:${value.type}${code}`);
+    };
     window.RTCPeerConnection = class extends window.RTCPeerConnection {
       constructor(config?: RTCConfiguration) {
         super(config);
@@ -32,7 +48,19 @@ async function voicePlayer(browser: Browser, name: string): Promise<Page> {
     window.WebSocket = class extends window.WebSocket {
       constructor(url: string | URL, protocols?: string | string[]) {
         super(url, protocols);
-        if (String(url).includes("/api/tables/")) window.tableTestSockets.add(this);
+        if (String(url).includes("/api/tables/")) {
+          window.tableTestSockets.add(this);
+          this.addEventListener("close", ({ code }) => {
+            window.tableTestSignals.push(`close:${String(code)}`);
+          });
+          this.addEventListener("message", (event: MessageEvent<unknown>) => {
+            record("rx", event.data);
+          });
+        }
+      }
+      override send(data: Parameters<WebSocket["send"]>[0]) {
+        if (window.tableTestSockets.has(this)) record("tx", data);
+        super.send(data);
       }
     };
   });
@@ -40,25 +68,58 @@ async function voicePlayer(browser: Browser, name: string): Promise<Page> {
 }
 
 async function levels(page: Page): Promise<number[]> {
-  return page.evaluate(() =>
-    Array.from(window.tableTestMedia)
-      .filter((peer) => peer.connectionState === "connected")
-      .flatMap((peer) => peer.getReceivers())
-      .map((receiver) =>
-        Math.max(
-          0,
-          ...receiver.getSynchronizationSources().map((source) => source.audioLevel ?? 0),
-        ),
-      ),
-  );
+  return page.evaluate(async () => {
+    const receivers = [...window.tableTestMedia]
+      .filter(
+        (peer) =>
+          peer.iceConnectionState === "connected" || peer.iceConnectionState === "completed",
+      )
+      .flatMap((peer) => peer.getReceivers());
+    return Promise.all(
+      receivers.map(async (receiver) => {
+        let level = 0;
+        const stats = await receiver.getStats();
+        for (const sample of stats.values() as Iterable<unknown>) {
+          if (
+            sample !== null &&
+            typeof sample === "object" &&
+            "type" in sample &&
+            sample.type === "inbound-rtp" &&
+            "audioLevel" in sample &&
+            typeof sample.audioLevel === "number"
+          ) {
+            level = Math.max(level, sample.audioLevel);
+          }
+        }
+        return level;
+      }),
+    );
+  });
 }
 
 async function hears(page: Page, count: number): Promise<void> {
-  await expect
-    .poll(async () => (await levels(page)).filter((level) => level > 0.001).length, {
-      timeout: 30_000,
-    })
-    .toBe(count);
+  try {
+    await expect
+      .poll(async () => (await levels(page)).filter((level) => level > 0.001).length, {
+        timeout: 30_000,
+      })
+      .toBe(count);
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => ({
+      signals: window.tableTestSignals,
+      peers: [...window.tableTestMedia].map((peer) => ({
+        ice: peer.iceConnectionState,
+        signaling: peer.signalingState,
+        receive: peer.getReceivers().length,
+        send: peer.getSenders().filter((sender) => sender.track !== null).length,
+      })),
+    }));
+    await test.info().attach("voice-diagnostics", {
+      body: JSON.stringify(diagnostics),
+      contentType: "application/json",
+    });
+    throw error;
+  }
 }
 
 test(
@@ -102,15 +163,17 @@ test(
 
     // A signaling-only disconnect keeps existing peer connections in place.
     await first.evaluate(() => {
-      for (const socket of window.tableTestSockets) socket.close();
+      for (const socket of window.tableTestSockets) {
+        if (socket.readyState === WebSocket.OPEN) socket.close(4001, "test signaling drop");
+      }
     });
     await expect
       .poll(() =>
-        first.evaluate(() =>
-          [...window.tableTestSockets].some((socket) => socket.readyState === WebSocket.OPEN),
+        first.evaluate(
+          () => window.tableTestSignals.filter((signal) => signal === "rx:voice.joined").length,
         ),
       )
-      .toBe(true);
+      .toBe(2);
     expect(await first.evaluate(() => window.tableTestMedia.size)).toBe(2);
     await hears(second, 1);
 

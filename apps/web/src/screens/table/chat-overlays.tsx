@@ -4,9 +4,18 @@ import { useTranslations } from "use-intl";
 import { ChatMessageBody } from "@/features/chat/chat-message";
 import { hidesChat, useTableChat } from "@/features/chat/store";
 import { ChatBubble } from "@/features/table/components/chat-bubble";
+import { cn } from "@/lib/utils";
 import type { Seat } from "@/features/table/store";
 
-export function ChatOverlays({ seat, name }: { seat: Seat; name: string }) {
+export function ChatOverlays({
+  seat,
+  name,
+  at = "centre",
+}: {
+  seat: Seat;
+  name: string;
+  at?: "centre" | "left" | "right" | "top";
+}) {
   const t = useTranslations("chat");
   const chat = useTableChat();
   const bubble = chat.bubbles[seat];
@@ -17,7 +26,13 @@ export function ChatOverlays({ seat, name }: { seat: Seat; name: string }) {
     <>
       {bubble !== undefined && !hidesChat(chat, bubble) && (
         <ChatBubble
-          className="pointer-events-none absolute start-1/2 bottom-full z-20 mb-1 w-max -translate-x-1/2"
+          className={cn(
+            "pointer-events-none absolute z-20 mb-1 w-max",
+            at === "top" ? "start-full top-0 ms-1" : "bottom-full",
+            at === "left" && "start-0",
+            at === "right" && "end-0",
+            at === "centre" && "start-1/2 -translate-x-1/2",
+          )}
           data-chat-bubble=""
         >
           <ChatMessageBody content={bubble.content} />

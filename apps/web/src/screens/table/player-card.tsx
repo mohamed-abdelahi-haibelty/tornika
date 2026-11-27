@@ -12,6 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { reportPlayer, setPlayerBlock, setPlayerMute } from "@/features/chat/moderation";
 import { useTableChat } from "@/features/chat/store";
 import { useTable, type Seat } from "@/features/table/store";
+import { avatarSrc, isCharacterKey } from "@/lib/characters";
 import { useNavigator } from "../navigator";
 
 export function PlayerCardTrigger({
@@ -103,6 +104,7 @@ export function ReportSheet({ target }: { target: ModerationTarget }) {
   const t = useTranslations("chat");
   const open = useNavigator((s) => s.openSheet);
   const close = useNavigator((s) => s.closeSheet);
+  const character = useTable((s) => s.lobby?.seats.at(target.seat)?.avatar);
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -126,7 +128,18 @@ export function ReportSheet({ target }: { target: ModerationTarget }) {
         });
       }}
     >
-      <SheetTitle dir="auto">{t("reportTitle", { name: target.name })}</SheetTitle>
+      <div className="flex items-center gap-3">
+        {character !== undefined && isCharacterKey(character) && (
+          <img
+            src={avatarSrc(character)}
+            alt=""
+            width={48}
+            height={48}
+            className="size-12 rounded-full border-2 border-team-b"
+          />
+        )}
+        <SheetTitle dir="auto">{t("reportTitle", { name: target.name })}</SheetTitle>
+      </div>
       <fieldset className="flex flex-col divide-y divide-line rounded-xl border border-line">
         <legend className="sr-only">{t("reason")}</legend>
         {REPORT_REASONS.map((value) => (
@@ -138,7 +151,7 @@ export function ReportSheet({ target }: { target: ModerationTarget }) {
               onChange={() => {
                 setReason(value);
               }}
-              className="size-4.5 accent-copper"
+              className="size-5 shrink-0 appearance-none rounded-full border-2 border-line-2 outline-none checked:border-copper checked:bg-copper checked:shadow-[inset_0_0_0_2px_var(--color-surface)] focus-visible:ring-2 focus-visible:ring-copper"
             />
             <span className="text-body">{t(`reasons.${value}`)}</span>
           </label>
@@ -156,7 +169,8 @@ export function ReportSheet({ target }: { target: ModerationTarget }) {
         className="min-h-16 resize-none rounded-xl border border-line-2 bg-background p-3 outline-none focus-visible:ring-2 focus-visible:ring-copper"
       />
       <SheetDescription>{t("evidence", { name: target.name })}</SheetDescription>
-      <Button type="submit" disabled={reason === null || busy}>
+      <Button variant="danger" type="submit" disabled={reason === null || busy}>
+        <Flag aria-hidden />
         {t("sendReport")}
       </Button>
     </form>

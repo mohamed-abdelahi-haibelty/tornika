@@ -100,7 +100,7 @@ export function SheetOutlet() {
           if (sheet.name === "chat" && sheet.focusComposer === true) event.preventDefault();
         }}
         {...(chat
-          ? { className: "h-[55dvh]", ...(position === null ? {} : { style: position }) }
+          ? { className: "h-[48dvh]", ...(position === null ? {} : { style: position }) }
           : {})}
       >
         {renderSheet(sheet)}

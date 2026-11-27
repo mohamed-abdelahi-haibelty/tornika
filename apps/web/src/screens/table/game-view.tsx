@@ -186,7 +186,19 @@ export function GameView({
     const occupant = lobby.seats[seat];
     return (
       <span className="relative inline-flex shrink-0">
-        <ChatOverlays seat={seat} name={who.name} />
+        <ChatOverlays
+          seat={seat}
+          name={who.name}
+          at={
+            size === "top"
+              ? "top"
+              : size === "me"
+                ? "left"
+                : seatPosition(seat, viewer, mode) === "left"
+                  ? "left"
+                  : "right"
+          }
+        />
         <PlayerCardTrigger seat={seat} name={who.name}>
           <SeatAvatar
             character={who.character}

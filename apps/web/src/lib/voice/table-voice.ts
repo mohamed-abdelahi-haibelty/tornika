@@ -1,7 +1,7 @@
 import type { Seat } from "@tornika/engine";
 import type { TableClientMessage, TableServerMessage } from "@tornika/protocol";
 import { create } from "zustand";
-import { duckEffects } from "@/lib/audio";
+import { audioContext, duckEffects, unlockAudio } from "@/lib/audio";
 import { useSettings, type Settings } from "@/lib/settings";
 import { captureMicrophone } from "./rtc";
 import { voiceTransition, type VoiceEvent, type VoiceState } from "./state";
@@ -177,6 +177,7 @@ function media(): CloudflareVoiceTransport {
 }
 
 export function unlockTableVoice(): void {
+  if (audioContext() === null) unlockAudio();
   media().unlock();
 }
 

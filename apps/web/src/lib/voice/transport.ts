@@ -1,3 +1,4 @@
+import { audioContext } from "@/lib/audio";
 import type { Seat } from "@tornika/engine";
 import type { TableClientMessage, TableServerMessage, VoiceTransport } from "@tornika/protocol";
 import { iceGathered, RTC_CONFIG } from "./rtc";
@@ -15,12 +16,47 @@ interface VoiceOptions {
   failed(): void;
 }
 
+interface AudioMeter {
+  context: AudioContext;
+  source: MediaStreamAudioSourceNode;
+  analyser: AnalyserNode;
+  samples: Float32Array<ArrayBuffer>;
+}
+
+interface RemoteAudio {
+  element: HTMLAudioElement;
+  receiver: RTCRtpReceiver;
+  stream: MediaStream;
+  meter?: AudioMeter;
+}
+
+function audible(audio: RemoteAudio, now: number): boolean {
+  const sources = audio.receiver.getSynchronizationSources();
+  const fresh = sources.filter((source) => now - source.timestamp <= 300);
+  if (fresh.some((source) => (source.audioLevel ?? 0) >= 0.025)) return true;
+
+  // Some browsers and SFU tracks omit the RTP audio-level extension. Sample the
+  // remote stream with the existing AudioContext without routing it to speakers again.
+  const context = audioContext();
+  if (context?.state !== "running") return false;
+  if (audio.meter?.context !== context) {
+    audio.meter?.source.disconnect();
+    const source = context.createMediaStreamSource(audio.stream);
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 256;
+    source.connect(analyser);
+    audio.meter = { context, source, analyser, samples: new Float32Array(analyser.fftSize) };
+  }
+  const { analyser, samples } = audio.meter;
+  analyser.getFloatTimeDomainData(samples);
+  let energy = 0;
+  for (const value of samples) energy += value * value;
+  return Math.sqrt(energy / samples.length) >= 0.025;
+}
+
 /** The media peers can keep playing when the table socket reconnects. */
 export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack> {
-  private readonly audio = new Map<
-    string,
-    { element: HTMLAudioElement; receiver: RTCRtpReceiver }
-  >();
+  private readonly audio = new Map<string, RemoteAudio>();
   private readonly locallyMuted = new Set<Seat>();
   private readonly moderationMuted = new Set<Seat>();
   private readonly idleAudio: HTMLAudioElement[] = [];
@@ -167,11 +203,7 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
     return this.tracks.flatMap(({ seat, mid }) => {
       const audio = this.audio.get(mid);
       if (audio === undefined || audio.element.muted) return [];
-      return audio.receiver
-        .getSynchronizationSources()
-        .some((source) => now - source.timestamp <= 300 && (source.audioLevel ?? 0) >= 0.025)
-        ? [seat]
-        : [];
+      return audible(audio, now) ? [seat] : [];
     });
   }
 
@@ -183,10 +215,13 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
       pc.addEventListener("track", (event) => {
         if (pc !== this.receiver || event.transceiver.mid === null) return;
         const mid = event.transceiver.mid;
-        const element = this.audio.get(mid)?.element ?? this.idleAudio.pop() ?? new Audio();
+        const old = this.audio.get(mid);
+        old?.meter?.source.disconnect();
+        const element = old?.element ?? this.idleAudio.pop() ?? new Audio();
+        const stream = new MediaStream([event.track]);
         element.autoplay = true;
-        element.srcObject = new MediaStream([event.track]);
-        this.audio.set(mid, { element, receiver: event.receiver });
+        element.srcObject = stream;
+        this.audio.set(mid, { element, receiver: event.receiver, stream });
         this.updatePlayback();
         this.play(element);
       });
@@ -263,6 +298,7 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
   }
 
   private detach(mid: string, element: HTMLAudioElement): void {
+    this.audio.get(mid)?.meter?.source.disconnect();
     element.pause();
     element.srcObject = null;
     this.audio.delete(mid);
