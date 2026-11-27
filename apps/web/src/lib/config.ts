@@ -20,4 +20,4 @@ export const CREDIT_URL = "https://abdellahi.dev/en";
 export const CREDIT_NAME = "Mohamed Abdellahi Haibelty";
 
 /** The production address, for absolute links in the public pages' metadata. */
-export const SITE_URL = "https://tornika.mohamedabdelahi2002.workers.dev";
+export const SITE_URL = "https://tornika.maryass.workers.dev";

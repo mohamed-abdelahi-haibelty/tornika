@@ -45,9 +45,7 @@
       "emptyBody": "Card backs and frames will appear here."
     },
     "profile": {
-      "title": "Profile",
-      "emptyTitle": "Your profile",
-      "emptyBody": "Your level, wins and settings will appear here."
+      "title": "Profile"
     }
   },
   "connection": {
@@ -93,7 +91,95 @@
   },
   "account": {
     "usernameTaken": "That username is taken.",
-    "usernameInvalid": "That username can’t be used."
+    "usernameInvalid": "That username can’t be used.",
+    "signIn": {
+      "button": "Sign in",
+      "title": "Sign in to {product}",
+      "body": "Keep your coins, friends and progress on every phone.",
+      "google": "Continue with Google",
+      "passkey": "Use a passkey",
+      "create": "Create an account",
+      "note": "Your guest coins and progress move to your account.",
+      "privacy": "Privacy",
+      "passkeyFailed": "The passkey didn’t work. Try again.",
+      "googleFailed": "Google sign-in didn’t finish. Try again."
+    },
+    "create": {
+      "title": "Create your account",
+      "chooseTitle": "Choose your username",
+      "username": "Username",
+      "available": "Available",
+      "rules": "3 to 20 letters, digits or _.",
+      "passkeyNote": "Your account is protected by a passkey: Face ID, your fingerprint or your phone’s screen lock. No password to remember.",
+      "submit": "Create account",
+      "save": "Save"
+    },
+    "profile": {
+      "edit": "Edit profile",
+      "level": "Lv. {level}",
+      "guestTitle": "Playing as a guest",
+      "guestBody": "Sign in to keep your progress on every phone."
+    },
+    "edit": {
+      "title": "Edit profile",
+      "save": "Save",
+      "character": "Character",
+      "frame": "Frame",
+      "defaultFrame": "Copper frame",
+      "language": "Language",
+      "saved": "Profile saved."
+    },
+    "settings": {
+      "addPasskey": "Add a passkey",
+      "passkeyAdded": "Passkey added.",
+      "signOut": "Sign out",
+      "signOutOthers": "Sign out other devices",
+      "signedOutOthers": "Your other devices are signed out."
+    },
+    "delete": {
+      "title": "Delete your account?",
+      "body": "Your profile, friends and chats are removed and every device is signed out. This can’t be undone.",
+      "confirmLabel": "Type DELETE to confirm",
+      "word": "DELETE",
+      "submit": "Delete account",
+      "cancel": "Cancel",
+      "done": "Your account is deleted."
+    },
+    "privacy": {
+      "title": "Privacy",
+      "intro": "{product} collects only what the game needs. No ads, no trackers, no third-party analytics.",
+      "rows": {
+        "profile": {
+          "what": "Username and character",
+          "why": "So the people you play with know it’s you. Kept until you delete your account."
+        },
+        "email": {
+          "what": "Email (Google sign-in only)",
+          "why": "Lets Google sign you back in. Nobody in the app sees it."
+        },
+        "guest": {
+          "what": "Guest name",
+          "why": "Shown at your table. Deleted 90 days after your last game."
+        },
+        "chat": {
+          "what": "Chat messages",
+          "why": "Kept only while the table lives, unless someone reports them."
+        },
+        "matches": {
+          "what": "Match results",
+          "why": "For your profile and leaderboards. Made anonymous if you delete your account."
+        },
+        "abuse": {
+          "what": "Scrambled IP address and device ID",
+          "why": "To stop fake accounts. Nobody can read them; deleted after 30 days."
+        },
+        "voice": {
+          "what": "Voice",
+          "why": "Live only. Never recorded or stored."
+        }
+      },
+      "delete": "You can delete your account at any time in Settings: your personal data is removed and every device is signed out."
+    }
   },
   "shop": {
     "owned": "You already own this.",

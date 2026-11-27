@@ -1,4 +1,5 @@
 import { tableCodeSchema } from "@tornika/protocol";
+import { loadAccount, resumeGoogleSignIn } from "@/features/account/store";
 import { readHeldSeat } from "@/features/table/session";
 import { currentGuest } from "@/lib/guest";
 import { useI18n } from "@/lib/i18n-store";
@@ -70,5 +71,12 @@ export async function startApp(): Promise<void> {
   const stored = readStoredLocale();
   await useI18n.getState().setLocale(stored ?? DEFAULT_LOCALE);
   if (stored !== null) useI18n.setState({ confirmed: true });
+  // Back from a Google link that belongs to another account: sign in to that one.
+  if (await resumeGoogleSignIn().catch(() => false)) return;
   continueLaunch();
+  const me = await loadAccount();
+  // A new Google account picks its public username next (Interpretation 18).
+  if (me !== null && !me.guest && me.username === null) {
+    useNavigator.getState().push({ name: "createAccount", mode: "choose" });
+  }
 }

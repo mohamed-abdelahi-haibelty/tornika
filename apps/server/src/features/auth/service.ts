@@ -7,7 +7,7 @@ import { passkey, user } from "../../lib/db/auth-schema";
 import { matchPlayer, profile, signupEvent } from "../../lib/db/schema";
 import { clientIp } from "../../lib/ratelimit";
 import { sha256Hex } from "../../lib/tokens";
-import { type Language, languageFromHeader } from "./lib/language";
+import { deviceLanguage, type Language } from "./lib/language";
 import { checkUsername, normalizeUsername } from "./lib/username";
 
 /** The cookie holding this device's random ID (set by the web app), for sign-up limits. */
@@ -68,7 +68,7 @@ export async function createProfile(
     .insert(profile)
     .values({
       userId,
-      language: languageFromHeader(headers.get("Accept-Language")),
+      language: deviceLanguage(headers.get("Cookie"), headers.get("Accept-Language")),
       avatarId: DEFAULT_AVATAR,
       createdAt: now,
       updatedAt: now,

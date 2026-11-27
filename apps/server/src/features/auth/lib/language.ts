@@ -23,3 +23,21 @@ export function languageFromHeader(header: string | null): Language {
   }
   return best?.language ?? "ar";
 }
+
+/** The cookie in which the app keeps the language chosen on the device. */
+export const LANGUAGE_COOKIE = "tornika_lang";
+
+/**
+ * The device's language for a new profile: the language chosen in the app (its cookie),
+ * else the browser's `Accept-Language`, else Arabic.
+ */
+export function deviceLanguage(
+  cookieHeader: string | null,
+  acceptLanguage: string | null,
+): Language {
+  for (const part of (cookieHeader ?? "").split(";")) {
+    const [name, value] = part.trim().split("=");
+    if (name === LANGUAGE_COOKIE && value !== undefined && isLanguage(value)) return value;
+  }
+  return languageFromHeader(acceptLanguage);
+}

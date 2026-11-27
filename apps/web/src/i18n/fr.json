@@ -45,9 +45,7 @@
       "emptyBody": "Les dos de cartes et les cadres apparaîtront ici."
     },
     "profile": {
-      "title": "Profil",
-      "emptyTitle": "Ton profil",
-      "emptyBody": "Ton niveau, tes victoires et tes réglages apparaîtront ici."
+      "title": "Profil"
     }
   },
   "connection": {
@@ -93,7 +91,95 @@
   },
   "account": {
     "usernameTaken": "Ce nom d’utilisateur est déjà pris.",
-    "usernameInvalid": "Ce nom d’utilisateur n’est pas accepté."
+    "usernameInvalid": "Ce nom d’utilisateur n’est pas accepté.",
+    "signIn": {
+      "button": "Connexion",
+      "title": "Connexion à {product}",
+      "body": "Garde tes pièces, amis et progrès sur chaque téléphone.",
+      "google": "Continuer avec Google",
+      "passkey": "Utiliser une clé d’accès",
+      "create": "Créer un compte",
+      "note": "Tes pièces et progrès d’invité passent sur ton compte.",
+      "privacy": "Confidentialité",
+      "passkeyFailed": "La clé d’accès n’a pas fonctionné. Réessaie.",
+      "googleFailed": "La connexion Google n’a pas abouti. Réessaie."
+    },
+    "create": {
+      "title": "Crée ton compte",
+      "chooseTitle": "Choisis ton nom d’utilisateur",
+      "username": "Nom d’utilisateur",
+      "available": "Disponible",
+      "rules": "3 à 20 lettres, chiffres ou _.",
+      "passkeyNote": "Ton compte est protégé par une clé d’accès : Face ID, ton empreinte ou le verrouillage de ton téléphone. Aucun mot de passe à retenir.",
+      "submit": "Créer le compte",
+      "save": "Enregistrer"
+    },
+    "profile": {
+      "edit": "Modifier le profil",
+      "level": "Niv. {level}",
+      "guestTitle": "Tu joues en invité",
+      "guestBody": "Connecte-toi pour garder tes progrès sur chaque téléphone."
+    },
+    "edit": {
+      "title": "Modifier le profil",
+      "save": "Enregistrer",
+      "character": "Personnage",
+      "frame": "Cadre",
+      "defaultFrame": "Cadre cuivre",
+      "language": "Langue",
+      "saved": "Profil enregistré."
+    },
+    "settings": {
+      "addPasskey": "Ajouter une clé d’accès",
+      "passkeyAdded": "Clé d’accès ajoutée.",
+      "signOut": "Se déconnecter",
+      "signOutOthers": "Déconnecter les autres appareils",
+      "signedOutOthers": "Tes autres appareils sont déconnectés."
+    },
+    "delete": {
+      "title": "Supprimer ton compte ?",
+      "body": "Ton profil, tes amis et tes messages sont supprimés et tous tes appareils déconnectés. C’est définitif.",
+      "confirmLabel": "Tape DELETE pour confirmer",
+      "word": "DELETE",
+      "submit": "Supprimer le compte",
+      "cancel": "Annuler",
+      "done": "Ton compte est supprimé."
+    },
+    "privacy": {
+      "title": "Confidentialité",
+      "intro": "{product} ne collecte que ce dont le jeu a besoin. Pas de pub, pas de traceurs, pas d’analyse par des tiers.",
+      "rows": {
+        "profile": {
+          "what": "Nom d’utilisateur et personnage",
+          "why": "Pour que tes partenaires de jeu te reconnaissent. Gardés jusqu’à la suppression de ton compte."
+        },
+        "email": {
+          "what": "E-mail (connexion Google uniquement)",
+          "why": "Permet à Google de te reconnecter. Personne ne le voit dans l’app."
+        },
+        "guest": {
+          "what": "Nom d’invité",
+          "why": "Affiché à ta table. Supprimé 90 jours après ta dernière partie."
+        },
+        "chat": {
+          "what": "Messages du chat",
+          "why": "Gardés seulement tant que la table existe, sauf s’ils sont signalés."
+        },
+        "matches": {
+          "what": "Résultats des parties",
+          "why": "Pour ton profil et les classements. Rendus anonymes si tu supprimes ton compte."
+        },
+        "abuse": {
+          "what": "Adresse IP et identifiant d’appareil brouillés",
+          "why": "Pour empêcher les faux comptes. Illisibles ; supprimés après 30 jours."
+        },
+        "voice": {
+          "what": "Voix",
+          "why": "En direct seulement. Jamais enregistrée ni conservée."
+        }
+      },
+      "delete": "Tu peux supprimer ton compte à tout moment dans les Réglages : tes données personnelles sont effacées et tous tes appareils déconnectés."
+    }
   },
   "shop": {
     "owned": "Tu possèdes déjà cet objet.",

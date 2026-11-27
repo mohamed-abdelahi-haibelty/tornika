@@ -16,8 +16,10 @@
     "tailwindcss": "4.3.5"
   },
   "dependencies": {
+    "@better-auth/passkey": "1.7.28",
     "@tornika/engine": "workspace:*",
     "@tornika/protocol": "workspace:*",
+    "better-auth": "1.7.28",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
     "lean-qr": "2.7.4",
