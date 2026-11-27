@@ -5,6 +5,7 @@ import { and, count, eq, gt, type SQL } from "drizzle-orm";
 import { getDb } from "../../lib/db";
 import { passkey, user } from "../../lib/db/auth-schema";
 import { matchPlayer, profile, signupEvent } from "../../lib/db/schema";
+import { closeUserAccount } from "../economy/service";
 import { clientIp } from "../../lib/ratelimit";
 import { sha256Hex } from "../../lib/tokens";
 import { deviceLanguage, type Language } from "./lib/language";
@@ -240,13 +241,15 @@ export async function setUsername(
 }
 
 /**
- * Account deletion (security-privacy: Personal Data): match rows keep the result but point
+ * Account deletion (security-privacy: Personal Data): the remaining coins are burned first
+ * (the ledger keeps the rows, anonymised by the foreign keys); match rows keep the result but point
  * to an anonymous placeholder; deleting the user removes the profile, sessions (every
  * device is signed out), linked Google accounts and passkeys through the foreign keys.
  * One batch, so nothing is half-deleted.
  */
 export async function deleteAccount(env: Env, userId: string): Promise<void> {
   const db = getDb(env);
+  await closeUserAccount(db, userId);
   const placeholder = `deleted_${crypto.randomUUID()}`;
   await db.batch([
     db.update(matchPlayer).set({ userId: placeholder }).where(eq(matchPlayer.userId, userId)),

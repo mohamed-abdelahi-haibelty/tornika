@@ -9,8 +9,10 @@ import {
   signOutOthers,
   testSignInRoute,
 } from "./features/auth/routes";
+import { reconcile } from "./features/economy/service";
 import { createTable, handleTableSocket } from "./features/table/routes";
 import { postTelemetry } from "./features/telemetry/routes";
+import { getDb } from "./lib/db";
 import { jsonError } from "./lib/http";
 import { logError } from "./lib/log";
 import { withSecurityHeaders } from "./lib/security-headers";
@@ -119,7 +121,24 @@ async function handleSocket(request: Request, env: Env): Promise<Response | null
   }
 }
 
+/**
+ * The daily Cron Trigger (00:05 UTC): ledger reconciliation (Invariant 7). A failure is
+ * logged and rethrown, so the invocation shows as failed in Workers Logs.
+ */
+export async function runDailyJobs(env: Env): Promise<void> {
+  try {
+    await reconcile(getDb(env));
+  } catch (error) {
+    logError("daily_jobs_failed", { name: error instanceof Error ? error.name : typeof error });
+    throw error;
+  }
+}
+
 export default {
+  async scheduled(_controller, env): Promise<void> {
+    await runDailyJobs(env);
+  },
+
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
 

@@ -4,11 +4,27 @@
  * its balance updates in one D1 batch, or nothing at all.
  */
 import { and, desc, eq, lt, or, sql } from "drizzle-orm";
+import { z } from "zod";
 import type { Db } from "../../lib/db";
 import { user } from "../../lib/db/auth-schema";
 import { GuardFailedError, guarded, runGuardedBatch } from "../../lib/db/batch";
-import { coinAccount, ledgerEntry, ledgerTxn, type LedgerTxnKind } from "../../lib/db/schema";
-import { draftError, type TxnDraft } from "./lib/ledger";
+import { logError } from "../../lib/log";
+import {
+  coinAccount,
+  ledgerEntry,
+  ledgerTxn,
+  reconciliationRun,
+  type LedgerTxnKind,
+} from "../../lib/db/schema";
+import {
+  accountClosure,
+  draftError,
+  escrowAccountId,
+  payout,
+  stakeLock,
+  type Entry,
+  type TxnDraft,
+} from "./lib/ledger";
 
 export type PostResult = { ok: true; txnId: string } | { ok: false; code: "INSUFFICIENT_COINS" };
 
@@ -220,4 +236,169 @@ function parseCursor(cursor: string | null): { createdAt: number; entryId: strin
   const createdAt = Number(cursor.slice(0, at));
   if (at <= 0 || !Number.isSafeInteger(createdAt)) return null;
   return { createdAt, entryId: cursor.slice(at + 1) };
+}
+
+/** Opens a staked match's escrow account; repeating it changes nothing. */
+export async function openEscrow(db: Db, matchId: string, now = Date.now()): Promise<string> {
+  const id = escrowAccountId(matchId);
+  await db
+    .insert(coinAccount)
+    .values({ id, kind: "escrow", matchId, balance: 0, createdAt: now, updatedAt: now })
+    .onConflictDoNothing();
+  return id;
+}
+
+/**
+ * Moves a seat's stake from the player to the match's escrow (opened first with
+ * `openEscrow`), once per seat (key `stake:<matchId>:<seat>`). A player without a coin
+ * account (a guest) cannot cover any stake.
+ */
+export async function lock(
+  db: Db,
+  input: { matchId: string; seat: number; userId: string; stake: number },
+  now = Date.now(),
+): Promise<PostResult> {
+  const accountId = await userAccountId(db, input.userId);
+  if (accountId === null) return { ok: false, code: "INSUFFICIENT_COINS" };
+  return post(db, stakeLock({ ...input, accountId }), now);
+}
+
+/**
+ * Empties a match's escrow once (key `payout:<matchId>`): each share to its player and
+ * `burned` (forfeited shares) to `burn`. The escrow must be exactly 0 afterwards, so a
+ * settlement that does not match what was locked is refused, never half-paid. A share
+ * whose player no longer has an account (deleted mid-match) is burned.
+ */
+export async function settle(
+  db: Db,
+  input: { matchId: string; shares: readonly { userId: string; amount: number }[]; burned: number },
+  now = Date.now(),
+): Promise<{ txnId: string }> {
+  const paid: Entry[] = [];
+  let burned = input.burned;
+  for (const share of input.shares) {
+    const accountId = await userAccountId(db, share.userId);
+    if (accountId === null) burned += share.amount;
+    else paid.push({ accountId, amount: share.amount });
+  }
+  const escrow = escrowAccountId(input.matchId);
+  const result = await post(db, payout({ matchId: input.matchId, shares: paid, burned }), now, {
+    emptied: escrow,
+  });
+  if (!result.ok) throw new Error(`settlement of ${input.matchId} does not match its escrow`);
+  return { txnId: result.txnId };
+}
+
+/**
+ * Account deletion: the remaining balance leaves the economy in a balanced transaction
+ * before the user row goes; deleting the user then sets `coin_account.user_id` and
+ * `ledger_txn.actor_user_id` to `null` (foreign keys), so the ledger stays whole and
+ * anonymous.
+ */
+export async function closeUserAccount(db: Db, userId: string, now = Date.now()): Promise<void> {
+  // A debit landing between the read and the post makes the post fail with nothing
+  // written; read again and retry (the key is unused until a post succeeds).
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const [account] = await db
+      .select({ id: coinAccount.id, balance: coinAccount.balance })
+      .from(coinAccount)
+      .where(and(eq(coinAccount.kind, "user"), eq(coinAccount.userId, userId)));
+    if (account === undefined || account.balance === 0) return;
+    const draft = accountClosure({ accountId: account.id, balance: account.balance });
+    if ((await post(db, draft, now)).ok) return;
+  }
+  throw new Error("account balance kept changing during closure");
+}
+
+export interface ReconciliationDetails {
+  /** Accounts whose cached balance differs from the sum of their entries. */
+  accounts: { id: string; balance: number; entries: number }[];
+  /** Transactions whose entries do not sum to 0, or that have fewer than 2 entries. */
+  txns: { id: string; sum: number; entries: number }[];
+  /** User or escrow accounts below 0. */
+  negative: number;
+  totals: { balances: number; entries: number };
+}
+
+const count = z.number().int();
+const reconcileAccountsSchema = z.array(
+  z.object({ id: z.string(), balance: count, entries: count }),
+);
+const reconcileTxnsSchema = z.array(z.object({ id: z.string(), sum: count, entries: count }));
+const reconcileTotalsSchema = z.array(
+  z.object({ balances: count, entries: count, negative: count }),
+);
+
+/** At most this many mismatching rows are listed in a run's details. */
+const RECONCILE_LIST_LIMIT = 100;
+
+/**
+ * The daily check of Invariant 7: every account's balance equals the sum of its entries,
+ * every transaction sums to 0, no user or escrow balance is negative, and the grand
+ * totals agree (and are 0: every coin minted is held somewhere). Reads one consistent
+ * snapshot (one batch), records a `reconciliation_run` row, and logs an alert line on a
+ * mismatch.
+ */
+export async function reconcile(
+  db: Db,
+  now = Date.now(),
+): Promise<{ ok: boolean; details: ReconciliationDetails }> {
+  const d1 = db.$client;
+  const [accountRows, txnRows, totalRows] = await d1.batch([
+    d1
+      .prepare(
+        `SELECT a.id AS id, a.balance AS balance, COALESCE(SUM(e.amount), 0) AS entries
+       FROM coin_account a LEFT JOIN ledger_entry e ON e.account_id = a.id
+       GROUP BY a.id HAVING a.balance <> COALESCE(SUM(e.amount), 0)
+       LIMIT ?`,
+      )
+      .bind(RECONCILE_LIST_LIMIT),
+    d1
+      .prepare(
+        `SELECT t.id AS id, COALESCE(SUM(e.amount), 0) AS sum, COUNT(e.id) AS entries
+       FROM ledger_txn t LEFT JOIN ledger_entry e ON e.txn_id = t.id
+       GROUP BY t.id HAVING COALESCE(SUM(e.amount), 0) <> 0 OR COUNT(e.id) < 2
+       LIMIT ?`,
+      )
+      .bind(RECONCILE_LIST_LIMIT),
+    d1.prepare(
+      `SELECT
+         (SELECT COALESCE(SUM(balance), 0) FROM coin_account) AS balances,
+         (SELECT COALESCE(SUM(amount), 0) FROM ledger_entry) AS entries,
+         (SELECT COUNT(*) FROM coin_account
+           WHERE kind IN ('user', 'escrow') AND balance < 0) AS negative`,
+    ),
+  ]);
+  const accounts = reconcileAccountsSchema.parse(accountRows?.results);
+  const txns = reconcileTxnsSchema.parse(txnRows?.results);
+  const totals = reconcileTotalsSchema.parse(totalRows?.results);
+  const total = totals[0] ?? { balances: 0, entries: 0, negative: 0 };
+  const details: ReconciliationDetails = {
+    accounts,
+    txns,
+    negative: total.negative,
+    totals: { balances: total.balances, entries: total.entries },
+  };
+  const ok =
+    accounts.length === 0 &&
+    txns.length === 0 &&
+    total.negative === 0 &&
+    total.balances === total.entries &&
+    total.entries === 0;
+
+  const id = crypto.randomUUID();
+  await db
+    .insert(reconciliationRun)
+    .values({ id, ranAt: now, ok: ok ? 1 : 0, details: JSON.stringify(details) });
+  if (!ok) {
+    logError("ledger_reconciliation_mismatch", {
+      runId: id,
+      accounts: accounts.length,
+      txns: txns.length,
+      negative: total.negative,
+      balances: total.balances,
+      entries: total.entries,
+    });
+  }
+  return { ok, details };
 }
