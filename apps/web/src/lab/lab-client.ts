@@ -17,7 +17,7 @@ import {
   onHidden,
   onVisible,
 } from "./recovery";
-import { type OpusSettings, applyOpusSettings } from "./sdp";
+import { type OpusSettings, applyOpusSettings } from "@/lib/voice/sdp";
 import { type LabSample, type StatsEntry, type StatsReading, readStats } from "./stats";
 
 const RTC_CONFIG: RTCConfiguration = {

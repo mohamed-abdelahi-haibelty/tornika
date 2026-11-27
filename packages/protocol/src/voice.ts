@@ -2,7 +2,7 @@ import type { TableServerMessage } from "./table";
 
 /** Table signaling is independent of the provider's media connections. */
 export interface VoiceTransport<Track> {
-  join(role: "player" | "spectator"): void;
+  join(): void;
   /** Capture is initiated by the browser caller from a user gesture. */
   publish(track: Track): Promise<void>;
   /** Apply a broker notification, including offers and the seat-to-receiver mapping. */

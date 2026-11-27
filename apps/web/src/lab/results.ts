@@ -1,5 +1,5 @@
 import type { Recovery } from "./recovery";
-import type { OpusSettings } from "./sdp";
+import type { OpusSettings } from "@/lib/voice/sdp";
 import type { LabSample } from "./stats";
 
 /** How the page was opened: a browser tab, or from the Home Screen (`display-mode: standalone`). */
