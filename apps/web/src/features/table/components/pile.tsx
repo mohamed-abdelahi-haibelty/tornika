@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import type { CardBack, Rank, Suit } from "../deck";
 import { Card } from "./card";
@@ -23,11 +24,23 @@ interface PileProps {
   /** The discard pile, oldest first; only the last three are shown. */
   discard: readonly PileCard[];
   back?: CardBack;
+  /**
+   * The top card has just been played: it lands from this offset (px, from the seat that
+   * played it), after `delay` ms. Only transform animates (motion.css `tk-land`).
+   */
+  land?: { x: number; y: number; delay: number };
   className?: string;
 }
 
 /** The draw stack (three backs and a count) and the discard fan of the last three cards. */
-export function Pile({ drawCount, drawLabel, discard, back = "classic", className }: PileProps) {
+export function Pile({
+  drawCount,
+  drawLabel,
+  discard,
+  back = "classic",
+  land,
+  className,
+}: PileProps) {
   const shown = discard.slice(-3);
   const slots = DISCARD.slice(DISCARD.length - shown.length);
   return (
@@ -52,6 +65,7 @@ export function Pile({ drawCount, drawLabel, discard, back = "classic", classNam
       {shown.map((card, index) => {
         const slot = slots[index];
         if (slot === undefined) return null;
+        const landing = land !== undefined && index === shown.length - 1;
         return (
           <Card
             key={`${card.rank}_${card.suit}`}
@@ -59,15 +73,27 @@ export function Pile({ drawCount, drawLabel, discard, back = "classic", classNam
             suit={card.suit}
             label={card.label}
             size={slot.size}
-            className="absolute"
+            className={cn("absolute", landing && "tk-anim tk-land")}
             style={{
               left: `${String(slot.left)}px`,
               top: `${String(slot.top)}px`,
               transform: `rotate(${String(slot.rotate)}deg)`,
+              ...(landing && landVars(land, slot.rotate)),
             }}
           />
         );
       })}
     </div>
   );
+}
+
+function landVars(land: { x: number; y: number; delay: number }, rotate: number): CSSProperties {
+  return {
+    "--dur": "var(--duration-play)",
+    "--delay": `${String(Math.round(land.delay))}ms`,
+    "--from-x": `${String(Math.round(land.x))}px`,
+    "--from-y": `${String(Math.round(land.y))}px`,
+    "--from-r": `${String(rotate - 20)}deg`,
+    "--to-r": `${String(rotate)}deg`,
+  } as CSSProperties;
 }

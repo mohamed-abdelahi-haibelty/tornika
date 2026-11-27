@@ -4,12 +4,14 @@ import {
   type ErrorCode,
   ERROR_CODES,
   tableCodeSchema,
+  type TableServerMessage,
 } from "@tornika/protocol";
 import { z } from "zod";
 import { currentGuest, guestIdentity } from "@/lib/guest";
 import { type OutgoingAction, TableSocket } from "@/lib/ws";
 import { releaseWakeLock } from "@/lib/wake-lock";
 import type { Mode } from "./seats";
+import { animateOwnPlay, followTableUpdate, resetAnimations } from "./animations";
 import { INITIAL_TABLE, reduceTable, type Seat, useTable } from "./store";
 
 /** Where this device remembers the seat it holds, for "Back to your table" and reconnects. */
@@ -135,11 +137,7 @@ export function openTable(code: string): void {
       };
     },
     onMessage: (message) => {
-      useTable.setState((state) => ({
-        ...reduceTable(state, message),
-        pending: client.pending,
-      }));
-      rememberSeat();
+      receiveTableMessage(message, client.pending);
     },
     onStatus: (connection) => {
       useTable.setState({ connection });
@@ -149,6 +147,20 @@ export function openTable(code: string): void {
   unlisten = listen(client);
   client.connect();
   if (!navigator.onLine) client.suspend();
+}
+
+/**
+ * One server message: the store applies it first, so the new state is on screen at once,
+ * and the animations follow it (they never hold the state back).
+ */
+export function receiveTableMessage(
+  message: TableServerMessage,
+  pending: readonly string[] = useTable.getState().pending,
+): void {
+  const before = useTable.getState();
+  useTable.setState({ ...reduceTable(before, message), pending });
+  followTableUpdate(before, useTable.getState(), message);
+  rememberSeat();
 }
 
 /** Sends a table message; `null` when no table is open. */
@@ -176,7 +188,9 @@ export function playCard(card: number, declareSuit?: 0 | 1 | 2 | 3): void {
     card,
     ...(declareSuit !== undefined && { declareSuit }),
   });
-  if (actionId !== null) useTable.setState({ optimistic: { card, actionId } });
+  if (actionId === null) return;
+  useTable.setState({ optimistic: { card, actionId } });
+  animateOwnPlay(card);
 }
 
 /** How long to wait for the table's answer before moving on anyway. */
@@ -206,6 +220,7 @@ export function closeTable(): void {
   unlisten?.();
   unlisten = null;
   releaseWakeLock();
+  resetAnimations();
   useTable.setState(INITIAL_TABLE);
 }
 

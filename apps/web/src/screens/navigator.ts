@@ -17,7 +17,11 @@ export type Screen =
 
 /** A bottom sheet over the current screen. */
 export type Sheet =
-  { name: "error"; code: ErrorCode } | { name: "newTable" } | { name: "join" } | { name: "invite" };
+  | { name: "error"; code: ErrorCode }
+  | { name: "newTable" }
+  | { name: "join" }
+  | { name: "invite" }
+  | { name: "tableSettings" };
 
 /** A screen on the stack; `key` is unique, so a screen's state resets when it is re-pushed. */
 export interface StackEntry {

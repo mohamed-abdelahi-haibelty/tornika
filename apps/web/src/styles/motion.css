@@ -1,0 +1,160 @@
+/*
+ * Table motion (game-ux "Motion"). Only transform and opacity animate. Each animated
+ * element sets `--dur` (and optionally `--delay`, `--from-x`, `--from-y`, `--from-r`,
+ * `--to-r`, `--to-x`, `--to-y`) inline. The table root carries `data-motion`:
+ * `reduced` swaps every movement for a fade (captions carry the meaning), `full` keeps
+ * the durations even where the system asks for reduced motion and the player overrode it.
+ */
+
+.tk-anim {
+  animation-duration: var(--dur);
+  animation-delay: var(--delay, 0ms);
+  animation-fill-mode: both;
+  animation-timing-function: var(--ease-out);
+}
+
+/* A card that lands where it rests (the pile's top card): from the seat, with a spring. */
+.tk-land {
+  animation-name: tk-land;
+  animation-timing-function: var(--ease-spring);
+}
+@keyframes tk-land {
+  from {
+    transform: translate(var(--from-x), var(--from-y)) rotate(var(--from-r, 0deg)) scale(0.85);
+  }
+  to {
+    transform: rotate(var(--to-r, 0deg));
+  }
+}
+
+/* A transient card back that travels to its target and vanishes there. */
+.tk-fly {
+  animation-name: tk-fly;
+}
+@keyframes tk-fly {
+  0% {
+    transform: translate(var(--from-x), var(--from-y)) rotate(var(--from-r, 0deg));
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0;
+  }
+}
+
+/* The sleep bubble: pops in over the avatar, floats a little, fades. */
+.tk-pop {
+  animation-name: tk-pop;
+}
+@keyframes tk-pop {
+  0% {
+    transform: translateY(6px) scale(0.4);
+    opacity: 0;
+  }
+  30% {
+    transform: translateY(0) scale(1.15);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(-4px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-8px) scale(1);
+    opacity: 0;
+  }
+}
+
+/* A ring that swells and fades (Ace pulse, attacked flash, the turn glow arriving). */
+.tk-pulse {
+  animation-name: tk-pulse;
+}
+@keyframes tk-pulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  35% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+/* The suit badge flips to the new suit. */
+.tk-flip {
+  animation-name: tk-flip;
+}
+@keyframes tk-flip {
+  from {
+    transform: perspective(400px) rotateX(90deg);
+  }
+  to {
+    transform: perspective(400px) rotateX(0deg);
+  }
+}
+
+/* Celebration sparks fly out from the centre. */
+.tk-burst {
+  animation-name: tk-burst;
+}
+@keyframes tk-burst {
+  0% {
+    transform: translate(0, 0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--to-x), var(--to-y)) scale(1);
+    opacity: 0;
+  }
+}
+
+/* Reduced motion: no movement at all; what stays fades in, what passes fades in and out. */
+@keyframes tk-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes tk-fade {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+[data-motion="reduced"] .tk-anim {
+  animation-name: tk-fade !important;
+  animation-duration: var(--dur) !important;
+  animation-delay: 0ms !important;
+}
+[data-motion="reduced"] .tk-land,
+[data-motion="reduced"] .tk-flip {
+  animation-name: tk-fade-in !important;
+}
+[data-motion="full"] .tk-anim {
+  animation-duration: var(--dur) !important;
+}

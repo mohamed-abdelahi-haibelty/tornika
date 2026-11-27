@@ -266,7 +266,20 @@
     "home": "الرئيسية",
     "closedTitle": "أغلق المضيف الطاولة",
     "closedBody": "شكراً للعب. أنشئ طاولة جديدة أو عد إلى الرئيسية.",
-    "newTable": "طاولة جديدة"
+    "newTable": "طاولة جديدة",
+    "captions": {
+      "deal": "توزيع الورق",
+      "plays": "{name} يلعب {card}",
+      "youPlay": "تلعب {card}",
+      "attack": "هجوم الآس على {name}",
+      "attackOnYou": "هجوم الآس عليك",
+      "counter": "ينتقل الهجوم إلى {name}",
+      "counterOnYou": "ينتقل الهجوم إليك",
+      "suit": "{name} اختار {suit}",
+      "youSuit": "اخترت {suit}",
+      "draws": "{name} يسحب {count, plural, one {ورقة} two {ورقتين} few {# أوراق} other {# ورقة}}",
+      "youDraw": "تسحب {count, plural, one {ورقة} two {ورقتين} few {# أوراق} other {# ورقة}}"
+    }
   },
   "cards": {
     "name": "{rank} {suit}",
@@ -290,6 +303,20 @@
       "1": "تريف",
       "2": "بيك",
       "3": "كير"
+    }
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "sounds": "أصوات اللعبة",
+    "soundsVolume": "مستوى أصوات اللعبة",
+    "mute": "كتم أصوات اللعبة",
+    "haptics": "الاهتزاز",
+    "fourColour": "ورق بأربعة ألوان",
+    "motion": "الحركة",
+    "motionOptions": {
+      "system": "مثل هاتفي",
+      "reduced": "مخففة",
+      "full": "كاملة"
     }
   }
 }

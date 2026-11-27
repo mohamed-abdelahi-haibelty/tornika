@@ -266,7 +266,20 @@
     "home": "Accueil",
     "closedTitle": "L’hôte a fermé la table",
     "closedBody": "Merci d’avoir joué. Crée une table ou reviens à l’accueil.",
-    "newTable": "Nouvelle table"
+    "newTable": "Nouvelle table",
+    "captions": {
+      "deal": "Distribution des cartes",
+      "plays": "{name} joue {card}",
+      "youPlay": "Tu joues {card}",
+      "attack": "Attaque d’As sur {name}",
+      "attackOnYou": "Attaque d’As sur toi",
+      "counter": "L’attaque passe à {name}",
+      "counterOnYou": "L’attaque passe à toi",
+      "suit": "{name} a choisi {suit}",
+      "youSuit": "Tu as choisi {suit}",
+      "draws": "{name} pioche {count}",
+      "youDraw": "Tu pioches {count}"
+    }
   },
   "cards": {
     "name": "{rank} {suit}",
@@ -290,6 +303,20 @@
       "1": "Trèfle",
       "2": "Pique",
       "3": "Cœur"
+    }
+  },
+  "settings": {
+    "title": "Réglages",
+    "sounds": "Sons du jeu",
+    "soundsVolume": "Volume des sons du jeu",
+    "mute": "Couper les sons du jeu",
+    "haptics": "Vibration",
+    "fourColour": "Jeu à quatre couleurs",
+    "motion": "Animations",
+    "motionOptions": {
+      "system": "Comme mon téléphone",
+      "reduced": "Réduites",
+      "full": "Complètes"
     }
   }
 }

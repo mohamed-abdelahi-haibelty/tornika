@@ -266,7 +266,20 @@
     "home": "Home",
     "closedTitle": "The host closed the table",
     "closedBody": "Thanks for playing. Start a new table or head home.",
-    "newTable": "New table"
+    "newTable": "New table",
+    "captions": {
+      "deal": "Dealing the cards",
+      "plays": "{name} plays {card}",
+      "youPlay": "You play {card}",
+      "attack": "Ace attack on {name}",
+      "attackOnYou": "Ace attack on you",
+      "counter": "The attack passes to {name}",
+      "counterOnYou": "The attack passes to you",
+      "suit": "{name} chose {suit}",
+      "youSuit": "You chose {suit}",
+      "draws": "{name} draws {count}",
+      "youDraw": "You draw {count}"
+    }
   },
   "cards": {
     "name": "{rank} {suit}",
@@ -290,6 +303,20 @@
       "1": "Trèfle",
       "2": "Pique",
       "3": "Cœur"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "sounds": "Game sounds",
+    "soundsVolume": "Game sounds volume",
+    "mute": "Mute game sounds",
+    "haptics": "Vibration",
+    "fourColour": "Four-colour deck",
+    "motion": "Motion",
+    "motionOptions": {
+      "system": "Like my phone",
+      "reduced": "Reduced",
+      "full": "Full"
     }
   }
 }
