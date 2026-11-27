@@ -217,7 +217,20 @@
     "locked": "هذا العنصر مقفل."
   },
   "chat": {
-    "muted": "أنت مكتوم حتى {until, time, short}."
+    "muted": "أنت مكتوم حتى {until, time, short}.",
+    "title": "الدردشة",
+    "unread": "الدردشة، {count, plural, one {رسالة واحدة غير مقروءة} two {رسالتان غير مقروءتين} other {# رسائل غير مقروءة}}",
+    "channels": "قنوات الدردشة",
+    "table": "الطاولة",
+    "spectators": "المتفرّجون",
+    "messages": "الرسائل",
+    "compose": "اكتب رسالة…",
+    "send": "إرسال",
+    "reactions": "التفاعلات",
+    "stickers": "الملصقات",
+    "reaction": "تفاعل {emoji}",
+    "sticker": "ملصق {count}",
+    "typing": "{name} يكتب…"
   },
   "voice": {
     "unavailable": "الصوت غير متاح. تستمر اللعبة.",

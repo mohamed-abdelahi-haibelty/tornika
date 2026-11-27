@@ -7,6 +7,7 @@ import {
   type TableServerMessage,
 } from "@tornika/protocol";
 import { z } from "zod";
+import { receiveChat, resetChat } from "@/features/chat/store";
 import { currentGuest, guestIdentity } from "@/lib/guest";
 import { ensureSession } from "@/lib/session";
 import { type OutgoingAction, TableSocket } from "@/lib/ws";
@@ -137,6 +138,7 @@ function rememberSeat(): void {
  */
 export function openTable(code: string): void {
   leaveTableVoice();
+  resetChat();
   socket?.close();
   unlisten?.();
   const held = readHeldSeat();
@@ -189,11 +191,16 @@ export function receiveTableMessage(
   useTable.setState({ ...reduceTable(before, message), pending });
   followTableUpdate(before, useTable.getState(), message);
   receiveTableVoice(message);
+  receiveChat(message, useTable.getState().seat);
   if (message.type === "snapshot" || (message.type === "lobby" && before.view === null)) {
     resumeTableVoice();
   }
   if (message.type === "welcome" || message.type === "lobby" || message.type === "error")
     rememberSeat();
+}
+
+export function signalTable(message: Parameters<TableSocket["signal"]>[0]): boolean {
+  return socket?.signal(message) ?? false;
 }
 
 /** Sends a table message; `null` when no table is open. */
@@ -249,6 +256,7 @@ export function sendAndSettle(message: OutgoingAction): Promise<void> {
 /** Leaves the table screen: the socket closes; a held seat stays held (never a Leave). */
 export function closeTable(): void {
   leaveTableVoice();
+  resetChat();
   socket?.close();
   socket = null;
   unlisten?.();

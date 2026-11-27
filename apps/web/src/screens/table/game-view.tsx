@@ -14,6 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Pile } from "@/features/table/components/pile";
 import { PlayableHand } from "@/features/table/components/playable-hand";
+import { ChatButton } from "./chat-sheet";
+import { ChatOverlays } from "./chat-overlays";
 import { VoiceButton } from "./voice-controls";
 import { useTableVoice } from "@/lib/voice/table-voice";
 import { SeatAvatar } from "@/features/table/components/seat-avatar";
@@ -181,34 +183,37 @@ export function GameView({
     const who = seated(lobby, seat);
     const occupant = lobby.seats[seat];
     return (
-      <SeatAvatar
-        character={who.character}
-        expression={voice.speaking.includes(seat) ? "talking" : (faces[seat] ?? "neutral")}
-        name={who.name}
-        size={size}
-        team={team(seat)}
-        turn={activeSeat === seat}
-        speaking={voice.speaking.includes(seat)}
-        {...(voice.mutedSeats[seat] !== undefined && {
-          mic: voice.mutedSeats[seat] ? "off" : "on",
-        })}
-        attacked={view.pendingAttack === seat && view.winner === null}
-        asleep={slept?.seat === seat}
-        presence={
-          occupant?.bot === true || voice.awaySeats[seat]
-            ? "away"
-            : occupant?.connected === false
-              ? "offline"
-              : "connected"
-        }
-        labels={{
-          away: occupant?.bot === true ? t("table.botPlaying") : t("voice.away"),
-          offline: t("table.away"),
-          micOff: t("voice.micOff"),
-          micOn: t("voice.micOn"),
-        }}
-        {...(view.lastCardCalled[seat] === true && { lastCard: t("table.lastCardCalled") })}
-      />
+      <span className="relative inline-flex shrink-0">
+        <ChatOverlays seat={seat} name={who.name} />
+        <SeatAvatar
+          character={who.character}
+          expression={voice.speaking.includes(seat) ? "talking" : (faces[seat] ?? "neutral")}
+          name={who.name}
+          size={size}
+          team={team(seat)}
+          turn={activeSeat === seat}
+          speaking={voice.speaking.includes(seat)}
+          {...(voice.mutedSeats[seat] !== undefined && {
+            mic: voice.mutedSeats[seat] ? "off" : "on",
+          })}
+          attacked={view.pendingAttack === seat && view.winner === null}
+          asleep={slept?.seat === seat}
+          presence={
+            occupant?.bot === true || voice.awaySeats[seat]
+              ? "away"
+              : occupant?.connected === false
+                ? "offline"
+                : "connected"
+          }
+          labels={{
+            away: occupant?.bot === true ? t("table.botPlaying") : t("voice.away"),
+            offline: t("table.away"),
+            micOff: t("voice.micOff"),
+            micOn: t("voice.micOn"),
+          }}
+          {...(view.lastCardCalled[seat] === true && { lastCard: t("table.lastCardCalled") })}
+        />
+      </span>
     );
   };
 
@@ -633,7 +638,10 @@ export function GameView({
           aria-label={t("table.controls")}
           className="absolute inset-x-2 top-188.5 flex h-13.5 items-center justify-end rounded-xl border border-line bg-surface/80 px-1.5"
         >
-          {viewer !== null && <VoiceButton className="me-auto" />}
+          {viewer !== null && <VoiceButton />}
+          <div className="me-auto">
+            <ChatButton />
+          </div>
           {viewer === null ? (
             <SpectatorBar count={lobby.spectators} />
           ) : paused ? (

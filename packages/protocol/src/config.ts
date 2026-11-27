@@ -173,10 +173,10 @@ export const CHAT_HISTORY = 100;
 export const CHAT_REACTIONS = ["😂", "👏", "🔥", "😮", "😠", "❤️"] as const;
 /** Starter stickers use the free character's approved expression artwork. */
 export const STARTER_STICKERS = [
-  "happy",
+  "neutral",
   "laughing",
   "surprised",
-  "sad",
+  "talking",
   "smug",
   "annoyed",
 ] as const;

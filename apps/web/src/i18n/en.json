@@ -217,7 +217,20 @@
     "locked": "This item is locked."
   },
   "chat": {
-    "muted": "You’re muted until {until, time, short}."
+    "muted": "You’re muted until {until, time, short}.",
+    "title": "Chat",
+    "unread": "Chat, {count, plural, one {# unread message} other {# unread messages}}",
+    "channels": "Chat channels",
+    "table": "Table",
+    "spectators": "Spectators",
+    "messages": "Messages",
+    "compose": "Type a message…",
+    "send": "Send",
+    "reactions": "Reactions",
+    "stickers": "Stickers",
+    "reaction": "React {emoji}",
+    "sticker": "Sticker {count}",
+    "typing": "{name} is typing…"
   },
   "voice": {
     "unavailable": "Voice is unavailable. The game goes on.",

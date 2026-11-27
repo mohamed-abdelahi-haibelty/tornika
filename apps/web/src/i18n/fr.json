@@ -217,7 +217,20 @@
     "locked": "Cet objet est verrouillé."
   },
   "chat": {
-    "muted": "Tu es en sourdine jusqu’à {until, time, short}."
+    "muted": "Tu es en sourdine jusqu’à {until, time, short}.",
+    "title": "Chat",
+    "unread": "Chat, {count, plural, one {# message non lu} other {# messages non lus}}",
+    "channels": "Canaux de discussion",
+    "table": "Table",
+    "spectators": "Spectateurs",
+    "messages": "Messages",
+    "compose": "Écris un message…",
+    "send": "Envoyer",
+    "reactions": "Réactions",
+    "stickers": "Autocollants",
+    "reaction": "Réagir {emoji}",
+    "sticker": "Autocollant {count}",
+    "typing": "{name} écrit…"
   },
   "voice": {
     "unavailable": "La voix est indisponible. La partie continue.",

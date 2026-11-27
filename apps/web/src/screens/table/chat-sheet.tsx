@@ -1,0 +1,185 @@
+"use client";
+
+import type { ChatEntry } from "@tornika/protocol";
+import { CHAT_REACTIONS, LIMITS, STARTER_STICKERS } from "@tornika/protocol/config";
+import { MessageCircle, Send, Smile, Sticker } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "use-intl";
+import { Button } from "@/components/ui/button";
+import { SheetTitle } from "@/components/ui/sheet";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ChatMessageBody, ChatSticker } from "@/features/chat/chat-message";
+import { hidesChat, useTableChat } from "@/features/chat/store";
+import { signalTable, sendTable } from "@/features/table/session";
+import { useTable } from "@/features/table/store";
+import { useNavigator } from "../navigator";
+
+export function ChatButton() {
+  const t = useTranslations("chat");
+  const unread = useTableChat((state) => state.unread);
+  const openSheet = useNavigator((state) => state.openSheet);
+  return (
+    <Button
+      size="icon"
+      variant="ghost"
+      className="relative shrink-0"
+      aria-label={unread > 0 ? t("unread", { count: unread }) : t("title")}
+      onClick={() => {
+        openSheet({ name: "chat" });
+      }}
+    >
+      <MessageCircle aria-hidden />
+      {unread > 0 && (
+        <span
+          aria-hidden
+          className="num absolute end-0.5 top-0.5 min-w-4.5 rounded-full bg-copper px-1 text-caption leading-tight text-background"
+        >
+          {Math.min(unread, 99)}
+        </span>
+      )}
+    </Button>
+  );
+}
+
+export function ChatSheet({ focusComposer = false }: { focusComposer?: boolean }) {
+  const t = useTranslations("chat");
+  const chat = useTableChat();
+  const role = useTable((state) => state.role);
+  const merged = useTable((state) => state.lobby?.settings.spectatorChat);
+  const separate = role === "spectator" && merged !== true;
+  const [channel, setChannel] = useState(separate ? "spectators" : "table");
+  const [tray, setTray] = useState<"reaction" | "sticker" | null>(null);
+  const [text, setText] = useState("");
+  const list = useRef<HTMLUListElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const typedAt = useRef(0);
+  const shown = separate ? channel : "table";
+  const canSend =
+    role === "player" || (role === "spectator" && (!separate || shown === "spectators"));
+
+  useEffect(() => {
+    useTableChat.setState({ open: true, unread: 0 });
+    if (focusComposer) input.current?.focus();
+    return () => {
+      useTableChat.setState({ open: false });
+    };
+  }, [focusComposer]);
+
+  useEffect(() => {
+    if (list.current !== null) list.current.scrollTop = list.current.scrollHeight;
+  }, [chat.messages.length, shown]);
+
+  const send = (content: ChatEntry["content"]) => {
+    if (!canSend) return;
+    sendTable({ type: "chat.send", content });
+    setTray(null);
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <SheetTitle>{t("title")}</SheetTitle>
+      {separate && (
+        <Tabs value={shown} onValueChange={setChannel}>
+          <TabsList aria-label={t("channels")} className="w-full">
+            <TabsTrigger value="table">{t("table")}</TabsTrigger>
+            <TabsTrigger value="spectators">{t("spectators")}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
+      <ul
+        ref={list}
+        aria-label={t("messages")}
+        className="min-h-24 flex-1 space-y-2 overflow-y-auto rounded-xl border border-line bg-background/40 p-3 text-body"
+      >
+        {chat.messages
+          .filter((entry) => entry.channel === shown && !hidesChat(chat, entry))
+          .map((entry) => (
+            <li key={entry.id} className="flex flex-col">
+              <bdi className="text-small font-semibold text-copper-text">{entry.from.name}</bdi>
+              <ChatMessageBody content={entry.content} />
+            </li>
+          ))}
+      </ul>
+      {tray !== null && canSend && (
+        <div
+          className="flex justify-between gap-0.5 overflow-x-auto"
+          aria-label={t(tray === "reaction" ? "reactions" : "stickers")}
+        >
+          {(tray === "reaction" ? CHAT_REACTIONS : STARTER_STICKERS).map((item, index) => (
+            <Button
+              key={item}
+              variant="ghost"
+              size="icon"
+              type="button"
+              aria-label={
+                tray === "reaction"
+                  ? t("reaction", { emoji: item })
+                  : t("sticker", { count: index + 1 })
+              }
+              onClick={() => {
+                send({ kind: tray, body: index });
+              }}
+            >
+              {tray === "reaction" ? item : <ChatSticker index={index} label="" />}
+            </Button>
+          ))}
+        </div>
+      )}
+      {canSend && (
+        <form
+          className="flex shrink-0 items-center gap-1"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (text.trim() === "") return;
+            send({ kind: "text", body: text });
+            setText("");
+          }}
+        >
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label={t("reactions")}
+            aria-pressed={tray === "reaction"}
+            onClick={() => {
+              setTray(tray === "reaction" ? null : "reaction");
+            }}
+          >
+            <Smile aria-hidden />
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label={t("stickers")}
+            aria-pressed={tray === "sticker"}
+            onClick={() => {
+              setTray(tray === "sticker" ? null : "sticker");
+            }}
+          >
+            <Sticker aria-hidden />
+          </Button>
+          <input
+            ref={input}
+            value={text}
+            maxLength={LIMITS.chatChars}
+            dir="auto"
+            aria-label={t("compose")}
+            placeholder={t("compose")}
+            onChange={(event) => {
+              setText(event.target.value);
+              if (performance.now() - typedAt.current >= 1_000 || typedAt.current === 0) {
+                typedAt.current = performance.now();
+                signalTable({ type: "chat.typing" });
+              }
+            }}
+            className="h-11 min-w-0 flex-1 rounded-full border border-line-2 bg-background px-3 text-body-lg outline-none focus-visible:ring-2 focus-visible:ring-copper"
+          />
+          <Button size="icon" type="submit" aria-label={t("send")} disabled={text.trim() === ""}>
+            <Send aria-hidden className="rtl:-scale-x-100" />
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}

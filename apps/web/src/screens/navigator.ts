@@ -31,6 +31,7 @@ export type Sheet =
   | { name: "invite" }
   | { name: "tableSettings" }
   | { name: "voice" }
+  | { name: "chat"; focusComposer?: boolean }
   | { name: "signIn" }
   | { name: "wallet" };
 

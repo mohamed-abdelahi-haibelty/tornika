@@ -15,6 +15,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
+import { ChatButton } from "./chat-sheet";
+import { ChatOverlays } from "./chat-overlays";
 import { VoiceSheetButton } from "./voice-controls";
 import { useTableVoice } from "@/lib/voice/table-voice";
 import { SeatAvatar } from "@/features/table/components/seat-avatar";
@@ -191,7 +193,8 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
           }
           const mine = seat === mySeat;
           return (
-            <div className="flex w-24 flex-col items-center gap-1">
+            <div className="relative flex w-24 flex-col items-center gap-1">
+              <ChatOverlays seat={seat} name={occupant.name} />
               <SeatAvatar
                 character={isCharacterKey(occupant.avatar) ? occupant.avatar : "yuki"}
                 name={occupant.name}
@@ -227,7 +230,10 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
       <div className="mt-auto flex flex-col gap-2.5">
         {role === "player" ? (
           <>
-            <VoiceSheetButton />
+            <div className="flex items-center justify-center gap-2">
+              <ChatButton />
+              <VoiceSheetButton />
+            </div>
             <Button
               variant="secondary"
               aria-pressed={ready}
@@ -253,7 +259,10 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
             )}
           </>
         ) : (
-          <p className="text-center text-body text-muted">{t("watching")}</p>
+          <div className="flex items-center justify-center gap-2">
+            <ChatButton />
+            <p className="text-center text-body text-muted">{t("watching")}</p>
+          </div>
         )}
       </div>
     </main>
