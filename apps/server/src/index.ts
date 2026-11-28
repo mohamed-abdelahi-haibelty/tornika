@@ -12,7 +12,7 @@ import {
 import { getBlocks, postBlock, postReport } from "./features/chat/routes";
 import { getWallet, getWalletHistory, postClaim } from "./features/economy/routes";
 import { reconcile } from "./features/economy/service";
-import { socialRoute } from "./features/social/routes";
+import { handleHubSocket, socialRoute } from "./features/social/routes";
 import { createTable, handleTableSocket } from "./features/table/routes";
 import { postTelemetry } from "./features/telemetry/routes";
 import { getDb } from "./lib/db";
@@ -80,6 +80,7 @@ async function routeApi(request: Request, env: Env, ref: string): Promise<Respon
   }
 
   if (
+    pathname === "/api/invites" ||
     pathname === "/api/friends" ||
     pathname.startsWith("/api/friends/") ||
     pathname.startsWith("/api/users/")
@@ -137,16 +138,19 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
 export { CapacityDO } from "./durable/capacity-do";
 export { RateLimitDO } from "./durable/rate-limit-do";
 export { TableDO } from "./durable/table-do";
+export { UserHubDO } from "./durable/user-hub-do";
 
 /** The table socket's upgrade, outside `handleApi`: its 101 reply must not be copied. */
 async function handleSocket(request: Request, env: Env): Promise<Response | null> {
+  const path = new URL(request.url).pathname;
   try {
+    if (path === "/api/hub/ws") return await handleHubSocket(request, env);
     return await handleTableSocket(request, env);
   } catch (error) {
     const ref = newRef((bytes) => crypto.getRandomValues(bytes));
     logError("unexpected", {
       ref,
-      route: "/api/tables/:code/ws",
+      route: path === "/api/hub/ws" ? path : "/api/tables/:code/ws",
       method: request.method,
       name: error instanceof Error ? error.name : typeof error,
     });

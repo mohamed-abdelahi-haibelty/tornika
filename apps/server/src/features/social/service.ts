@@ -106,8 +106,8 @@ export async function answerFriendRequest(
   if (row.status === "accepted") return { ok: true, data: null };
   const pending = and(eq(friendship.requestId, requestId), eq(friendship.status, "pending"));
   if (action === "decline") {
-    await db.delete(friendship).where(pending);
-    return { ok: true, data: null };
+    const deleted = await db.delete(friendship).where(pending);
+    return { ok: true, data: deleted.meta.changes > 0 ? row.requestedBy : null };
   }
   const result = await db
     .update(friendship)
@@ -116,10 +116,11 @@ export async function answerFriendRequest(
   return { ok: true, data: result.meta.changes > 0 ? row.requestedBy : null };
 }
 
-export async function removeFriend(db: Db, actor: string, target: string): Promise<void> {
-  await db
+export async function removeFriend(db: Db, actor: string, target: string): Promise<boolean> {
+  const result = await db
     .delete(friendship)
     .where(and(pairCondition(actor, target), eq(friendship.status, "accepted")));
+  return result.meta.changes > 0;
 }
 
 export async function setBlock(
@@ -127,20 +128,22 @@ export async function setBlock(
   actor: string,
   target: string,
   blocked: boolean,
-): Promise<void> {
+): Promise<boolean> {
   if (blocked) {
-    await db.batch([
+    const [, removed] = await db.batch([
       db
         .insert(userBlock)
         .values({ blockerId: actor, blockedId: target, createdAt: Date.now() })
         .onConflictDoNothing(),
       db.delete(friendship).where(pairCondition(actor, target)),
     ]);
-  } else {
-    await db
-      .delete(userBlock)
-      .where(and(eq(userBlock.blockerId, actor), eq(userBlock.blockedId, target)));
+    return removed.meta.changes > 0;
   }
+
+  await db
+    .delete(userBlock)
+    .where(and(eq(userBlock.blockerId, actor), eq(userBlock.blockedId, target)));
+  return false;
 }
 
 export async function acceptedFriendIds(db: Db, actor: string): Promise<string[]> {

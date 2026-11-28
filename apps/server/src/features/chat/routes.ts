@@ -2,6 +2,7 @@ import { blockRequestSchema, reportRequestSchema, tableCodeSchema } from "@torni
 import { authorize } from "../../lib/authz";
 import { jsonError, readJsonBody } from "../../lib/http";
 import { getDb } from "../../lib/db";
+import { notifyHub } from "../social/hub";
 import { setBlock } from "../social/service";
 import { accountBlocks, createReport } from "./service";
 
@@ -35,7 +36,9 @@ export async function postBlock(request: Request, env: Env): Promise<Response> {
   const table = env.TABLE.get(env.TABLE.idFromName(data.table));
   const target = await table.moderationTarget(caller.caller.userId, data, false);
   if (target === null) return jsonError("FORBIDDEN", 403);
-  await setBlock(getDb(env), caller.caller.userId, target.userId, data.blocked);
+  if (await setBlock(getDb(env), caller.caller.userId, target.userId, data.blocked)) {
+    await notifyHub(env, target.userId, { type: "friend.changed" });
+  }
   return Response.json({ ok: true });
 }
 

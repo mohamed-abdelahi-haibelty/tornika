@@ -16,7 +16,11 @@ checkSamples("hub server messages", hubServerMessageSchema, {
   welcome: { message: { type: "welcome", protocol: "1.0.0" } },
   "friend.request": { message: { type: "friend.request", requestId: id, from: user } },
   "friend.accepted": { message: { type: "friend.accepted", friend: user } },
-  presence: { message: { type: "presence", userId: "u_123", online: true } },
+  "friend.changed": { message: { type: "friend.changed" } },
+  presence: {
+    message: { type: "presence", userId: "u_123", online: true, inMatch: false, lastSeenAt: 1 },
+    optional: ["inMatch", "lastSeenAt"],
+  },
   invite: { message: { type: "invite", inviteId: id, from: user, code: "K7PQ2M", mode: "2v2" } },
   "transfer.received": {
     message: { type: "transfer.received", transferId: id, from: user, amount: 2_500 },

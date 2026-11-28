@@ -64,6 +64,7 @@ import { slidingWindow } from "../lib/ratelimit";
 import { randomHex, sha256Hex } from "../lib/tokens";
 import { ChatStorage } from "./chat-storage";
 import { activeChatMute } from "../features/chat/service";
+import { userHub } from "../features/social/hub";
 import { TableStorage, type SeatRow, type Snapshot, type TableMeta } from "./table-storage";
 
 /** Close codes: 1008 = policy violation (RFC 6455); 4000+ are ours. */
@@ -196,6 +197,38 @@ export class TableDO extends DurableObject<Env> {
     return true;
   }
 
+  /** The host or a currently seated account can invite a friend into this table. */
+  inviteMode(userId: string): TableMeta["mode"] | null {
+    const meta = this.store.meta();
+    if (meta === null) return null;
+    return meta.hostUserId === userId ||
+      this.store
+        .seats()
+        .some((seat) => seat.userId === userId && seat.state === "taken" && !seat.guest)
+      ? meta.mode
+      : null;
+  }
+
+  private updateHubSeat(
+    code: string,
+    player: { userId: string | null; guest: boolean },
+    seated: boolean,
+  ): void {
+    const { userId, guest } = player;
+    if (guest || userId === null) return;
+    this.ctx.waitUntil(
+      userHub(this.env, userId)
+        .setSeated(userId, code, seated)
+        .catch((error: unknown) => {
+          this.logUnexpected("hub_seat", "presence", error);
+        }),
+    );
+  }
+
+  private clearHubSeats(code: string): void {
+    for (const seat of this.store.seats()) this.updateHubSeat(code, seat, false);
+  }
+
   /**
    * The Worker forwards only checked upgrades (Origin, rate limit). The socket is accepted
    * even for an unknown code: a browser cannot read a refused upgrade's status, so the
@@ -292,6 +325,7 @@ export class TableDO extends DurableObject<Env> {
       this.ctx.getWebSockets().length === 0 &&
       now >= meta.emptySince + TIMERS.emptyTableDeleteMs
     ) {
+      this.clearHubSeats(meta.code);
       await this.store.deleteAll();
       this.chat.reset();
       return;
@@ -530,6 +564,7 @@ export class TableDO extends DurableObject<Env> {
       now: Date.now(),
     });
     this.attach(ws, { ...me, role: "player", seat: message.seat });
+    this.updateHubSeat(meta.code, me.user, true);
     this.ack(ws, message);
     this.send(ws, {
       type: "welcome",
@@ -552,6 +587,7 @@ export class TableDO extends DurableObject<Env> {
       return;
     }
     this.store.removeSeat(me.seat);
+    this.updateHubSeat(meta.code, me.user, false);
     this.clearSilent(me);
     this.attach(ws, { ...me, role: "visitor", seat: null, silent: false });
     this.ctx.waitUntil(this.voice.drop(ws));
@@ -651,6 +687,7 @@ export class TableDO extends DurableObject<Env> {
       this.store.setSeatState(row.seat, nextSeatState(row.state, "leave"), now);
       if (meta.status === "running") this.refreshBotDue(now);
     });
+    this.updateHubSeat(meta.code, row, false);
     this.clearSilent(me);
     this.attach(ws, { ...me, role: "visitor", seat: null, silent: false });
     this.ctx.waitUntil(this.voice.drop(ws));
@@ -931,6 +968,11 @@ export class TableDO extends DurableObject<Env> {
         stats: { actions: 0, botTurns: 0, reconnects: 0 },
       });
     });
+    if (previous !== null) {
+      for (const seat of this.store.seats()) {
+        if (seat.state === "taken") this.updateHubSeat(meta.code, seat, true);
+      }
+    }
     accepted();
     this.broadcastSnapshot(state);
     await this.scheduleAlarm();
@@ -1130,7 +1172,10 @@ export class TableDO extends DurableObject<Env> {
     });
     if (ws !== null) ws.send(reply);
     this.broadcastEvents(state, events);
-    if (won) await this.finishMatch(meta, next);
+    if (won) {
+      this.clearHubSeats(meta.code);
+      await this.finishMatch(meta, next);
+    }
     return true;
   }
 
@@ -1312,6 +1357,8 @@ export class TableDO extends DurableObject<Env> {
   }
 
   private async closeForEveryone(): Promise<void> {
+    const meta = this.store.meta();
+    if (meta !== null) this.clearHubSeats(meta.code);
     if (this.stakeWorkPending()) {
       // Coins are still owed: the storage stays until the alarm has paid them.
       for (const socket of this.ctx.getWebSockets()) this.tableGone(socket);

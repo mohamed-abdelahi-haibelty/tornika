@@ -39,7 +39,14 @@ export const hubServerMessageSchema = z.discriminatedUnion("type", [
     from: publicUserSchema,
   }),
   z.strictObject({ type: z.literal("friend.accepted"), friend: publicUserSchema }),
-  z.strictObject({ type: z.literal("presence"), userId: userIdSchema, online: z.boolean() }),
+  z.strictObject({ type: z.literal("friend.changed") }),
+  z.strictObject({
+    type: z.literal("presence"),
+    userId: userIdSchema,
+    online: z.boolean(),
+    inMatch: z.boolean().optional(),
+    lastSeenAt: z.int().nonnegative().optional(),
+  }),
   z.strictObject({
     type: z.literal("invite"),
     inviteId: eventIdSchema,

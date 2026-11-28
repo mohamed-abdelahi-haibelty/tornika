@@ -6,6 +6,8 @@ it("accepts the signed friend code only before expiry and with its original sign
   expect(await readFriendQr("test-secret", token, expiresAt - 1)).toBe("account-a");
   expect(await readFriendQr("test-secret", token, expiresAt)).toBeNull();
   expect(await readFriendQr("different-secret", token, 10)).toBeNull();
+  expect(await readFriendQr("test-secret", "missing-signature", 10)).toBeNull();
+  expect(await readFriendQr("test-secret", "payload.*", 10)).toBeNull();
   const other = await signFriendQr("test-secret", "account-b", 10);
   const forged = `${other.token.split(".")[0] ?? ""}.${token.split(".")[1] ?? ""}`;
   expect(await readFriendQr("test-secret", forged, 10)).toBeNull();

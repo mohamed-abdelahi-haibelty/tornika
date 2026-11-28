@@ -1,20 +1,30 @@
-import { env, exports } from "cloudflare:workers";
+import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { friendRequestCreatedSchema as requestId } from "../../../packages/protocol/src/index";
-import worker from "../../../apps/server/src/index";
-import { guest, ORIGIN, randomIp, sessionCookie, signInGuest, userIdOf } from "../table/helpers";
+import {
+  friendsListSchema,
+  hubServerMessageSchema,
+  PROTOCOL_VERSION,
+  type HubServerMessage,
+} from "../../../packages/protocol/src/index";
+import {
+  actionId,
+  createTable,
+  guest,
+  join,
+  ORIGIN,
+  randomIp,
+  sessionCookie,
+  signInGuest,
+  sit,
+  testSignIn,
+  userIdOf,
+} from "../table/helpers";
+import { playToTheEnd, seededTable } from "../table/play";
 
 async function account() {
   const username = `f_${crypto.randomUUID().slice(0, 8)}`;
-  const cookie = sessionCookie(
-    await worker.fetch(
-      new Request(`${ORIGIN}/api/test/sign-in?as=${username}`, {
-        method: "POST",
-        headers: { Origin: ORIGIN, "CF-Connecting-IP": randomIp() },
-      }),
-      { ...env, E2E: "1" },
-    ),
-  );
+  const cookie = sessionCookie(await testSignIn(username, randomIp()));
   return { username, cookie, userId: await userIdOf({ ...guest("x"), cookie }) };
 }
 
@@ -89,4 +99,108 @@ describe("account friendships", () => {
     expect((await call(a.cookie, "DELETE", `/friends/${b.userId}`)).status).toBe(200);
     expect(await (await call(b.cookie, "GET", "/friends")).json()).toMatchObject({ friends: [] });
   });
+});
+
+function upgradeHub(cookie: string) {
+  return exports.default.fetch(`${ORIGIN}/api/hub/ws`, {
+    headers: { Cookie: cookie, Origin: ORIGIN, Upgrade: "websocket" },
+  });
+}
+
+async function connectHub(cookie: string) {
+  const response = await upgradeHub(cookie);
+  const socket = response.webSocket;
+  if (socket === null) throw new Error(`hub upgrade HTTP ${String(response.status)}`);
+  const messages: HubServerMessage[] = [];
+  socket.addEventListener("message", (event) => {
+    messages.push(hubServerMessageSchema.parse(JSON.parse(String(event.data))));
+  });
+  socket.accept();
+  socket.send(JSON.stringify({ type: "hello", protocol: PROTOCOL_VERSION }));
+  await expect.poll(() => messages[0]?.type).toBe("welcome");
+  return { socket, messages };
+}
+
+it("delivers authorized invitations and presence, persisting last seen only after the final hub closes", async () => {
+  const [a, b, c] = await Promise.all([account(), account(), account()]);
+  const first = await connectHub(b.cookie);
+  const second = await connectHub(b.cookie);
+  const hostHub = await connectHub(a.cookie);
+  const host = { ...guest("Host"), cookie: a.cookie };
+  const player = { ...guest("Player"), cookie: b.cookie };
+  const code = await createTable("1v1", host, randomIp());
+  const request = await call(a.cookie, "POST", "/friends/requests", { userId: b.userId });
+  const { requestId: id } = requestId.parse(await request.json());
+  await expect
+    .poll(() => first.messages.find((m) => m.type === "friend.request"))
+    .toMatchObject({ requestId: id });
+  expect((await call(b.cookie, "POST", `/friends/requests/${id}/accept`)).status).toBe(200);
+  await expect
+    .poll(() => hostHub.messages.find((m) => m.type === "friend.accepted"))
+    .toMatchObject({ friend: { userId: b.userId } });
+
+  const invite = (target: string) =>
+    call(a.cookie, "POST", "/invites", { userId: target, tableCode: code });
+  expect(await (await invite(c.userId)).json()).toMatchObject({ code: "NOT_FRIENDS" });
+  const visitor = guest("Visitor");
+  const cookie = await signInGuest(visitor, randomIp());
+  expect((await upgradeHub(cookie)).status).toBe(403);
+  expect(await (await invite(await userIdOf(visitor))).json()).toMatchObject({
+    code: "NOT_FRIENDS",
+  });
+  expect((await invite(b.userId)).status).toBe(200);
+  await expect
+    .poll(() => first.messages.find((m) => m.type === "invite"))
+    .toMatchObject({ code, from: { userId: a.userId } });
+  expect(first.messages.filter((m) => m.type === "invite")).toHaveLength(1);
+
+  const presence = async () => (await call(a.cookie, "GET", "/friends")).json();
+  expect(await presence()).toMatchObject({ friends: [{ presence: "online", lastSeenAt: null }] });
+  const atTable = await join(code, randomIp(), player);
+  await sit(atTable.client, 1);
+  await expect
+    .poll(presence)
+    .toMatchObject({ friends: [{ presence: "in-match", lastSeenAt: null }] });
+  await expect
+    .poll(() => hostHub.messages.find((m) => m.type === "presence" && m.inMatch === true))
+    .toBeDefined();
+
+  const atHost = await join(code, randomIp(), host);
+  atHost.client.send({ type: "close", actionId: actionId() });
+  await atHost.client.closed;
+  await expect
+    .poll(presence)
+    .toMatchObject({ friends: [{ presence: "online", lastSeenAt: null }] });
+
+  first.socket.close(1000);
+  await expect.poll(() => first.socket.readyState).toBe(WebSocket.CLOSED);
+  expect(await presence()).toMatchObject({ friends: [{ presence: "online", lastSeenAt: null }] });
+  second.socket.close(1000);
+  await expect
+    .poll(async () => {
+      const friend = friendsListSchema.parse(await presence()).friends[0];
+      return friend?.presence === "offline" ? (friend.lastSeenAt ?? 0) : 0;
+    })
+    .toBeGreaterThan(0);
+  hostHub.socket.close(1000);
+});
+
+it("clears the in-match presence after a winner is decided while both players stay seated", async () => {
+  const [a, b] = await Promise.all([account(), account()]);
+  const response = await call(a.cookie, "POST", "/friends/requests", { userId: b.userId });
+  const { requestId: id } = requestId.parse(await response.json());
+  expect((await call(b.cookie, "POST", `/friends/requests/${id}/accept`)).status).toBe(200);
+  const hub = await connectHub(b.cookie);
+  const table = await seededTable("1v1", 7, randomIp(), {
+    players: [
+      { ...guest("Host"), cookie: a.cookie },
+      { ...guest("Player"), cookie: b.cookie },
+    ],
+  });
+  const presence = async () => (await call(a.cookie, "GET", "/friends")).json();
+  await expect.poll(presence).toMatchObject({ friends: [{ presence: "in-match" }] });
+  expect((await playToTheEnd(table.clients)).winner).not.toBeNull();
+  await expect.poll(presence).toMatchObject({ friends: [{ presence: "online" }] });
+  for (const client of table.clients) client.socket.close(1000);
+  hub.socket.close(1000);
 });
