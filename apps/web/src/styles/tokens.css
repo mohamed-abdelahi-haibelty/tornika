@@ -48,7 +48,7 @@
 
   --ease-spring: cubic-bezier(.3, 1.4, .5, 1);
   --ease-out: cubic-bezier(.2, .8, .2, 1);
-  --duration-turn: 200ms;  --duration-play: 250ms;  --duration-suit: 250ms;  --duration-attack: 500ms;
+  --duration-turn: 500ms;  --duration-play: 420ms;  --duration-suit: 250ms;  --duration-attack: 500ms;
   --duration-sleep: 600ms; --duration-deal: 1500ms; --duration-coins: 1500ms; --duration-reaction: 2000ms;
 }
 

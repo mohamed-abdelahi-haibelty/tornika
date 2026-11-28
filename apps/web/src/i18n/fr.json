@@ -587,8 +587,6 @@
     "attackTitle": "Attaque d’As !",
     "attackBody": "Contre avec un As vivant ou pioche 3",
     "chooseSuit": "Choisis une couleur",
-    "optionalSuit": "Changer de couleur est facultatif",
-    "keep": "Garder {suit}",
     "misplay": "Faute",
     "penalty": "{name} pioche {count}",
     "required": "Requis : {suit}",
@@ -627,6 +625,10 @@
     "closedTitle": "L’hôte a fermé la table",
     "closedBody": "Merci d’avoir joué. Crée une table ou reviens à l’accueil.",
     "newTable": "Nouvelle table",
+    "moves": {
+      "drew": "+{count}",
+      "passed": "A passé"
+    },
     "captions": {
       "deal": "Distribution des cartes",
       "plays": "{name} joue {card}",

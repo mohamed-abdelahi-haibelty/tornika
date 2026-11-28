@@ -1030,3 +1030,41 @@ so tables stored before the change keep working.
 `profile.wins` and `matches_played` now come from the progression batch. Migration 0010
 filled them from the matches recorded before, counting only finished matches between
 people, so no one's win count dropped to zero.
+
+## 2026-11-28 — Same rank keeps its own suit (owner)
+
+The owner changed the same-rank rule: a 7 on a 7, an 8 on an 8 or an Ace on an Ace no
+longer lets the player name a suit. The next player follows the played card's suit, and
+only a Valet names one. The suit picker therefore opens only for a Valet, and a
+declaration sent with any other card is ignored by the engine.
+
+## 2026-11-28 — The draw pile is refilled at once (owner)
+
+The owner asked for recycling as soon as the last card is drawn instead of on the next
+draw. After every accepted action, an empty draw pile is refilled from the cards under
+the top discard, so players always see a pile to draw from. A pile with nothing under
+the top card stays empty until someone plays.
+
+## 2026-11-28 — Moves shown beside the avatar, and Pass read from the update
+
+Each player's last move (the card, the draw count, or a pass) shows beside their avatar
+for 2.2 seconds, apart from the timed animation queue so it never delays the next move.
+A Pass has no event of its own; an update that only moves the turn is the player whose
+turn it was passing. A new `Passed` event was not added because installed copies of the
+app validate events strictly and would reject one they do not know.
+
+## 2026-11-28 — A stale voice track no longer silences the table
+
+A player whose phone dropped can leave a published microphone the SFU no longer has.
+Subscribing to it failed the whole request (`not_found_track_error`), so a joining phone
+heard nobody and every retry failed the same way. The SFU client now reports such tracks
+as missing, and the broker subscribes to the others, retrying the stale one on the next
+refresh.
+
+## 2026-11-28 — A tap guard for the installed iPhone app
+
+Players reported that the installed iPhone app sometimes ignored every tap on its first
+launch. The splash now leaves layout (`display: none`) once faded, a body lock left by a
+closed sheet is removed, and a tap that lands on the splash or the bare page clears both
+at once and logs one `blockedTap` report naming what caught it, so the cause can be
+confirmed from the logs.

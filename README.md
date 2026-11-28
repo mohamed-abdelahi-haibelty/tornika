@@ -10,10 +10,11 @@ Arabic (right-to-left), French and English.
 > **Status:** Friendly tables are playable end to end. A guest picks a language and a
 > character, creates a 1v1 or 2v2 friendly table, shares it by link, code or QR, and
 > friends join, sit, mark ready and play full matches on a portrait table with
-> lift-and-play and drag-to-play, suit choice, Last card, misplays and penalties. Results,
+> lift-and-play and drag-to-play, suit choice after a Valet, Last card, misplays and penalties. Results,
 > Play again, Leave, a held seat with a bot after a disconnect, reconnecting, and
 > spectators work. The table animates every move (deal, play, draw, sleep, attack,
-> suit change, win) with short synthesised sounds, Android haptics and a reduced-motion
+> suit change, win), shows each player's last move beside their avatar and a "Your turn"
+> pop when the turn comes to you, with short synthesised sounds, Android haptics and a reduced-motion
 > mode with captions; a table settings sheet holds sound, haptics and motion. Newcomers
 > are offered an eight-step walkthrough on a practice table after picking a character,
 > where a tapping finger shows each gesture to try;

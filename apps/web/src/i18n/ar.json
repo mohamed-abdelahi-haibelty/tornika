@@ -587,8 +587,6 @@
     "attackTitle": "هجوم الآس!",
     "attackBody": "ردّ بآس حيّ أو اسحب 3 أوراق",
     "chooseSuit": "اختر الشكل",
-    "optionalSuit": "تغيير الشكل اختياري",
-    "keep": "أبقِ {suit}",
     "misplay": "خطأ",
     "penalty": "{count, plural, one {ورقة عقوبة} two {ورقتا عقوبة} few {# أوراق عقوبة} other {# ورقة عقوبة}} لـ{name}",
     "required": "المطلوب: {suit}",
@@ -627,6 +625,10 @@
     "closedTitle": "أغلق المضيف الطاولة",
     "closedBody": "شكراً للعب. أنشئ طاولة جديدة أو عد إلى الرئيسية.",
     "newTable": "طاولة جديدة",
+    "moves": {
+      "drew": "+{count}",
+      "passed": "مرّر"
+    },
     "captions": {
       "deal": "توزيع الورق",
       "plays": "{name} يلعب {card}",

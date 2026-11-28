@@ -227,8 +227,8 @@ export function AnimationLayer({
             key={index}
             from={STAGE_POINT.drawPile}
             to={cards(event.seat)}
-            delay={job.delay + index * 30}
-            duration={240}
+            delay={job.delay + index * 60}
+            duration={380}
             red={job.penalty === true}
           />
         ));
@@ -293,7 +293,7 @@ export function AnimationLayer({
       case "turn": {
         if (event?.type !== "TurnChanged") return null;
         return (
-          <Pulse at={avatar(event.seat)} size={86} tone="copper" delay={job.delay} duration={200} />
+          <Pulse at={avatar(event.seat)} size={96} tone="copper" delay={job.delay} duration={500} />
         );
       }
       case "win": {
