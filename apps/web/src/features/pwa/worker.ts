@@ -2,6 +2,7 @@
 
 import { ExpirationPlugin, Serwist, StaleWhileRevalidate, type PrecacheEntry } from "serwist";
 import { cacheRoute, isAppEntry } from "./cache-rules";
+import { addPushListeners } from "./push-notice";
 import { CHECK_RESTART, REQUEST_RESTART } from "./update-messages";
 
 declare const self: ServiceWorkerGlobalScope;
@@ -80,3 +81,5 @@ self.addEventListener("message", (event) => {
     event.waitUntil(requestRestart(reply));
   }
 });
+
+addPushListeners(self);

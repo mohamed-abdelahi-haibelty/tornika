@@ -6,6 +6,7 @@ it.each([
   "https://fcm.googleapis.com/wp/token",
   "https://updates.push.services.mozilla.com/wpush/v2/token",
   "https://web.push.apple.com/token",
+  "https://region.push.apple.com/token",
 ])("accepts browser endpoint %s", (endpoint) => {
   expect(isPushEndpoint(endpoint)).toBe(true);
 });

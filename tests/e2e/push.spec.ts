@@ -13,25 +13,19 @@ test("permission is requested by the enable tap and never by opening Profile or 
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "userAgent", { get: () => "Android" });
       Object.defineProperty(window, "PushManager", { value: function PushManager() {} });
-      Object.defineProperty(window, "Notification", {
-        value: {
-          permission: "default",
-          requestPermission: () => {
-            document.documentElement.dataset["permissionAsked"] = "true";
-            return Promise.resolve("granted");
-          },
-        },
-      });
+      Object.defineProperty(window, "Notification", { value: { permission: "default" } });
       Object.defineProperty(ServiceWorkerRegistration.prototype, "pushManager", {
         value: {
           getSubscription: () => Promise.resolve(null),
-          subscribe: () =>
-            Promise.resolve({
+          subscribe: () => {
+            document.documentElement.dataset["permissionAsked"] = "true";
+            return Promise.resolve({
               toJSON: () => ({
                 endpoint: "https://fcm.googleapis.com/fcm/send/test",
                 keys: { p256dh: `B${"A".repeat(86)}`, auth: "A".repeat(22) },
               }),
-            }),
+            });
+          },
         },
       });
     });
@@ -63,6 +57,8 @@ test("permission is requested by the enable tap and never by opening Profile or 
     expect(registration.method()).toBe("POST");
     expect(await permission()).toBe("true");
     await expect(consent).toHaveCount(0);
+    await open(page, "/?tab=friends");
+    await expect(page.getByRole("heading", { name: en.screens.friends.title })).toBeVisible();
   } finally {
     await page.context().close();
   }

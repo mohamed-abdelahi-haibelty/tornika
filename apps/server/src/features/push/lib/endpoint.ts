@@ -17,9 +17,7 @@ export function isPushEndpoint(value: string): boolean {
       return url.pathname.startsWith("/fcm/send/") || url.pathname.startsWith("/wp/");
     case "updates.push.services.mozilla.com":
       return url.pathname.startsWith("/wpush/");
-    case "web.push.apple.com":
-      return true;
     default:
-      return false;
+      return url.hostname.endsWith(".push.apple.com");
   }
 }

@@ -1,9 +1,4 @@
-import {
-  pushEndpointSchema,
-  pushPrivateKeySchema,
-  pushPublicKeySchema,
-  pushSubscriptionSchema,
-} from "@tornika/protocol";
+import { pushEndpointSchema, pushSubscriptionSchema } from "@tornika/protocol";
 import { z } from "zod";
 import { authorize } from "../../lib/authz";
 import { flags } from "../../lib/config";
@@ -11,6 +6,7 @@ import { getDb } from "../../lib/db";
 import { jsonError, readJsonBody } from "../../lib/http";
 import { isPushEndpoint } from "./lib/endpoint";
 import { registerPush, removePush } from "./service";
+import { vapidKeys } from "./vapid";
 
 const unsubscribeSchema = z.strictObject({ endpoint: pushEndpointSchema });
 const headers = { "Cache-Control": "no-store" };
@@ -20,12 +16,8 @@ export async function pushRoute(request: Request, env: Env, pathname: string): P
   const auth = await authorize(request, env, "social");
   if (!auth.ok) return auth.response;
   if (pathname === "/api/push/config" && request.method === "GET") {
-    const available = pushPublicKeySchema.safeParse(env.VAPID_PUBLIC_KEY);
-    const publicKey =
-      available.success && pushPrivateKeySchema.safeParse(env.VAPID_PRIVATE_KEY).success
-        ? available.data
-        : null;
-    return Response.json({ publicKey }, { headers });
+    const keys = vapidKeys(env);
+    return Response.json({ publicKey: keys.success ? keys.data.publicKey : null }, { headers });
   }
   if (pathname === "/api/push/subscribe" && request.method === "POST") {
     const body = await readJsonBody(request, pushSubscriptionSchema, env.ALLOWED_ORIGINS);

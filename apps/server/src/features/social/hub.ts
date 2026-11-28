@@ -15,7 +15,7 @@ export async function notifyHub(
   message: HubServerMessage,
 ): Promise<void> {
   try {
-    await userHub(env, userId).notify(message);
+    await userHub(env, userId).notify(userId, message);
   } catch (error) {
     logError("hub_delivery", {
       userId,

@@ -51,6 +51,12 @@ export function continueLaunch(): void {
   }
   const link = takeEntry();
   if (link === null) {
+    const params = new URLSearchParams(location.search);
+    if (location.pathname === "/" && params.get("tab") === "friends" && currentGuest() !== null) {
+      useNavigator.getState().reset({ name: "home", tab: "friends" });
+      return;
+    }
+
     // This device holds a seat at a live table: go straight back to it (P15).
     const held = currentGuest() === null ? null : readHeldSeat();
     if (held !== null) {
@@ -61,7 +67,7 @@ export function continueLaunch(): void {
     goHome();
     if (
       location.pathname === "/" &&
-      new URLSearchParams(location.search).has("new-table") &&
+      params.has("new-table") &&
       useNavigator.getState().stack[0]?.screen.name === "home"
     ) {
       useNavigator.getState().openSheet({ name: "newTable" });

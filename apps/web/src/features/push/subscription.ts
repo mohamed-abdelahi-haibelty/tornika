@@ -12,7 +12,7 @@ export function pushPlatform(): "install" | "supported" | "unavailable" {
   return "unavailable";
 }
 
-export function subscriptionOwner(): string | null {
+function subscriptionOwner(): string | null {
   try {
     return localStorage.getItem(RETAINED_ACCOUNT);
   } catch {
@@ -35,25 +35,29 @@ export async function pushOptions() {
   if (!response.ok) return null;
   const { publicKey } = pushConfigSchema.parse(await response.json());
   if (publicKey === null) return null;
-  const registration = await navigator.serviceWorker.ready;
+  const { pushManager: manager } = await navigator.serviceWorker.ready;
+  const existing = await manager.getSubscription();
   const base64 = publicKey.replaceAll("-", "+").replaceAll("_", "/");
   const applicationServerKey = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-  return { manager: registration.pushManager, applicationServerKey };
+  return { manager, applicationServerKey, existing };
 }
 
 type Options = NonNullable<Awaited<ReturnType<typeof pushOptions>>>;
 
 export async function enablePush(
-  { manager, applicationServerKey }: Options,
+  { manager, applicationServerKey, existing }: Options,
   userId: string,
 ): Promise<"enabled" | "denied" | "dismissed" | "error"> {
-  // Invoked by the enable button, before the permissions gesture can expire.
-  const permission = await Notification.requestPermission();
-  if (permission === "denied") return "denied";
-  if (permission !== "granted") return "dismissed";
-  const subscription =
-    (await manager.getSubscription()) ??
-    (await manager.subscribe({ userVisibleOnly: true, applicationServerKey }));
+  // subscribe() itself requests permission; call it before yielding from the tap.
+  let subscription: PushSubscription;
+  try {
+    subscription =
+      existing ?? (await manager.subscribe({ userVisibleOnly: true, applicationServerKey }));
+  } catch (error) {
+    if (Notification.permission === "denied") return "denied";
+    if (error instanceof DOMException && error.name === "NotAllowedError") return "dismissed";
+    return "error";
+  }
   const { endpoint, keys } = subscription.toJSON();
   const body = pushSubscriptionSchema.safeParse({ endpoint, keys });
   if (!body.success) return "error";

@@ -49,6 +49,12 @@
     }
   },
   "push": {
+    "inviteTitle": "{from} يدعوك إلى طاولة",
+    "inviteBody": "اضغط للجلوس على طاولة {from} · {mode}",
+    "requestTitle": "طلب صداقة جديد",
+    "requestBody": "{from} يريد أن يكون صديقك",
+    "transferTitle": "استلمت عملات",
+    "transferBody": "أرسل لك {from} {amount, number}",
     "notifications": "الإشعارات",
     "enable": "فعّل الإشعارات",
     "disable": "أوقف الإشعارات",

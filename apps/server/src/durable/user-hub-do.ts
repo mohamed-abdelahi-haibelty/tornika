@@ -11,6 +11,8 @@ import {
 } from "@tornika/protocol";
 import { and, eq, gt, isNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
+import { deliverPush, isPushMessage } from "../features/push/deliver";
+import { flags } from "../lib/config";
 import { HUB_SESSION_HEADER, HUB_USER_HEADER, notifyHub } from "../features/social/hub";
 import { acceptedFriendIds } from "../features/social/service";
 import { getDb } from "../lib/db";
@@ -110,9 +112,15 @@ export class UserHubDO extends DurableObject<Env> {
     if (before !== this.presence()) this.publishPresence(userId);
   }
 
-  notify(message: HubServerMessage): void {
-    for (const ws of this.ctx.getWebSockets()) {
-      if (this.isReady(ws)) this.send(ws, message);
+  notify(userId: string, message: HubServerMessage): void {
+    const ready = this.ctx.getWebSockets().filter((ws) => this.isReady(ws));
+    for (const ws of ready) this.send(ws, message);
+    if (ready.length === 0 && flags.push && isPushMessage(message)) {
+      this.ctx.waitUntil(
+        deliverPush(this.env, userId, message).catch((error: unknown) => {
+          this.report("hub_push", userId, error);
+        }),
+      );
     }
   }
 

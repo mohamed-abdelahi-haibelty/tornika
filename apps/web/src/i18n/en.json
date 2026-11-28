@@ -49,6 +49,12 @@
     }
   },
   "push": {
+    "inviteTitle": "{from} invites you to a table",
+    "inviteBody": "Tap to sit at {from}’s table · {mode}",
+    "requestTitle": "New friend request",
+    "requestBody": "{from} wants to be friends",
+    "transferTitle": "You received coins",
+    "transferBody": "{from} sent you {amount, number}",
     "notifications": "Notifications",
     "enable": "Enable notifications",
     "disable": "Disable notifications",

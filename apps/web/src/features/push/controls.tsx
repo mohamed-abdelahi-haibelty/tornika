@@ -139,8 +139,9 @@ export function PushSheet() {
             .catch(() => "error" as const)
             .then((result) => {
               setBusy(false);
-              if (result === "enabled") close();
-              else if (result !== "dismissed") setStatus(result);
+              if (result === "enabled") {
+                if (useNavigator.getState().sheets.at(-1)?.name === "pushNotifications") close();
+              } else if (result !== "dismissed") setStatus(result);
             });
         }}
       >

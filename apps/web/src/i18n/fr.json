@@ -49,6 +49,12 @@
     }
   },
   "push": {
+    "inviteTitle": "{from} t’invite à une table",
+    "inviteBody": "Touche pour t’asseoir à la table de {from} · {mode}",
+    "requestTitle": "Nouvelle demande d’ami",
+    "requestBody": "{from} veut être ton ami",
+    "transferTitle": "Tu as reçu des pièces",
+    "transferBody": "{from} t’a envoyé {amount, number}",
     "notifications": "Notifications",
     "enable": "Activer les notifications",
     "disable": "Désactiver les notifications",
