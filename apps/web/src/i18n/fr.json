@@ -792,5 +792,20 @@
       "frame-night": "Cadre nuit",
       "frame-gold": "Cadre or"
     }
+  },
+  "leaderboard": {
+    "title": "Classement",
+    "weekly": "Cette semaine",
+    "alltime": "Victoires au total",
+    "global": "Mondial",
+    "friends": "Amis",
+    "weeklyHint": "Pièces gagnées · remise à zéro le lundi",
+    "alltimeHint": "Victoires en parties terminées",
+    "you": "Toi",
+    "yourRank": "Ton rang",
+    "emptyTitle": "Le classement est vide",
+    "emptyBody": "Les parties terminées rempliront ce classement.",
+    "hiddenNote": "Tu es masqué des classements. Modifie-le dans les Réglages.",
+    "showMe": "M’afficher dans les classements"
   }
 }

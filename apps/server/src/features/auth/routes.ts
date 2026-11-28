@@ -63,7 +63,7 @@ export async function getMe(request: Request, env: Env): Promise<Response> {
   return Response.json(me, noStore);
 }
 
-/** `PATCH /api/account/profile`: avatar and language (any session: guests pick too). */
+/** `PATCH /api/account/profile`: avatar, language and leaderboard visibility (any session). */
 export async function patchProfile(request: Request, env: Env): Promise<Response> {
   const body = await readJsonBody(request, updateProfileRequestSchema, env.ALLOWED_ORIGINS);
   if (!body.ok) return body.response;

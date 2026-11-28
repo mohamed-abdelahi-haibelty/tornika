@@ -10,13 +10,14 @@ import { useOnline } from "@/lib/use-online";
 import { type Tab, useNavigator } from "../navigator";
 import { FriendsTab } from "../friends/friends-tab";
 import { ProfileTab } from "../account/profile-tab";
+import { LeaderboardTab } from "./leaderboard-tab";
 import { PlayTab } from "./play-tab";
 import { TabBar } from "./tab-bar";
 import { TabIcon } from "./tab-icons";
 
 /**
- * The Home shell: the active tab's screen above the tab bar. Play and Profile are built;
- * the other tabs show their empty state until their own screens are.
+ * The Home shell: the active tab's screen above the tab bar. Play, Friends, Leaderboard and
+ * Profile are built; the Shop tab shows its empty state until its screen is.
  */
 export function HomeScreen({ tab }: { tab: Tab }) {
   const t = useTranslations();
@@ -48,6 +49,8 @@ export function HomeScreen({ tab }: { tab: Tab }) {
             <FriendsTab />
           ) : tab === "profile" ? (
             <ProfileTab />
+          ) : tab === "leaderboard" ? (
+            <LeaderboardTab />
           ) : (
             <>
               <h1 className="font-display text-h1 leading-[1.1] font-bold">

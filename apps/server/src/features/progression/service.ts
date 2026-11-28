@@ -9,7 +9,8 @@
  */
 import { type Progress, progressSchema, type TableServerMessage } from "@tornika/protocol";
 import { PROGRESSION } from "@tornika/protocol/config";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { isoWeek } from "../leaderboard/lib/week";
 import type { Db } from "../../lib/db";
 import { user } from "../../lib/db/auth-schema";
 import { type BatchStep, GuardFailedError, guarded, runGuardedBatch } from "../../lib/db/batch";
@@ -20,6 +21,7 @@ import {
   missionAssignment,
   ownedItem,
   profile,
+  weeklyScore,
 } from "../../lib/db/schema";
 import { missionReward } from "../economy/lib/ledger";
 import { ledgerSteps, userAccountId } from "../economy/service";
@@ -67,6 +69,7 @@ export async function applyMatchProgress(
       isBot: matchPlayer.isBot,
       result: matchPlayer.result,
       progressedAt: matchPlayer.progressedAt,
+      netCoins: matchPlayer.netCoins,
       anonymous: user.isAnonymous,
     })
     .from(matchPlayer)
@@ -85,7 +88,8 @@ export async function applyMatchProgress(
       won: s.result === "won",
       facts: facts[s.seat] ?? emptySeatFacts(),
     };
-    const result = await applySeat(db, { matchId, seat: s.seat, userId: s.userId }, summary, now);
+    const ref = { matchId, seat: s.seat, userId: s.userId, netCoins: s.netCoins };
+    const result = await applySeat(db, ref, summary, now);
     if (result !== null) applied.push({ seat: s.seat, userId: s.userId, ...result });
   }
   return applied;
@@ -95,6 +99,8 @@ interface SeatRef {
   matchId: string;
   seat: number;
   userId: string;
+  /** Payout minus stake (staked matches); the weekly board adds it (Interpretation 11). */
+  netCoins: number;
 }
 
 async function applySeat(
@@ -108,7 +114,7 @@ async function applySeat(
     if (read === null) return null;
     const result = progressAfterMatch(read.progress, summary);
     try {
-      await runGuardedBatch(db, writeSteps(db, ref, read, result, now));
+      await runGuardedBatch(db, writeSteps(db, ref, read, result, summary, now));
       return result;
     } catch (error) {
       if (!(error instanceof GuardFailedError)) throw error;
@@ -174,6 +180,7 @@ function writeSteps(
   ref: SeatRef,
   read: ReadProgress,
   result: MatchProgress,
+  summary: SeatSummary,
   now: number,
 ): [BatchStep, ...BatchStep[]] {
   const before = read.progress;
@@ -261,7 +268,24 @@ function writeSteps(
       .onConflictDoNothing(),
   );
   const badges = result.newAchievements.map((key) => unlockAchievement(db, ref.userId, key, now));
-  return [marker, player, ...rewards, ...missions, ...items, ...badges];
+  const weekly =
+    summary.stake > 0
+      ? [
+          db
+            .insert(weeklyScore)
+            .values({
+              userId: ref.userId,
+              isoWeek: isoWeek(now),
+              coinsWon: ref.netCoins,
+              updatedAt: now,
+            })
+            .onConflictDoUpdate({
+              target: [weeklyScore.userId, weeklyScore.isoWeek],
+              set: { coinsWon: sql`${weeklyScore.coinsWon} + ${ref.netCoins}`, updatedAt: now },
+            }),
+        ]
+      : [];
+  return [marker, player, ...rewards, ...missions, ...items, ...badges, ...weekly];
 }
 
 /** The `progress` table message for one player (P30–P32). */

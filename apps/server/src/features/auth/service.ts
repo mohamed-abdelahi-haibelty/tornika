@@ -172,6 +172,7 @@ export async function accountMe(env: Env, userId: string): Promise<AccountMe | n
       avatar: profile.avatarId,
       language: profile.language,
       level: profile.level,
+      hidden: profile.leaderboardHidden,
     })
     .from(user)
     .leftJoin(profile, eq(profile.userId, user.id))
@@ -185,13 +186,18 @@ export async function accountMe(env: Env, userId: string): Promise<AccountMe | n
     avatar: avatar.success ? avatar.data : DEFAULT_AVATAR,
     language: row.language ?? "ar",
     level: row.level ?? 1,
+    showOnLeaderboards: row.hidden !== 1,
   };
 }
 
 export async function updateProfile(
   env: Env,
   userId: string,
-  change: { avatar?: string | undefined; language?: Language | undefined },
+  change: {
+    avatar?: string | undefined;
+    language?: Language | undefined;
+    showOnLeaderboards?: boolean | undefined;
+  },
   now: number,
 ): Promise<void> {
   await getDb(env)
@@ -199,6 +205,9 @@ export async function updateProfile(
     .set({
       ...(change.avatar === undefined ? {} : { avatarId: change.avatar }),
       ...(change.language === undefined ? {} : { language: change.language }),
+      ...(change.showOnLeaderboards === undefined
+        ? {}
+        : { leaderboardHidden: change.showOnLeaderboards ? 0 : 1 }),
       updatedAt: now,
     })
     .where(eq(profile.userId, userId));

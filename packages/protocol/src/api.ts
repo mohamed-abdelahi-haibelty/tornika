@@ -55,13 +55,28 @@ export const accountMeSchema = z.strictObject({
   avatar: avatarSchema,
   language: languageSchema,
   level: z.int().min(1),
+  /** The Settings switch "Show me on leaderboards" (on by default). */
+  showOnLeaderboards: z.boolean(),
 });
 export type AccountMe = z.infer<typeof accountMeSchema>;
 
-/** `PATCH /api/account/profile` → `{ ok: true }`: the avatar and the account's language. */
+/**
+ * `PATCH /api/account/profile` → `{ ok: true }`: the avatar, the account's language, and
+ * whether the player appears on the leaderboards.
+ */
 export const updateProfileRequestSchema = z
-  .strictObject({ avatar: avatarSchema.optional(), language: languageSchema.optional() })
-  .refine((body) => body.avatar !== undefined || body.language !== undefined, "nothing to change");
+  .strictObject({
+    avatar: avatarSchema.optional(),
+    language: languageSchema.optional(),
+    showOnLeaderboards: z.boolean().optional(),
+  })
+  .refine(
+    (body) =>
+      body.avatar !== undefined ||
+      body.language !== undefined ||
+      body.showOnLeaderboards !== undefined,
+    "nothing to change",
+  );
 
 /**
  * `POST /api/account/username` → `{ ok: true }`, and `POST /api/account/username/check` →
@@ -115,6 +130,42 @@ export const progressSchema = z.strictObject({
   ),
 });
 export type Progress = z.infer<typeof progressSchema>;
+
+/** Rows on a leaderboard (P34); the caller's own standing comes beside them. */
+export const LEADERBOARD_SIZE = 50;
+
+/** `GET /api/leaderboards?board=&scope=`. */
+export const leaderboardQuerySchema = z.strictObject({
+  board: z.enum(["weekly", "alltime"]),
+  scope: z.enum(["global", "friends"]),
+});
+export type LeaderboardQuery = z.infer<typeof leaderboardQuerySchema>;
+
+/**
+ * A board: weekly net coins won from staked matches (resets Monday 00:00 UTC) or all-time
+ * wins, with the caller's rank and value (`null` for guests, `rank` null before the first
+ * entry). `hidden`: the caller chose not to appear on the boards.
+ */
+export const leaderboardSchema = z.strictObject({
+  board: z.enum(["weekly", "alltime"]),
+  scope: z.enum(["global", "friends"]),
+  entries: z
+    .array(
+      z.strictObject({
+        rank: z.number().int().min(1),
+        userId: z.string().min(1).max(64),
+        username: z.string().min(1).max(64),
+        avatar: avatarSchema,
+        value: z.number().int(),
+      }),
+    )
+    .max(LEADERBOARD_SIZE),
+  me: z
+    .strictObject({ rank: z.number().int().min(1).nullable(), value: z.number().int() })
+    .nullable(),
+  hidden: z.boolean(),
+});
+export type Leaderboard = z.infer<typeof leaderboardSchema>;
 
 /** `POST /api/wallet/daily-bonus` and `POST /api/wallet/rescue`: what was granted. */
 export const claimResponseSchema = z.strictObject({

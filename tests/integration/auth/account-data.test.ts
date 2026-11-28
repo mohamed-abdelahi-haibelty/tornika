@@ -44,6 +44,7 @@ describe("account details", () => {
       avatar: "yuki",
       language: "ar",
       level: 1,
+      showOnLeaderboards: true,
     });
     const name = uniqueName("Mona");
     const me = await account(name);

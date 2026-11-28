@@ -158,6 +158,7 @@ export async function addPasskey(name?: string): Promise<Result> {
 export async function saveProfile(change: {
   avatar?: AccountMe["avatar"];
   language?: AccountMe["language"];
+  showOnLeaderboards?: boolean;
 }): Promise<Result> {
   const result = await resultOf(await api("PATCH", "/api/account/profile", change));
   if (result.ok) {

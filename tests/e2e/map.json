@@ -66,6 +66,14 @@
     "apps/server/src",
     "scripts/deploy.ts"
   ],
+  "tests/e2e/leaderboard.spec.ts": [
+    "apps/web/src/screens/home",
+    "apps/web/src/features/leaderboard",
+    "apps/web/src/i18n",
+    "apps/server/src/features/leaderboard",
+    "apps/server/src/features/progression",
+    "packages/protocol/src"
+  ],
   "tests/e2e/lobby.spec.ts": [
     "apps/web/src/screens",
     "apps/web/src/features/table",

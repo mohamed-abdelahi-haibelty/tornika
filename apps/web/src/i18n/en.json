@@ -792,5 +792,20 @@
       "frame-night": "Night frame",
       "frame-gold": "Gold frame"
     }
+  },
+  "leaderboard": {
+    "title": "Leaderboard",
+    "weekly": "This week",
+    "alltime": "All-time wins",
+    "global": "Global",
+    "friends": "Friends",
+    "weeklyHint": "Coins won · resets Monday",
+    "alltimeHint": "Wins in finished matches",
+    "you": "You",
+    "yourRank": "Your rank",
+    "emptyTitle": "The board is empty",
+    "emptyBody": "Finished matches will fill this board.",
+    "hiddenNote": "You are hidden from the leaderboards. Change it in Settings.",
+    "showMe": "Show me on leaderboards"
   }
 }
