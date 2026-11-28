@@ -11,11 +11,14 @@ import { useAccount } from "@/features/account/store";
 import { requestFriend } from "@/features/friends/actions";
 import { okSchema, socialApi } from "@/features/friends/api";
 import { refreshFriends, useFriends } from "@/features/friends/store";
+import { useTable } from "@/features/table/store";
 import { presentationOf } from "@/lib/errors";
 import { AvatarRing } from "../account/avatar-ring";
 import { useNavigator } from "../navigator";
+import { SendCoinsButton } from "../wallet/send-coins-button";
 import { ScreenHeader } from "../screen-header";
 import { FriendPresence } from "./friend-presence";
+import { InviteFriendButton } from "./invites";
 
 export function usePublicProfile(username: string, userId: string | null): PublicProfile | null {
   const me = useAccount((state) => state.me);
@@ -104,6 +107,9 @@ export function FriendProfileScreen({ username, userId }: { username: string; us
   const friend = useFriends((state) =>
     state.list?.friends.find((person) => person.userId === userId),
   );
+  const tableCode = useTable((state) =>
+    state.role === "player" && !state.gone ? state.code : null,
+  );
   const [busy, setBusy] = useState(false);
   const change = async (block: boolean) => {
     setBusy(true);
@@ -138,6 +144,14 @@ export function FriendProfileScreen({ username, userId }: { username: string; us
       </header>
       {profile !== null && <PlayerWins wins={profile.wins} />}
       <footer className="mt-auto grid grid-cols-[1fr_auto] items-center gap-2">
+        {friend !== undefined && (
+          <div className="col-span-2 flex flex-wrap gap-2">
+            <SendCoinsButton to={friend} />
+            {tableCode !== null && friend.presence === "online" && (
+              <InviteFriendButton friend={friend} code={tableCode} />
+            )}
+          </div>
+        )}
         {friend === undefined ? (
           <AddFriendButton player={{ userId, username, avatar: profile?.avatar ?? "" }} />
         ) : (

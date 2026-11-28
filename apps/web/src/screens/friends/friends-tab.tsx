@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useAccount } from "@/features/account/store";
 import { refreshFriends, useFriends } from "@/features/friends/store";
 import { AvatarRing } from "../account/avatar-ring";
+import { SendCoinsButton } from "../wallet/send-coins-button";
 import { useNavigator } from "../navigator";
 import { FriendPresence } from "./friend-presence";
 import { IncomingInvite } from "./invites";
@@ -26,7 +27,7 @@ export function FriendsTab() {
   return (
     <>
       <header className="flex h-11 items-center gap-3">
-        <h1 className="font-display text-h1 leading-[1.1] font-bold">
+        <h1 className="font-display text-h2 leading-[1.1] font-bold">
           {t("screens.friends.title")}
         </h1>
         {me?.guest === false && (
@@ -89,24 +90,30 @@ export function FriendsTab() {
                 </h2>
                 <ListGroup>
                   {list.friends.map((friend) => (
-                    <ListRow
-                      key={friend.userId}
-                      icon={
-                        <AvatarRing
-                          character={friend.avatar}
-                          className="size-11 from-surface-2 to-surface-2 p-0"
-                        />
-                      }
-                      title={<bdi className="block truncate">{friend.username}</bdi>}
-                      subtitle={<FriendPresence friend={friend} />}
-                      onClick={() => {
-                        push({
-                          name: "friendProfile",
-                          username: friend.username,
-                          userId: friend.userId,
-                        });
-                      }}
-                    />
+                    <div key={friend.userId} className="flex items-center pe-1.5">
+                      <ListRow
+                        icon={
+                          <AvatarRing
+                            character={friend.avatar}
+                            className="size-11 from-surface-2 to-surface-2 p-0"
+                          />
+                        }
+                        title={
+                          <span className="block truncate">
+                            <bdi>{friend.username}</bdi>
+                          </span>
+                        }
+                        subtitle={<FriendPresence friend={friend} />}
+                        onClick={() => {
+                          push({
+                            name: "friendProfile",
+                            username: friend.username,
+                            userId: friend.userId,
+                          });
+                        }}
+                      />
+                      <SendCoinsButton to={friend} iconOnly />
+                    </div>
                   ))}
                 </ListGroup>
               </section>

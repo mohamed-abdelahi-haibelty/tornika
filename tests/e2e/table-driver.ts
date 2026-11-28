@@ -28,13 +28,16 @@ export function suitName(locale: Locale, suit: number): string {
 }
 
 /** Signs this phone in as the account `name` (local test sign-in, standing in for Google). */
-export async function signInAs(page: Page, name: string): Promise<void> {
-  const status = await page.evaluate(async (as) => {
-    const response = await fetch(`/api/test/sign-in?as=${encodeURIComponent(as)}`, {
-      method: "POST",
-    });
-    return response.status;
-  }, name);
+export async function signInAs(page: Page, name: string, transferReady = false): Promise<void> {
+  const status = await page.evaluate(
+    async ({ name, transferReady }) => {
+      const params = new URLSearchParams({ as: name });
+      if (transferReady) params.set("transferReady", "1");
+      const response = await fetch(`/api/test/sign-in?${params.toString()}`, { method: "POST" });
+      return response.status;
+    },
+    { name, transferReady },
+  );
   expect(status).toBe(200);
 }
 

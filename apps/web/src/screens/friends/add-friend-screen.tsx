@@ -29,7 +29,7 @@ import { QrScanner } from "./qr-scanner";
 function SearchResult({ player }: { player: PublicUser }) {
   return (
     <div className="flex items-center gap-3 px-3.5 py-2">
-      <AvatarRing character={player.avatar} className="size-11" />
+      <AvatarRing character={player.avatar} className="size-11 from-surface-2 to-surface-2 p-0" />
       <span className="min-w-0">
         <bdi className="block truncate text-body-lg leading-tight font-semibold">
           {player.username}

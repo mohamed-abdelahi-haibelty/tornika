@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import type { FriendsList, HubServerMessage } from "@tornika/protocol";
-import { CoinAmount } from "@/components/coin-amount";
+import { CoinAmount, formatCoins } from "@/components/coin-amount";
 import { ListGroup } from "@/components/list-row";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
@@ -99,11 +99,11 @@ function InviteCard({ invite }: { invite: Invite }) {
     <Panel highlighted className="flex min-w-0 items-center gap-2.5 px-3 py-2.5">
       <AvatarRing character={from.avatar} className="size-10 from-team-b to-team-b p-0.5" />
       <div className="min-w-0 flex-1">
-        <p dir="auto" className="text-body-lg leading-tight font-semibold">
+        <p className="text-body-lg leading-tight font-semibold">
           {t("friends.inviteTitle", { name: from.username })}
         </p>
         <p className="text-small text-muted">
-          <bdi dir="ltr">{mode}</bdi> ·{" "}
+          {t("lobby.tableOf", { name: from.username })} · <bdi dir="ltr">{mode}</bdi> ·{" "}
           {stake === undefined || stake === 0 ? (
             t("lobby.friendly")
           ) : (
@@ -154,19 +154,38 @@ export function IncomingInvite() {
 
 /** Keep a seated player on the current table and announce newly arriving cards. */
 export function TableSocialNotice() {
-  const t = useTranslations("friends");
+  const t = useTranslations();
+  const locale = useI18n((state) => state.locale);
+  const receipt = useFriends((state) => state.receipts[0]);
   const invite = useFriends((state) => state.invites[0]);
   const pending = useFriends((state) => state.list?.incoming[0]);
-  const last = useRef({ invite: invite?.inviteId, request: pending?.requestId });
+  const last = useRef({
+    invite: invite?.inviteId,
+    request: pending?.requestId,
+    receipt: receipt?.transferId,
+  });
 
   useEffect(() => {
     if (invite !== undefined && invite.inviteId !== last.current.invite) {
-      toast(t("inviteTitle", { name: invite.from.username }), { id: invite.inviteId });
+      toast(t("friends.inviteTitle", { name: invite.from.username }), { id: invite.inviteId });
     }
     if (pending !== undefined && pending.requestId !== last.current.request) {
-      toast(t("requestTitle", { name: pending.username }), { id: pending.requestId });
+      toast(t("friends.requestTitle", { name: pending.username }), { id: pending.requestId });
     }
-    last.current = { invite: invite?.inviteId, request: pending?.requestId };
-  }, [invite, pending, t]);
+    if (receipt !== undefined && receipt.transferId !== last.current.receipt) {
+      toast(
+        t("transfer.received", {
+          name: receipt.from.username,
+          amount: formatCoins(receipt.amount, locale),
+        }),
+        { id: receipt.transferId },
+      );
+    }
+    last.current = {
+      invite: invite?.inviteId,
+      request: pending?.requestId,
+      receipt: receipt?.transferId,
+    };
+  }, [invite, pending, receipt, locale, t]);
   return null;
 }

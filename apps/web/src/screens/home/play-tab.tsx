@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { IncomingInvite } from "../friends/invites";
 import { FriendRequests } from "../friends/request-card";
 import { useNavigator } from "../navigator";
+import { TransferReceived } from "../wallet/transfer-received";
 import { DailyGreeting, HomeWalletChip } from "../wallet/home-wallet";
 
 function greetingOf(hour: number): "morning" | "afternoon" | "evening" {
@@ -110,6 +111,7 @@ export function PlayTab() {
       </header>
 
       {isAccount && <IncomingInvite />}
+      {isAccount && <TransferReceived />}
       {isAccount && <FriendRequests firstOnly />}
       {isAccount && (
         <DailyGreeting

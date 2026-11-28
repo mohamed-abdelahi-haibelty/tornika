@@ -11,12 +11,13 @@ import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { reportPlayer, setPlayerBlock, setPlayerMute } from "@/features/chat/moderation";
-import { refreshFriends } from "@/features/friends/store";
+import { refreshFriends, useFriends } from "@/features/friends/store";
 import { useTableChat } from "@/features/chat/store";
 import { useTable, type Seat } from "@/features/table/store";
 import { avatarSrc, isCharacterKey } from "@/lib/characters";
 import { AvatarRing } from "../account/avatar-ring";
 import { AddFriendButton, PlayerWins, usePublicProfile } from "../friends/player-profile";
+import { SendCoinsButton } from "../wallet/send-coins-button";
 import { useNavigator } from "../navigator";
 
 export function PlayerCardTrigger({
@@ -70,6 +71,9 @@ export function PlayerCard({ target }: { target: ModerationTarget }) {
   const { muted, blocked, busy, block } = usePlayerActions(target);
   const avatar = useTable((s) => s.lobby?.seats.at(target.seat)?.avatar) ?? "";
   const profile = usePublicProfile(target.name, target.userId);
+  const friend = useFriends((state) =>
+    state.list?.friends.find(({ userId }) => userId === target.userId),
+  );
   return (
     <div className="grid max-h-[70dvh] gap-3 overflow-y-auto pb-1">
       <header className="flex flex-wrap items-center gap-3">
@@ -89,6 +93,7 @@ export function PlayerCard({ target }: { target: ModerationTarget }) {
         )}
       </header>
       {profile !== null && !blocked && <PlayerWins wins={profile.wins} />}
+      {!blocked && friend !== undefined && <SendCoinsButton to={friend} />}
       <ListGroup>
         {profile !== null && !blocked && (
           <ListRow

@@ -18,10 +18,13 @@ function RequestCard({ request }: { request: FriendsList["incoming"][number] }) 
   };
   return (
     <Panel className="flex min-w-0 items-center gap-2.5 px-3 py-2.5">
-      <AvatarRing character={request.avatar} className="size-11 min-w-11" />
+      <AvatarRing
+        character={request.avatar}
+        className="size-11 min-w-11 from-line-2 to-line-2 p-0.5"
+      />
       <div className="min-w-0 flex-1">
-        <p dir="auto" className="truncate text-body-lg font-semibold">
-          {request.username}
+        <p className="truncate text-body-lg font-semibold">
+          <bdi>{request.username}</bdi>
         </p>
         <p className="text-small leading-tight text-muted">{t("friends.wantsToBeFriends")}</p>
       </div>

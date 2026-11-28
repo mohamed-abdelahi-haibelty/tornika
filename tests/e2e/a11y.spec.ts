@@ -139,3 +139,62 @@ for (const locale of ["ar", "en"] as const) {
     },
   );
 }
+
+for (const locale of ["ar", "en"] as const) {
+  test(
+    `friends, add friend and send coins have no axe violations (${locale})`,
+    { tag: "@a11y" },
+    async ({ browser }) => {
+      const t = messages[locale];
+      const page = await newPlayer(browser, locale);
+      await open(page, "/");
+      await signInAs(page, uniqueName("Friend"));
+      await page.route("**/api/friends", (route) =>
+        route.fulfill({
+          json: {
+            friends: [
+              {
+                userId: "riku",
+                username: "Riku",
+                avatar: "riku",
+                presence: "online",
+                lastSeenAt: null,
+              },
+            ],
+            incoming: [
+              {
+                userId: "theo",
+                username: "Theo",
+                avatar: "theo",
+                requestId: "075a1473-54d5-46db-a88f-2827e5cb07c8",
+              },
+            ],
+            outgoing: [],
+          },
+        }),
+      );
+      await page.route("**/api/wallet/transfers", (route) =>
+        route.fulfill({
+          json: { balance: 10_000, sentToday: 0, mature: true, finishedHumanMatches: 10 },
+        }),
+      );
+      await open(page, "/");
+      await page.getByRole("button", { name: t.tabs.friends, exact: true }).click();
+      await page.getByRole("button", { name: t.friends.accept }).waitFor();
+      await expectNoViolations(page);
+      await page.getByRole("button", { name: t.friends.addFriend }).click();
+      await page.getByRole("img", { name: t.friends.myQr }).waitFor();
+      await expectNoViolations(page);
+      await page.getByRole("button", { name: t.common.back }).click();
+      await page
+        .getByRole("button", { name: t.transfer.sendNamed.replace("{name}", "Riku") })
+        .click();
+      await page.getByRole("button", { name: "500", exact: true }).click();
+      await expectNoViolations(page);
+      await page.getByRole("button", { name: t.transfer.continue, exact: true }).click();
+      await page.getByRole("button", { name: t.transfer.send, exact: true }).waitFor();
+      await expectNoViolations(page);
+      await page.context().close();
+    },
+  );
+}

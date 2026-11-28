@@ -117,6 +117,28 @@
     "greetingStreak": "Série : jour {day} sur 7",
     "collect": "Récupérer"
   },
+  "transfer": {
+    "title": "Envoyer des pièces",
+    "sendNamed": "Envoyer des pièces à {name}",
+    "sendTo": "Envoyer des pièces à",
+    "amount": "Montant",
+    "limit": "De {min} à {max} par jour, par paliers de {step}. Envoyé aujourd’hui : {sent}",
+    "continue": "Continuer",
+    "confirm": "Envoyer {amount} à {name} ?",
+    "balanceAfter": "Ton solde après l’envoi : {amount}",
+    "send": "Envoyer",
+    "retry": "Réessayer",
+    "uncertain": "Nous n’avons pas pu confirmer le transfert. Réessaie pour vérifier son résultat.",
+    "sent": "Tu as envoyé {amount} pièces à {name}.",
+    "received": "{name} t’a envoyé {amount} pièces",
+    "refusal": "Tu ne peux pas encore envoyer de pièces",
+    "ageRequired": "Ton compte doit avoir au moins {days} jours pour envoyer des pièces.",
+    "matchesRequired": "Tu peux envoyer des pièces après {count} parties terminées contre d’autres joueurs. Tu en as {played}.",
+    "invalidAmount": "Entre de 100 à 10 000 pièces par paliers de 100.",
+    "progress": "Parties terminées",
+    "ok": "OK",
+    "loading": "Vérification de ta limite d’envoi…"
+  },
   "friends": {
     "notFriends": "Possible seulement avec des amis.",
     "requests": "Demandes",

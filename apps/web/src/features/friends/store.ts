@@ -1,10 +1,12 @@
 import { friendsListSchema, type FriendsList, type HubServerMessage } from "@tornika/protocol";
 import { create } from "zustand";
+import { loadWallet } from "@/features/wallet/store";
 import { openHub } from "@/lib/hub";
 import type { SocketStatus } from "@/lib/ws";
 import { okSchema, socialApi } from "./api";
 
 type Invite = Extract<HubServerMessage, { type: "invite" }>;
+type Receipt = Extract<HubServerMessage, { type: "transfer.received" }>;
 type PresenceEvent = Extract<HubServerMessage, { type: "presence" }>;
 type Pending = FriendsList["incoming"][number];
 type Friend = FriendsList["friends"][number];
@@ -15,6 +17,7 @@ interface FriendsState {
   unavailable: boolean;
   connection: SocketStatus;
   invites: Invite[];
+  receipts: Receipt[];
   responding: ReadonlySet<string>;
 }
 
@@ -24,6 +27,7 @@ export const useFriends = create<FriendsState>()(() => ({
   unavailable: false,
   connection: "closed",
   invites: [],
+  receipts: [],
   responding: new Set(),
 }));
 
@@ -66,6 +70,14 @@ export async function refreshFriends(): Promise<void> {
 function receive(message: HubServerMessage): void {
   switch (message.type) {
     case "transfer.received":
+      useFriends.setState(({ receipts }) => ({
+        receipts: [
+          message,
+          ...receipts.filter(({ transferId }) => transferId !== message.transferId),
+        ].slice(0, 5),
+      }));
+      void loadWallet();
+      break;
     case "error":
       break;
     case "welcome":
@@ -145,5 +157,11 @@ export async function respondToFriend(request: Pending, action: "accept" | "decl
 export function dismissInvite(id: string): void {
   useFriends.setState(({ invites }) => ({
     invites: invites.filter(({ inviteId }) => inviteId !== id),
+  }));
+}
+
+export function dismissReceipt(id: string): void {
+  useFriends.setState(({ receipts }) => ({
+    receipts: receipts.filter(({ transferId }) => transferId !== id),
   }));
 }

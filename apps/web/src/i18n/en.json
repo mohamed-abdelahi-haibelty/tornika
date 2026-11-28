@@ -117,6 +117,28 @@
     "greetingStreak": "Streak: day {day} of 7",
     "collect": "Collect"
   },
+  "transfer": {
+    "title": "Send coins",
+    "sendNamed": "Send coins to {name}",
+    "sendTo": "Send coins to",
+    "amount": "Amount",
+    "limit": "{min} to {max} per day, in steps of {step}. Sent today: {sent}",
+    "continue": "Continue",
+    "confirm": "Send {amount} to {name}?",
+    "balanceAfter": "Your balance after: {amount}",
+    "send": "Send",
+    "retry": "Try again",
+    "uncertain": "We couldn’t confirm the transfer. Try again to check its result.",
+    "sent": "You sent {amount} coins to {name}.",
+    "received": "{name} sent you {amount} coins",
+    "refusal": "You can’t send coins yet",
+    "ageRequired": "You can send coins once your account is {days} days old.",
+    "matchesRequired": "You can send coins after {count} finished matches against other players. You have {played}.",
+    "invalidAmount": "Enter 100 to 10,000 coins in steps of 100.",
+    "progress": "Finished matches",
+    "ok": "OK",
+    "loading": "Checking your sending limit…"
+  },
   "friends": {
     "notFriends": "You can only do this with friends.",
     "requests": "Requests",

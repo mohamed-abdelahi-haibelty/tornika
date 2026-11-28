@@ -16,6 +16,7 @@ import { PlayerCard, ReportedSheet, ReportSheet } from "./table/player-card";
 import { ChatSheet } from "./table/chat-sheet";
 import { VoiceSheet } from "./table/voice-controls";
 import { TableSettingsSheet } from "./table/table-settings-sheet";
+import { TransferFlow } from "./wallet/transfer-flow";
 import { WalletSheet } from "./wallet/wallet-sheet";
 
 function ErrorSheet({ code }: { code: Extract<SheetEntry, { name: "error" }>["code"] }) {
@@ -29,7 +30,7 @@ function ErrorSheet({ code }: { code: Extract<SheetEntry, { name: "error" }>["co
   );
 }
 
-function renderSheet(sheet: SheetEntry) {
+function renderSheet(sheet: Exclude<SheetEntry, { name: "transfer" }>) {
   switch (sheet.name) {
     case "error":
       return <ErrorSheet code={sheet.code} />;
@@ -89,6 +90,8 @@ export function SheetOutlet() {
   const chat = sheet?.name === "chat";
   const position = useChatViewport(chat);
   if (sheet === undefined) return null;
+  if (sheet.name === "transfer")
+    return <TransferFlow key={sheet.to.userId} to={sheet.to} onClose={closeSheet} />;
 
   return (
     <Sheet

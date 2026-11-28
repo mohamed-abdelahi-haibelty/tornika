@@ -40,6 +40,9 @@
   "tests/e2e/friends.spec.ts": [
     "apps/web/src/screens/friends",
     "apps/web/src/screens/table",
+    "apps/web/src/screens/wallet",
+    "apps/web/src/features/wallet",
+    "apps/server/src/features/economy",
     "apps/web/src/features/friends",
     "apps/web/src/lib/hub.ts",
     "apps/server/src/features/social",

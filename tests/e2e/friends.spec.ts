@@ -3,11 +3,11 @@ import { messages } from "./catalogues";
 import { createTable, newPlayer, open } from "./players";
 import { signInAs, uniqueName } from "./table-driver";
 
-async function account(browser: Browser, prefix: string) {
+async function account(browser: Browser, prefix: string, transferReady = false) {
   const page = await newPlayer(browser, "en");
   const username = uniqueName(prefix);
   await open(page, "/");
-  await signInAs(page, username);
+  await signInAs(page, username, transferReady);
   await open(page, "/");
   await expect(page.getByText(username, { exact: true })).toBeVisible();
   return { page, username };
@@ -75,4 +75,67 @@ test("a signed friend QR can be added from an image", async ({ browser }) => {
   ).toBeVisible();
   await owner.page.context().close();
   await scanner.page.context().close();
+});
+
+test("sends coins to a friend, states a refusal, and updates both wallet histories @smoke", async ({
+  browser,
+}) => {
+  const [sender, receiver] = await Promise.all([
+    account(browser, "Send", true),
+    account(browser, "Recv"),
+  ]);
+  const en = messages.en;
+  await sender.page.getByRole("button", { name: en.tabs.friends, exact: true }).click();
+  await sender.page.getByRole("button", { name: en.friends.addFriend }).click();
+  await sender.page.getByRole("searchbox", { name: en.friends.search }).fill(receiver.username);
+  await sender.page
+    .getByRole("button", { name: en.friends.addNamed.replace("{name}", receiver.username) })
+    .click();
+  await receiver.page
+    .getByRole("region", { name: en.friends.requests })
+    .getByRole("button", { name: en.friends.accept })
+    .click();
+  await sender.page.getByRole("button", { name: en.common.back }).click();
+
+  await receiver.page.getByRole("button", { name: en.tabs.friends, exact: true }).click();
+  await receiver.page
+    .getByRole("button", { name: en.transfer.sendNamed.replace("{name}", sender.username) })
+    .click();
+  await expect(
+    receiver.page.getByRole("dialog").getByText(en.transfer.ageRequired.replace("{days}", "3")),
+  ).toBeVisible();
+  await receiver.page.getByRole("button", { name: en.transfer.ok, exact: true }).click();
+  await receiver.page.getByRole("button", { name: en.tabs.play, exact: true }).click();
+
+  await sender.page
+    .getByRole("button", { name: en.transfer.sendNamed.replace("{name}", receiver.username) })
+    .click();
+  await sender.page.getByRole("button", { name: "1,000", exact: true }).click();
+  await sender.page.getByRole("button", { name: en.transfer.continue, exact: true }).click();
+  await expect(
+    sender.page.getByRole("heading", {
+      name: en.transfer.confirm.replace("{amount}", "1,000").replace("{name}", receiver.username),
+    }),
+  ).toBeVisible();
+  await sender.page.getByRole("button", { name: en.transfer.send, exact: true }).click();
+  await expect(
+    receiver.page.getByText(
+      en.transfer.received.replace("{name}", sender.username).replace("{amount}", "1,000"),
+    ),
+  ).toBeVisible();
+  await expect(receiver.page.getByRole("dialog")).toHaveCount(0);
+  await sender.page.getByRole("button", { name: en.tabs.play, exact: true }).click();
+  for (const [player, balance, amount] of [
+    [sender, "9,000", "−1,000"],
+    [receiver, "11,000", "+1,000"],
+  ] as const) {
+    await player.page
+      .getByRole("button", { name: en.wallet.chip.replace("{amount}", balance) })
+      .click();
+    const movement = player.page
+      .getByRole("listitem")
+      .filter({ hasText: en.wallet.kinds.transfer });
+    await expect(movement).toContainText(amount);
+    await player.page.context().close();
+  }
 });

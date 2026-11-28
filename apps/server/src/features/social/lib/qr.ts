@@ -41,8 +41,10 @@ export async function signFriendQr(secret: string, userId: string, now: number) 
 }
 
 export async function readFriendQr(secret: string, token: string, now: number) {
-  const [payload, signature] = token.split(".");
-  if (payload === undefined || signature === undefined) return null;
+  const dot = token.indexOf(".");
+  if (dot < 1) return null;
+  const payload = token.slice(0, dot);
+  const signature = token.slice(dot + 1);
   try {
     if (
       !(await crypto.subtle.verify(
