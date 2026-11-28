@@ -177,8 +177,9 @@ database. There is one database per environment:
 
 The Worker reaches its database through the `DB` binding. Code uses it only through
 Drizzle: `getDb(env)` in `apps/server/src/lib/db.ts` returns the typed client, and the
-tables are declared in `apps/server/src/lib/db/schema.ts`. The only table so far is
-`_meta (key, value)`, which proves the flow end to end.
+tables are declared in `apps/server/src/lib/db/schema.ts`. Friendship pairs and the
+last-seen timestamp are installed by the friends migration. UserHubDO uses its own
+SQLite storage and the `USER_HUB` binding in both Worker environments.
 
 ### Changing the schema
 
@@ -233,6 +234,9 @@ file except `tests/integration/lab/`) and `integration-lab` (the same configurat
 the wrangler `staging` environment, whose entry adds the voice lab and binds
 `LAB_ROOM`). The gate runs both. `evictDurableObject(stub, { webSockets })` from
 `cloudflare:test` resets a Durable Object's memory to test hibernation and reconnects.
+
+To exercise sending coins locally, the test sign-in accepts `transferReady=1` to
+create an eligible sender. The route is available only in the local test environment.
 
 ## Quality gate
 
