@@ -18,6 +18,11 @@ const TEST_VARS = {
 };
 
 /** Committed D1 migrations, applied to the pool's database before each integration file. */
+const VOICE_TEST_VARS = {
+  SFU_APP_ID: "a".repeat(32),
+  SFU_APP_SECRET: "integration-sfu-fixture-secret",
+};
+
 const migrations = await readD1Migrations(
   fileURLToPath(new URL("apps/server/migrations", import.meta.url)),
 );
@@ -57,7 +62,9 @@ export default defineConfig({
         plugins: [
           cloudflareTest({
             wrangler: { configPath: "./apps/server/wrangler.jsonc" },
-            miniflare: { bindings: { ...TEST_VARS, TEST_MIGRATIONS: migrations } },
+            miniflare: {
+              bindings: { ...TEST_VARS, ...VOICE_TEST_VARS, TEST_MIGRATIONS: migrations },
+            },
           }),
         ],
         test: {

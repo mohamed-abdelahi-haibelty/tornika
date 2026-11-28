@@ -15,6 +15,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
+import { SilentButton } from "./silent-button";
+import { PlayerCardTrigger } from "./player-card";
+import { ChatButton } from "./chat-sheet";
+import { ChatOverlays } from "./chat-overlays";
+import { VoiceSheetButton } from "./voice-controls";
+import { microphoneBadge, useTableVoice } from "@/lib/voice/table-voice";
 import { SeatAvatar } from "@/features/table/components/seat-avatar";
 import { sameTeam, seatsOf } from "@/features/table/seats";
 import { closeTable, hostName, sendAndSettle, sendTable } from "@/features/table/session";
@@ -93,6 +99,9 @@ function BackButton({ isHost, seated }: { isHost: boolean; seated: boolean }) {
  */
 export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
   const t = useTranslations("lobby");
+  const voice = useTableVoice();
+  const tv = useTranslations("voice");
+  const ts = useTranslations("silent");
   const mySeat = useTable((state) => state.seat);
   const role = useTable((state) => state.role);
   const openSheet = useNavigator((state) => state.openSheet);
@@ -186,15 +195,32 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
             );
           }
           const mine = seat === mySeat;
+          const mic = microphoneBadge(voice, seat);
           return (
-            <div className="flex w-24 flex-col items-center gap-1">
-              <SeatAvatar
-                character={isCharacterKey(occupant.avatar) ? occupant.avatar : "yuki"}
-                name={occupant.name}
-                size={position === "top" ? "top" : "side"}
-                team={mode === "1v1" ? "neutral" : sameTeam(seat, mySeat ?? 0) ? "a" : "b"}
-                presence={occupant.connected ? "connected" : "offline"}
-              />
+            <div className="relative flex w-24 flex-col items-center gap-1">
+              <ChatOverlays seat={seat} name={occupant.name} />
+              <PlayerCardTrigger seat={seat} name={occupant.name}>
+                <SeatAvatar
+                  character={isCharacterKey(occupant.avatar) ? occupant.avatar : "yuki"}
+                  name={occupant.name}
+                  size={position === "top" ? "top" : "side"}
+                  team={mode === "1v1" ? "neutral" : sameTeam(seat, mySeat ?? 0) ? "a" : "b"}
+                  speaking={voice.speaking.includes(seat)}
+                  silent={voice.silentSeats[seat] === true}
+                  {...(mic !== undefined && { mic })}
+                  labels={{
+                    micOff: tv("micOff"),
+                    micOn: tv("micOn"),
+                    noMic: tv("noMic"),
+                    connecting: tv("connecting"),
+                    away: tv("away"),
+                    silent: ts("title"),
+                  }}
+                  presence={
+                    voice.awaySeats[seat] ? "away" : occupant.connected ? "connected" : "offline"
+                  }
+                />
+              </PlayerCardTrigger>
               <span dir="auto" className="max-w-full truncate text-body font-bold">
                 {mine ? t("you") : occupant.name}
               </span>
@@ -216,6 +242,11 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
       <div className="mt-auto flex flex-col gap-2.5">
         {role === "player" ? (
           <>
+            <div className="flex items-center justify-center gap-2">
+              <SilentButton />
+              <ChatButton />
+              <VoiceSheetButton />
+            </div>
             <Button
               variant="secondary"
               aria-pressed={ready}
@@ -241,7 +272,10 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
             )}
           </>
         ) : (
-          <p className="text-center text-body text-muted">{t("watching")}</p>
+          <div className="flex items-center justify-center gap-2">
+            <ChatButton />
+            <p className="text-center text-body text-muted">{t("watching")}</p>
+          </div>
         )}
       </div>
     </main>

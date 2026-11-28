@@ -106,11 +106,14 @@ export function followTableUpdate(
     case "lobby":
     case "ack":
     case "chat.message":
-    case "chat.reaction":
-    case "chat.sticker":
+    case "chat.history":
     case "chat.typing":
+    case "voice.joined":
+    case "voice.subscriptions":
     case "voice.offer":
     case "voice.answer":
+    case "voice.silent":
+    case "voice.away":
     case "voice.muted":
       return;
   }

@@ -32,7 +32,7 @@ export function backoffDelay(attempt: number, random: () => number): number {
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 type ActionMessage = Extract<TableClientMessage, { actionId: string }>;
 /** A state-changing message as the app writes it; the client adds the `actionId`. */
-export type OutgoingAction = DistributiveOmit<ActionMessage, "actionId">;
+export type OutgoingAction = DistributiveOmit<ActionMessage, "actionId" | "clientId">;
 /** The identity part of `hello`; the client adds the protocol and `lastVersion`. */
 export type HelloIdentity = Omit<
   Extract<TableClientMessage, { type: "hello" }>,
@@ -148,11 +148,24 @@ export class TableSocket {
     socket.onerror = () => undefined;
   }
 
+  /** Voice SDP belongs to the current signaling connection and is never replayed. */
+  signal(message: Exclude<TableClientMessage, ActionMessage | { type: "hello" }>): boolean {
+    if (!this.bound || this.socket === null) return false;
+    const encoded = encode(message);
+    if (!encoded.ok) return false;
+    this.socket.send(encoded.data);
+    return true;
+  }
+
   /** Queues a state-changing message and returns its `actionId`. */
   send(message: OutgoingAction): string {
     const actionId = this.options.newActionId();
     // Checked against the schema, so a malformed message is a bug caught here, not a refusal.
-    const parsed = tableClientMessageSchema.safeParse({ ...message, actionId });
+    const parsed = tableClientMessageSchema.safeParse({
+      ...message,
+      actionId,
+      ...(message.type === "chat.send" && { clientId: actionId }),
+    });
     if (!parsed.success || !("actionId" in parsed.data)) {
       throw new Error(`invalid table message: ${message.type}`);
     }
@@ -230,11 +243,14 @@ export class TableSocket {
         break;
       case "lobby":
       case "chat.message":
-      case "chat.reaction":
-      case "chat.sticker":
+      case "chat.history":
       case "chat.typing":
+      case "voice.joined":
+      case "voice.subscriptions":
       case "voice.offer":
       case "voice.answer":
+      case "voice.silent":
+      case "voice.away":
       case "voice.muted":
         break;
     }

@@ -8,6 +8,7 @@ const settingsSchema = z.object({
   /** Game sound effects, 0–1 of their own range (always below voice, see `lib/audio`). */
   effectsVolume: z.number().min(0).max(1),
   effectsMuted: z.boolean(),
+  silentMode: z.enum(["off", "quiet", "all"]),
   haptics: z.boolean(),
   fourColourDeck: z.boolean(),
   /** `system` follows `prefers-reduced-motion`; the others override it. */
@@ -18,6 +19,7 @@ export type Settings = z.infer<typeof settingsSchema>;
 export const DEFAULT_SETTINGS: Settings = {
   effectsVolume: 0.5,
   effectsMuted: false,
+  silentMode: "off",
   haptics: true,
   fourColourDeck: false,
   motion: "system",

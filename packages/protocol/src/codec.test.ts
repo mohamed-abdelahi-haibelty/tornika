@@ -32,8 +32,8 @@ describe("message size guard", () => {
     const chat = JSON.stringify({
       type: "chat.send",
       actionId: "a1b2c3d4e5",
-      channel: "table",
-      text: "é".repeat(150),
+      clientId: "a1b2c3d4e5",
+      content: { kind: "text", body: "é".repeat(150) },
     });
     expect(decode(chat, tableClientMessageSchema).ok).toBe(true);
     const padded = JSON.stringify({ type: "voice.join", pad: " ".repeat(5000) });

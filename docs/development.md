@@ -49,8 +49,9 @@ committed.
 Read so far: `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and
 `HASH_SALT` (Worker secrets in staging and production), `BETTER_AUTH_URL` (each
 environment's own address, set in `wrangler.jsonc`; locally `http://localhost:8787`),
-`ADMIN_USER_IDS`, `ALLOWED_ORIGINS`, `E2E` and, in staging, `SFU_APP_ID` and
-`SFU_APP_SECRET` (the voice lab's SFU app). The Google OAuth client (Web application)
+`ADMIN_USER_IDS`, `ALLOWED_ORIGINS` and `E2E`. Put `SFU_APP_ID` and
+`SFU_APP_SECRET` in each environment's Worker secrets for table voice. Staging's lab
+uses the same staging SFU app. The Google OAuth client (Web application)
 lists the production, staging and `localhost:8787` origins and their
 `/api/auth/callback/google` redirect URIs. Tests never read `.dev.vars`: integration runs
 take test-only values from `vitest.config.ts`, e2e runs from `scripts/lib/e2e.ts`. `ALLOWED_ORIGINS` (comma-separated)
@@ -136,6 +137,17 @@ dev` does not. A new inline script needs no manual step: the next build hashes i
 - The first-launch prompt shows once per device (`localStorage` `tornika.howto.v1`);
   remove the key to see it again. The designer's site is `CREDIT_URL` in
   `apps/web/src/lib/config.ts`.
+
+### Table voice and chat
+
+`pnpm test:voice` runs the Chromium fake-microphone specs against a deployed staging
+Worker. The lab and real-table specs exercise live SFU connections. Local integration
+tests mock the SFU HTTP boundary and keep the Worker, Durable Object and WebSockets real.
+
+Chat message history lives in the table's Durable Object SQLite storage. The D1
+moderation migration adds `report` and `user_block`. `POST /api/reports` resolves the
+target and collects evidence at the table. `GET /api/blocks?table=<code>` and
+`POST /api/blocks` load and change account blocks.
 
 ### Static checks
 

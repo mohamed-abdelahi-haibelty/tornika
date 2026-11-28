@@ -1,17 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { ConnectionBanner } from "@/components/connection-banner";
 import { openTable, readHeldSeat, sendTable } from "@/features/table/session";
 import { useTable } from "@/features/table/store";
+import { loadPlayerBlocks } from "@/features/chat/moderation";
 import { useAccount } from "@/features/account/store";
+import { useTableVoice } from "@/lib/voice/table-voice";
+import { useNavigator } from "../navigator";
 import { currentGuest } from "@/lib/guest";
 import { ClosedView, HostClosedSheet } from "./closed-view";
 import { GameView } from "./game-view";
 import { GuestNameView } from "./guest-name-view";
 import { LobbyView } from "./lobby-view";
 import { usePresentError } from "../use-present-error";
+import { VoiceResumePill } from "./voice-controls";
 import { SitView } from "./sit-view";
 
 /** The name is asked once per device, unless this device already sits at the table. */
@@ -43,6 +48,18 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
   const connection = useTable((state) => state.connection);
   const error = useTable((state) => state.error);
   const presentError = usePresentError();
+  const permissionDenied = useTableVoice((state) => state.permissionDenied);
+  useEffect(() => {
+    if (!permissionDenied || role !== "player") return;
+    toast(t("voice.blocked"), {
+      action: {
+        label: t("voice.retest"),
+        onClick: () => {
+          useNavigator.getState().openSheet({ name: "voice" });
+        },
+      },
+    });
+  }, [permissionDenied, role, t]);
 
   useEffect(() => {
     if (!askName) join(code, watch);
@@ -54,6 +71,25 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
     state.me === null ? null : `${state.me.userId}:${String(state.me.guest)}`,
   );
   const seenIdentity = useRef(identity);
+  const roster = useTable((state) =>
+    JSON.stringify(
+      state.lobby?.seats.map((seat) => (seat === null ? null : [seat.userId, seat.name])),
+    ),
+  );
+  useEffect(() => {
+    const table = useTable.getState();
+    if (
+      connection !== "open" ||
+      (role !== "player" && role !== "spectator") ||
+      table.lobby === null
+    )
+      return;
+    const abort = new AbortController();
+    void loadPlayerBlocks(code, table.lobby, identity?.endsWith(":false") === true, abort.signal);
+    return () => {
+      abort.abort();
+    };
+  }, [code, connection, identity, role, roster]);
   useEffect(() => {
     if (identity === seenIdentity.current) return;
     seenIdentity.current = identity;
@@ -65,8 +101,10 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
   useEffect(() => {
     if (error === null) return;
     useTable.setState({ error: null });
-    if (error.code !== "TABLE_FULL") presentError(error.code);
-  }, [error, presentError]);
+    if (error.code === "CHAT_MUTED" && error.until !== undefined) {
+      toast(t("chat.muted", { until: new Date(error.until) }));
+    } else if (error.code !== "TABLE_FULL") presentError(error.code);
+  }, [error, presentError, t]);
 
   if (askName) {
     return (
@@ -92,6 +130,7 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
   const seated = role === "player" || role === "spectator";
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {role === "player" && connection === "open" && <VoiceResumePill />}
       {connection === "reconnecting" && view === null && (
         <div className="absolute inset-x-4 top-[max(env(safe-area-inset-top),--spacing(3))] z-10">
           <ConnectionBanner title={t("connection.lost")} />

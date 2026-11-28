@@ -10,6 +10,7 @@
 import type { BotMemory, GameState, Mode, Seat } from "@tornika/engine";
 import { z } from "zod";
 import type { TableStatus } from "../features/table/lib/lobby";
+import { voiceStateSchema, type VoiceState } from "../features/voice/broker";
 import type { SeatState } from "../features/table/lib/seat-state";
 
 const seatSchema = z.literal([0, 1, 2, 3]);
@@ -224,7 +225,17 @@ export interface NewSeat {
   now: number;
 }
 
+const parkedVoiceSchema = z.object({
+  seat: seatSchema,
+  until: z.number(),
+  payload: z.string().transform((payload) => {
+    const json: unknown = JSON.parse(payload);
+    return voiceStateSchema.parse(json);
+  }),
+});
+
 export class TableStorage {
+  private hasParkedVoice: boolean | null = null;
   constructor(private readonly storage: DurableObjectStorage) {}
 
   private get sql(): SqlStorage {
@@ -446,8 +457,41 @@ export class TableStorage {
     this.sql.exec("DELETE FROM stake_jobs WHERE kind = ? AND match_id = ?", kind, matchId);
   }
 
+  parkVoice(seat: Seat, state: VoiceState, until: number): void {
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS voice_reconnect (
+      seat INTEGER PRIMARY KEY, until INTEGER NOT NULL, payload TEXT NOT NULL
+    )`);
+    this.hasParkedVoice = true;
+    this.sql.exec(
+      "INSERT OR REPLACE INTO voice_reconnect (seat, until, payload) VALUES (?, ?, ?)",
+      seat,
+      until,
+      JSON.stringify(state),
+    );
+  }
+
+  parkedVoice(): { seat: Seat; state: VoiceState; until: number }[] {
+    this.hasParkedVoice ??=
+      this.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'voice_reconnect'")
+        .toArray().length > 0;
+    if (!this.hasParkedVoice) return [];
+    return this.sql
+      .exec("SELECT seat, until, payload FROM voice_reconnect")
+      .toArray()
+      .map((row) => {
+        const { seat, until, payload } = parkedVoiceSchema.parse(row);
+        return { seat, until, state: payload };
+      });
+  }
+
+  removeParkedVoice(seat: Seat): void {
+    this.sql.exec("DELETE FROM voice_reconnect WHERE seat = ?", seat);
+  }
+
   async deleteAll(): Promise<void> {
     await this.storage.deleteAlarm();
     await this.storage.deleteAll();
+    this.hasParkedVoice = false;
   }
 }

@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type LabState, VoiceLab } from "./lab-client";
 import { type LaunchMode, formatResults } from "./results";
-import type { OpusSettings } from "./sdp";
+import type { OpusSettings } from "@/lib/voice/sdp";
 
 /**
  * The staging voice lab (`/lab`, exported only when built with `TORNIKA_LAB=1`). A

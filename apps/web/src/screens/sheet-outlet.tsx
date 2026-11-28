@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -10,6 +11,9 @@ import { NewTableSheet } from "./home/new-table-sheet";
 import { type Sheet as SheetEntry, useNavigator } from "./navigator";
 import { goHome } from "./start";
 import { InviteSheet } from "./table/invite-sheet";
+import { PlayerCard, ReportedSheet, ReportSheet } from "./table/player-card";
+import { ChatSheet } from "./table/chat-sheet";
+import { VoiceSheet } from "./table/voice-controls";
 import { TableSettingsSheet } from "./table/table-settings-sheet";
 import { WalletSheet } from "./wallet/wallet-sheet";
 
@@ -36,6 +40,16 @@ function renderSheet(sheet: SheetEntry) {
       return <InviteSheet />;
     case "tableSettings":
       return <TableSettingsSheet />;
+    case "playerCard":
+      return <PlayerCard target={sheet.target} />;
+    case "report":
+      return <ReportSheet target={sheet.target} />;
+    case "reported":
+      return <ReportedSheet target={sheet.target} />;
+    case "chat":
+      return <ChatSheet focusComposer={sheet.focusComposer ?? false} />;
+    case "voice":
+      return <VoiceSheet />;
     case "signIn":
       return <SignInSheet />;
     case "wallet":
@@ -43,10 +57,34 @@ function renderSheet(sheet: SheetEntry) {
   }
 }
 
+function useChatViewport(active: boolean): { bottom: number; maxHeight: number } | null {
+  const [position, setPosition] = useState<{ bottom: number; maxHeight: number } | null>(null);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!active || viewport === null) return;
+    const update = () => {
+      setPosition({
+        bottom: Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop),
+        maxHeight: viewport.height * 0.64,
+      });
+    };
+    update();
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+    };
+  }, [active]);
+  return active ? position : null;
+}
+
 /** Renders the top bottom sheet; closing it (tap outside, Escape, Android back) pops it. */
 export function SheetOutlet() {
   const sheet = useNavigator((state) => state.sheets.at(-1));
   const closeSheet = useNavigator((state) => state.closeSheet);
+  const chat = sheet?.name === "chat";
+  const position = useChatViewport(chat);
   if (sheet === undefined) return null;
 
   return (
@@ -56,7 +94,17 @@ export function SheetOutlet() {
         if (!open) closeSheet();
       }}
     >
-      <SheetContent aria-describedby={undefined}>{renderSheet(sheet)}</SheetContent>
+      <SheetContent
+        aria-describedby={undefined}
+        onOpenAutoFocus={(event) => {
+          if (sheet.name === "chat" && sheet.focusComposer === true) event.preventDefault();
+        }}
+        {...(chat
+          ? { className: "h-[48dvh]", ...(position === null ? {} : { style: position }) }
+          : {})}
+      >
+        {renderSheet(sheet)}
+      </SheetContent>
     </Sheet>
   );
 }

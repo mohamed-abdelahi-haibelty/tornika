@@ -102,8 +102,13 @@ test.describe("match lifecycle", () => {
     await open(spectator, `/r/${code}?watch`);
     await expect(spectator.getByText(`${en.table.watching} ·`, { exact: false })).toBeVisible();
     await expect(spectator.getByRole("group", { name: en.table.hand })).toHaveCount(0);
-    await expect(spectator.getByRole("button", { name: en.table.play })).toHaveCount(0);
-    await expect(spectator.getByRole("button", { name: en.table.draw })).toHaveCount(0);
+    await expect(spectator.getByRole("button", { name: en.table.play, exact: true })).toHaveCount(
+      0,
+    );
+    await expect(spectator.getByRole("button", { name: en.table.draw, exact: true })).toHaveCount(
+      0,
+    );
+    await expect(spectator.getByRole("button", { name: en.chat.title, exact: true })).toBeVisible();
 
     // A spectator's own socket, driven from the console, cannot act for anyone (Invariant 4).
     const refusal = await spectator.evaluate(

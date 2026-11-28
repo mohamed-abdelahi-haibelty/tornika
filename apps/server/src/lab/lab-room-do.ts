@@ -18,7 +18,7 @@ import {
 } from "@tornika/protocol/lab";
 import { z } from "zod";
 import { logError } from "../lib/log";
-import { SfuError, createSfu } from "./sfu";
+import { SfuError, createSfu } from "../features/voice/sfu-client";
 import { buildSnapshot } from "./snapshot";
 
 /** Per-socket state, kept in the socket attachment so it survives hibernation. */

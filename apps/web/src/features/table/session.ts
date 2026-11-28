@@ -7,9 +7,21 @@ import {
   type TableServerMessage,
 } from "@tornika/protocol";
 import { z } from "zod";
+import { receiveChat, resetChat } from "@/features/chat/store";
 import { currentGuest, guestIdentity } from "@/lib/guest";
 import { ensureSession } from "@/lib/session";
 import { type OutgoingAction, TableSocket } from "@/lib/ws";
+import {
+  bindVoiceSocket,
+  interruptTableVoice,
+  leaveTableVoice,
+  networkChanged,
+  receiveTableVoice,
+  resumeTableVoice,
+  tableAudioDeviceChanged,
+  voiceResumeKey,
+  voiceSocketLost,
+} from "@/lib/voice/table-voice";
 import { releaseWakeLock } from "@/lib/wake-lock";
 import type { Mode } from "./seats";
 import { animateOwnPlay, followTableUpdate, resetAnimations } from "./animations";
@@ -65,23 +77,33 @@ function listen(client: TableSocket): () => void {
     client.suspend();
   };
   const online = () => {
+    networkChanged();
     client.resume();
   };
   const visibility = () => {
     if (document.visibilityState === "hidden") {
       hiddenAt = Date.now();
+      interruptTableVoice();
       return;
     }
-    if (hiddenAt !== null && Date.now() - hiddenAt >= RESUME_AFTER_HIDDEN_MS) client.reconnectNow();
+    if (hiddenAt !== null && Date.now() - hiddenAt >= RESUME_AFTER_HIDDEN_MS) {
+      client.reconnectNow();
+    } else {
+      resumeTableVoice();
+    }
     hiddenAt = null;
   };
   window.addEventListener("offline", offline);
   window.addEventListener("online", online);
   document.addEventListener("visibilitychange", visibility);
+  const nav: { mediaDevices?: MediaDevices } = navigator;
+  const devices = nav.mediaDevices;
+  devices?.addEventListener("devicechange", tableAudioDeviceChanged);
   return () => {
     window.removeEventListener("offline", offline);
     window.removeEventListener("online", online);
     document.removeEventListener("visibilitychange", visibility);
+    devices?.removeEventListener("devicechange", tableAudioDeviceChanged);
   };
 }
 
@@ -120,6 +142,8 @@ function rememberSeat(): void {
  * for that table is sent in `hello`, so the seat comes back.
  */
 export function openTable(code: string): void {
+  leaveTableVoice();
+  resetChat();
   socket?.close();
   unlisten?.();
   const held = readHeldSeat();
@@ -133,7 +157,9 @@ export function openTable(code: string): void {
     hello: () => {
       const guest = currentGuest();
       const { seatToken } = useTable.getState();
+      const voiceResume = voiceResumeKey();
       return {
+        ...(voiceResume === undefined ? {} : { voiceResume }),
         ...(guest === null ? {} : { guest: guestIdentity(guest) }),
         ...(seatToken === null ? {} : { seatToken }),
       };
@@ -143,9 +169,12 @@ export function openTable(code: string): void {
     },
     onStatus: (connection) => {
       useTable.setState({ connection });
+      if (connection === "reconnecting") voiceSocketLost();
+      if (connection === "closed") leaveTableVoice();
     },
   });
   socket = client;
+  bindVoiceSocket((message) => client.signal(message));
   unlisten = listen(client);
   void ensureSession().then(() => {
     // Another table may have been opened meanwhile; without a session `hello` is refused.
@@ -166,7 +195,17 @@ export function receiveTableMessage(
   const before = useTable.getState();
   useTable.setState({ ...reduceTable(before, message), pending });
   followTableUpdate(before, useTable.getState(), message);
-  rememberSeat();
+  receiveTableVoice(message);
+  receiveChat(message, useTable.getState().seat);
+  if (message.type === "snapshot" || (message.type === "lobby" && before.view === null)) {
+    resumeTableVoice();
+  }
+  if (message.type === "welcome" || message.type === "lobby" || message.type === "error")
+    rememberSeat();
+}
+
+export function signalTable(message: Parameters<TableSocket["signal"]>[0]): boolean {
+  return socket?.signal(message) ?? false;
 }
 
 /** Sends a table message; `null` when no table is open. */
@@ -221,6 +260,8 @@ export function sendAndSettle(message: OutgoingAction): Promise<void> {
 
 /** Leaves the table screen: the socket closes; a held seat stays held (never a Leave). */
 export function closeTable(): void {
+  leaveTableVoice();
+  resetChat();
   socket?.close();
   socket = null;
   unlisten?.();

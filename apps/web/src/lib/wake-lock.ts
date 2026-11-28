@@ -2,13 +2,21 @@
 let sentinel: WakeLockSentinel | null = null;
 let wanted = false;
 let listening = false;
+let generation = 0;
 
 function request(win: Window): void {
   if (!("wakeLock" in win.navigator)) return;
+  const requestedFor = ++generation;
   win.navigator.wakeLock
     .request("screen")
-    .then((lock) => {
+    .then(async (lock) => {
+      if (!wanted || requestedFor !== generation) {
+        await lock.release();
+        return;
+      }
+      const previous = sentinel;
       sentinel = lock;
+      if (previous !== null && previous !== lock) await previous.release();
     })
     .catch(() => {
       // Refused (battery saver, not visible): the game works without it.
@@ -32,6 +40,7 @@ export function requestWakeLock(win: Window = window): void {
 /** Lets the screen sleep again (the player left the table). */
 export function releaseWakeLock(): void {
   wanted = false;
+  generation++;
   sentinel?.release().catch(() => undefined);
   sentinel = null;
 }

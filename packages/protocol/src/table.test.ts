@@ -9,6 +9,7 @@ import {
 } from "./table";
 
 const ACTION_ID = "a1b2c3d4e5";
+const EXCHANGE = "00000000-0000-4000-8000-000000000000";
 const SDP = "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n";
 const view = project(newMatch({ mode: "2v2", dealerSeat: 0, rng: createSeededRng(3) }), 1);
 
@@ -20,8 +21,9 @@ const clientSamples: Record<string, Sample> = {
       guest: { name: "Mona", avatar: "yuki-1" },
       seatToken: "0".repeat(32),
       lastVersion: 3,
+      voiceResume: EXCHANGE,
     },
-    optional: ["guest", "seatToken", "lastVersion"],
+    optional: ["guest", "seatToken", "lastVersion", "voiceResume"],
   },
   sit: { message: { type: "sit", actionId: ACTION_ID, seat: 2 } },
   stand: { message: { type: "stand", actionId: ACTION_ID } },
@@ -41,18 +43,36 @@ const clientSamples: Record<string, Sample> = {
   rematch: { message: { type: "rematch", actionId: ACTION_ID } },
   leave: { message: { type: "leave", actionId: ACTION_ID } },
   "chat.send": {
-    message: { type: "chat.send", actionId: ACTION_ID, channel: "table", text: "مرحبا" },
-  },
-  "chat.react": { message: { type: "chat.react", actionId: ACTION_ID, reaction: 5 } },
-  "chat.sticker": {
-    message: { type: "chat.sticker", actionId: ACTION_ID, pack: "starter", sticker: 3 },
+    message: {
+      type: "chat.send",
+      actionId: ACTION_ID,
+      clientId: ACTION_ID,
+      content: { kind: "text", body: "Hi" },
+    },
   },
   "chat.typing": { message: { type: "chat.typing" } },
   "voice.join": { message: { type: "voice.join" } },
+  "voice.leave": { message: { type: "voice.leave" } },
+  "voice.restart": { message: { type: "voice.restart" } },
+  "voice.published": {
+    message: { type: "voice.published", exchange: "00000000-0000-4000-8000-000000000000" },
+  },
   "voice.offer": { message: { type: "voice.offer", session: "publish", sdp: SDP } },
   "voice.answer": { message: { type: "voice.answer", session: "receive", sdp: SDP } },
   "voice.subscriptions": { message: { type: "voice.subscriptions", seats: [0, 2] } },
   "voice.muted": { message: { type: "voice.muted", muted: true } },
+  "voice.away": { message: { type: "voice.away", away: true } },
+  "voice.silent": { message: { type: "voice.silent", silent: true } },
+  "voice.telemetry": {
+    message: {
+      type: "voice.telemetry",
+      rttMs: 30,
+      jitterMs: 150,
+      packetsLost: 0,
+      concealedSamples: null,
+      recoveryMs: 800,
+    },
+  },
   telemetry: {
     message: { type: "telemetry", report: { kind: "launch", readyMs: 900, returning: true } },
   },
@@ -106,19 +126,28 @@ const serverSamples: Record<string, Sample> = {
   "chat.message": {
     message: {
       type: "chat.message",
-      id: "m1",
-      channel: "spectators",
-      from: { seat: null, name: "Guest 7" },
-      text: "hello",
-      at: 1_764_000_000_000,
+      message: {
+        id: EXCHANGE,
+        channel: "table",
+        from: { seat: 1, name: "Mona", userId: null },
+        at: 100,
+        content: { kind: "text", body: "مرحبا" },
+      },
     },
   },
-  "chat.reaction": { message: { type: "chat.reaction", seat: 1, reaction: 0 } },
-  "chat.sticker": { message: { type: "chat.sticker", seat: 1, pack: "starter", sticker: 0 } },
+  "chat.history": { message: { type: "chat.history", reset: true, messages: [] } },
   "chat.typing": { message: { type: "chat.typing", seat: 3 } },
+  "voice.joined": {
+    message: { type: "voice.joined", publish: true, receive: true, resume: EXCHANGE },
+  },
+  "voice.subscriptions": {
+    message: { type: "voice.subscriptions", tracks: [{ seat: 1, mid: "0" }] },
+  },
   "voice.offer": { message: { type: "voice.offer", session: "receive", sdp: SDP } },
   "voice.answer": { message: { type: "voice.answer", session: "publish", sdp: SDP } },
   "voice.muted": { message: { type: "voice.muted", seat: 2, muted: false } },
+  "voice.away": { message: { type: "voice.away", seat: 2, away: false } },
+  "voice.silent": { message: { type: "voice.silent", seat: 2, silent: true } },
 };
 
 checkSamples("table client messages", tableClientMessageSchema, clientSamples);
@@ -156,8 +185,8 @@ describe("table message details", () => {
       tableClientMessageSchema.safeParse({
         type: "chat.send",
         actionId: ACTION_ID,
-        channel: "table",
-        text: "x".repeat(201),
+        clientId: ACTION_ID,
+        content: { kind: "text", body: "x".repeat(201) },
       }).success,
     ).toBe(false);
     expect(
@@ -176,14 +205,14 @@ describe("table message details", () => {
   });
 
   it("R13.1 there is no private team channel: chat goes to the table or the spectators", () => {
-    const chat = (channel: string) => ({
+    const chat = {
       type: "chat.send",
       actionId: ACTION_ID,
-      channel,
-      text: "hi",
-    });
-    expect(tableClientMessageSchema.safeParse(chat("table")).success).toBe(true);
-    expect(tableClientMessageSchema.safeParse(chat("team")).success).toBe(false);
+      clientId: ACTION_ID,
+      content: { kind: "text", body: "hi" },
+    };
+    expect(tableClientMessageSchema.safeParse(chat).success).toBe(true);
+    expect(tableClientMessageSchema.safeParse({ ...chat, channel: "team" }).success).toBe(false);
   });
 
   it("a private stake is Friendly or a multiple of 100 from 100 to 1,000,000", () => {

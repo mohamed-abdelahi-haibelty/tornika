@@ -9,7 +9,7 @@ export const FLAGS = {
   /** Haptic feedback on iPhone (the vibration API is missing there; a fallback is planned). */
   iosHaptics: false,
   /** Spectators hear the table's voice. */
-  spectatorAudio: false,
+  spectatorAudio: true,
   /** Quick play against strangers at a stake tier. */
   quickPlay: false,
   /** Web Push notifications. */
@@ -168,3 +168,16 @@ export const SESSION = { expiresInS: 30 * 24 * 60 * 60, updateAgeS: 24 * 60 * 60
 
 /** Chat history kept while the table lives (P18). */
 export const CHAT_HISTORY = 100;
+
+/** The six table reactions from the design. */
+export const CHAT_REACTIONS = ["😂", "👏", "🔥", "😮", "😠", "❤️"] as const;
+/** Starter stickers use the free character's approved expression artwork. */
+export const STARTER_STICKERS = [
+  "neutral",
+  "laughing",
+  "surprised",
+  "talking",
+  "smug",
+  "annoyed",
+] as const;
+export const CHAT_HISTORY_BATCH = 4;

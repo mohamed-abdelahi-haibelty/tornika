@@ -14,6 +14,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Pile } from "@/features/table/components/pile";
 import { PlayableHand } from "@/features/table/components/playable-hand";
+import { SilentButton } from "./silent-button";
+import { PlayerCardTrigger } from "./player-card";
+import { ChatButton } from "./chat-sheet";
+import { ChatOverlays } from "./chat-overlays";
+import { VoiceButton } from "./voice-controls";
+import { microphoneBadge, useTableVoice } from "@/lib/voice/table-voice";
 import { SeatAvatar } from "@/features/table/components/seat-avatar";
 import { SuitBadge } from "@/features/table/components/suit-badge";
 import { Pot } from "@/features/table/components/pot";
@@ -173,25 +179,60 @@ export function GameView({
       : t("table.teamWins", { first: nameOf(first), second: nameOf(second) });
   })();
 
+  const voice = useTableVoice();
+
   const seatAvatar = (seat: Seat, size: "top" | "side" | "me") => {
     const who = seated(lobby, seat);
     const occupant = lobby.seats[seat];
+    const mic = microphoneBadge(voice, seat);
     return (
-      <SeatAvatar
-        character={who.character}
-        expression={faces[seat] ?? "neutral"}
-        name={who.name}
-        size={size}
-        team={team(seat)}
-        turn={activeSeat === seat}
-        attacked={view.pendingAttack === seat && view.winner === null}
-        asleep={slept?.seat === seat}
-        presence={
-          occupant?.bot === true ? "away" : occupant?.connected === false ? "offline" : "connected"
-        }
-        labels={{ away: t("table.botPlaying"), offline: t("table.away") }}
-        {...(view.lastCardCalled[seat] === true && { lastCard: t("table.lastCardCalled") })}
-      />
+      <span className="relative inline-flex shrink-0">
+        <ChatOverlays
+          seat={seat}
+          name={who.name}
+          at={
+            size === "top"
+              ? "top"
+              : size === "me"
+                ? "left"
+                : seatPosition(seat, viewer, mode) === "left"
+                  ? "left"
+                  : "right"
+          }
+        />
+        <PlayerCardTrigger seat={seat} name={who.name}>
+          <SeatAvatar
+            character={who.character}
+            expression={voice.speaking.includes(seat) ? "talking" : (faces[seat] ?? "neutral")}
+            name={who.name}
+            size={size}
+            team={team(seat)}
+            turn={activeSeat === seat}
+            speaking={voice.speaking.includes(seat)}
+            silent={voice.silentSeats[seat] === true}
+            {...(mic !== undefined && { mic })}
+            attacked={view.pendingAttack === seat && view.winner === null}
+            asleep={slept?.seat === seat}
+            presence={
+              occupant?.bot === true || voice.awaySeats[seat]
+                ? "away"
+                : occupant?.connected === false
+                  ? "offline"
+                  : "connected"
+            }
+            labels={{
+              away: occupant?.bot === true ? t("table.botPlaying") : t("voice.away"),
+              offline: t("table.away"),
+              silent: t("silent.title"),
+              micOff: t("voice.micOff"),
+              micOn: t("voice.micOn"),
+              noMic: t("voice.noMic"),
+              connecting: t("voice.connecting"),
+            }}
+            {...(view.lastCardCalled[seat] === true && { lastCard: t("table.lastCardCalled") })}
+          />
+        </PlayerCardTrigger>
+      </span>
     );
   };
 
@@ -336,9 +377,9 @@ export function GameView({
         className="absolute left-1/2 h-211 w-97.5 origin-top"
         style={{ top: stage.top, transform: `translateX(-50%) scale(${String(stage.scale)})` }}
       >
-        <header className="absolute inset-x-4 top-11.75 flex h-12 items-center gap-3">
+        <header className="absolute inset-x-4 top-11.75 flex h-12 items-center gap-1.5">
           <Wordmark className="text-h2" />
-          <Badge dir="auto" variant="dark" className="h-8 px-3 text-small">
+          <Badge dir="auto" variant="dark" className="h-8 px-2 text-caption whitespace-nowrap">
             {t(mode === "1v1" ? "table.modes.oneVsOne" : "table.modes.twoVsTwo")} ·{" "}
             {stake === 0 ? (
               t("lobby.friendly")
@@ -346,6 +387,7 @@ export function GameView({
               <CoinAmount value={stake} locale={locale} className="font-bold text-gold-text" />
             )}
           </Badge>
+          {viewer !== null && <SilentButton />}
           {viewer !== null && <LeaveButton stake={view.winner === null ? stake : 0} />}
           <Button
             variant="ghost"
@@ -616,6 +658,10 @@ export function GameView({
           aria-label={t("table.controls")}
           className="absolute inset-x-2 top-188.5 flex h-13.5 items-center justify-end rounded-xl border border-line bg-surface/80 px-1.5"
         >
+          {viewer !== null && <VoiceButton />}
+          <div className="me-auto">
+            <ChatButton />
+          </div>
           {viewer === null ? (
             <SpectatorBar count={lobby.spectators} />
           ) : paused ? (
