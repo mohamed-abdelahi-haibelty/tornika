@@ -113,6 +113,8 @@ export const profile = sqliteTable(
     blockedAt: integer("blocked_at"),
     blockedUntil: integer("blocked_until"),
     blockReason: text("block_reason"),
+    /** 1 when the player chose not to appear on the leaderboards (Settings). */
+    leaderboardHidden: integer("leaderboard_hidden").notNull().default(0),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },
@@ -125,6 +127,7 @@ export const profile = sqliteTable(
     check("profile_xp_check", sql`${t.xp} >= 0`),
     check("profile_level_check", sql`${t.level} >= 1`),
     check("profile_counts_check", sql`${t.matchesPlayed} >= 0 AND ${t.wins} >= 0`),
+    index("profile_wins_idx").on(t.wins),
   ],
 );
 
@@ -434,5 +437,22 @@ export const ownedItem = sqliteTable(
   (t) => [
     primaryKey({ columns: [t.userId, t.itemId] }),
     check("owned_item_source_check", sql`${t.source} IN ('free', 'level', 'shop', 'achievement')`),
+  ],
+);
+
+/** Net coins won per player and ISO week (story P34, Interpretation 11); may be negative. */
+export const weeklyScore = sqliteTable(
+  "weekly_score",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    isoWeek: text("iso_week").notNull(),
+    coinsWon: integer("coins_won").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.isoWeek] }),
+    index("weekly_score_board_idx").on(t.isoWeek, sql`${t.coinsWon} DESC`),
   ],
 );

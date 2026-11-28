@@ -78,6 +78,13 @@
       "when": 1795892878292,
       "tag": "0010_progress_backfill",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1795898228280,
+      "tag": "0011_leaderboards",
+      "breakpoints": true
     }
   ]
 }
