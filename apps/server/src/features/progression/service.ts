@@ -7,6 +7,7 @@
  * other (the loser of that race reads again). Practice and guests never count
  * (Interpretation 8, Invariant 9).
  */
+import { type Progress, progressSchema } from "@tornika/protocol";
 import { PROGRESSION } from "@tornika/protocol/config";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Db } from "../../lib/db";
@@ -24,7 +25,7 @@ import { missionReward } from "../economy/lib/ledger";
 import { ledgerSteps, userAccountId } from "../economy/service";
 import { utcDay } from "../economy/lib/grants";
 import { emptySeatFacts, type SeatFacts } from "./lib/match-facts";
-import { dailyMissions, MISSIONS, type MissionKey } from "./lib/missions";
+import { dailyMissions } from "./lib/missions";
 import {
   freshMissions,
   progressAfterMatch,
@@ -263,24 +264,8 @@ function writeSteps(
   return [marker, player, ...rewards, ...missions, ...items, ...badges];
 }
 
-export interface ProgressView {
-  level: number;
-  xp: number;
-  xpIntoLevel: number;
-  xpForNext: number;
-  missions: {
-    slot: number;
-    key: MissionKey;
-    progress: number;
-    target: number;
-    completed: boolean;
-    reward: number;
-  }[];
-  achievements: { key: string; unlockedAt: number }[];
-}
-
 /** `GET /api/progress`: level, XP to the next level, today's missions and achievements. */
-export async function getProgress(db: Db, userId: string, now = Date.now()): Promise<ProgressView> {
+export async function getProgress(db: Db, userId: string, now = Date.now()): Promise<Progress> {
   const day = utcDay(now);
   const [[player], missions, unlocked] = await Promise.all([
     db.select({ xp: profile.xp }).from(profile).where(eq(profile.userId, userId)),
@@ -292,17 +277,18 @@ export async function getProgress(db: Db, userId: string, now = Date.now()): Pro
       .orderBy(achievementUnlock.unlockedAt),
   ]);
   const xp = player?.xp ?? 0;
-  return {
+  return progressSchema.parse({
     ...levelProgress(xp),
     xp,
+    day,
     missions: missions.map((m) => ({
       slot: m.slot,
       key: m.key,
       progress: m.progress,
-      target: MISSIONS[m.key].target,
+      target: m.target,
       completed: m.completed,
       reward: PROGRESSION.missionReward,
     })),
     achievements: unlocked,
-  };
+  });
 }

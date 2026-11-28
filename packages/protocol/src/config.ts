@@ -96,6 +96,27 @@ export const PROGRESSION = {
   missionReward: 500,
 } as const;
 
+/** The daily mission pool (Interpretation 7); the phone names each with a catalogue key. */
+export const MISSION_KEYS = [
+  "valet_win",
+  "counter_ace",
+  "play_3",
+  "win_2",
+  "staked_finish",
+  "win_2v2",
+] as const;
+
+/** The achievements (Interpretation 9), in badge order. */
+export const ACHIEVEMENT_KEYS = [
+  "first_win",
+  "wins_10",
+  "wins_100",
+  "four_aces",
+  "big_table",
+  "streak_7",
+  "friends_10",
+] as const;
+
 /** Shop prices in coins (Interpretation 10). */
 export const SHOP_PRICES = {
   avatar: 5_000,

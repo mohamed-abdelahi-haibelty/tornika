@@ -3,21 +3,22 @@
  * ones per user and UTC day, each paying 500 coins once. Pure: the assignment is a
  * function of the user ID and the day, so it is the same every time that day.
  */
-import { PROGRESSION } from "@tornika/protocol/config";
+import { MISSION_KEYS, PROGRESSION } from "@tornika/protocol/config";
 import type { SeatSummary } from "./summary";
 
-export const MISSIONS = {
+export type MissionKey = (typeof MISSION_KEYS)[number];
+
+export { MISSION_KEYS };
+
+/** How many times each template must happen to complete it. */
+export const MISSIONS: Readonly<Record<MissionKey, { target: number }>> = {
   valet_win: { target: 1 },
   counter_ace: { target: 1 },
   play_3: { target: 3 },
   win_2: { target: 2 },
   staked_finish: { target: 1 },
   win_2v2: { target: 1 },
-} as const;
-
-export type MissionKey = keyof typeof MISSIONS;
-
-export const MISSION_KEYS = Object.keys(MISSIONS) as MissionKey[];
+};
 
 /** 32-bit FNV-1a: a stable, well-spread hash of a short string. */
 function fnv1a(text: string): number {

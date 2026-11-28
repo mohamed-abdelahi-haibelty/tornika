@@ -3,17 +3,10 @@
  * with the (`user_id`, `achievement_key`) primary key. Kaboot has no achievement until the
  * rules define it (open question 9).
  */
+import { ACHIEVEMENT_KEYS } from "@tornika/protocol/config";
 import type { SeatSummary } from "./summary";
 
-export const ACHIEVEMENT_KEYS = [
-  "first_win",
-  "wins_10",
-  "wins_100",
-  "four_aces",
-  "big_table",
-  "streak_7",
-  "friends_10",
-] as const;
+export { ACHIEVEMENT_KEYS };
 
 export type AchievementKey = (typeof ACHIEVEMENT_KEYS)[number];
 

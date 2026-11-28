@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { tableCodeSchema } from "./hub";
-import { AVATARS, LANGUAGES, LEDGER_TXN_KINDS } from "./config";
+import {
+  ACHIEVEMENT_KEYS,
+  AVATARS,
+  LANGUAGES,
+  LEDGER_TXN_KINDS,
+  MISSION_KEYS,
+  PROGRESSION,
+} from "./config";
 import { modeSchema } from "./primitives";
 import { stakeSchema } from "./table";
 
@@ -81,6 +88,33 @@ export const walletSummarySchema = z.strictObject({
   rescue: z.strictObject({ available: z.boolean(), amount: coinsSchema }),
 });
 export type WalletSummary = z.infer<typeof walletSummarySchema>;
+
+/** `GET /api/progress`: level, XP to the next level, today's missions, achievements. */
+export const progressSchema = z.strictObject({
+  level: z.number().int().min(1),
+  xp: z.number().int().min(0),
+  /** XP earned inside the current level, and the XP the whole level spans. */
+  xpIntoLevel: z.number().int().min(0),
+  xpForNext: z.number().int().min(1),
+  missions: z
+    .array(
+      z.strictObject({
+        slot: z.number().int().min(0).max(2),
+        key: z.enum(MISSION_KEYS),
+        progress: z.number().int().min(0),
+        target: z.number().int().min(1),
+        completed: z.boolean(),
+        reward: coinsSchema,
+      }),
+    )
+    .length(PROGRESSION.missionsPerDay),
+  /** The UTC day these missions belong to, `YYYY-MM-DD`. */
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  achievements: z.array(
+    z.strictObject({ key: z.enum(ACHIEVEMENT_KEYS), unlockedAt: z.number().int().min(0) }),
+  ),
+});
+export type Progress = z.infer<typeof progressSchema>;
 
 /** `POST /api/wallet/daily-bonus` and `POST /api/wallet/rescue`: what was granted. */
 export const claimResponseSchema = z.strictObject({

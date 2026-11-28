@@ -77,7 +77,7 @@ describe("progress after a match (P30–P32)", () => {
     fc.assert(
       fc.property(
         fc.array(summaryArb, { minLength: 1, maxLength: 60 }),
-        fc.shuffledSubarray(MISSION_KEYS, { minLength: 3, maxLength: 3 }),
+        fc.shuffledSubarray([...MISSION_KEYS], { minLength: 3, maxLength: 3 }),
         (matches, keys) => {
           let progress = start({ missions: freshMissions(keys) });
           const unlocked: string[] = [];

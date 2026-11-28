@@ -7,6 +7,19 @@ import { closeAll, play, seatPlayers, signInAs, t, uniqueName } from "./table-dr
 const en = messages.en;
 
 /** The Home wallet chip, by its accessible name ("Wallet: 10,000 coins"). */
+/** The account's progress (`/api/progress`): XP and today's missions. */
+async function progress(
+  page: Page,
+): Promise<{ xp: number; missions: { completed: boolean; reward: number }[] }> {
+  return page.evaluate(async () => {
+    const response = await fetch("/api/progress");
+    return (await response.json()) as {
+      xp: number;
+      missions: { completed: boolean; reward: number }[];
+    };
+  });
+}
+
 function chip(page: Page, amount: string) {
   return page.getByRole("button", { name: en.wallet.chip.replace("{amount}", amount) });
 }
@@ -70,8 +83,16 @@ test.describe("coins on screen", () => {
             (won ? en.table.coinsWon : en.table.coinsLost).replace("{amount}", "5,000"),
           ),
         ).toBeAttached();
+        // A finished match can also complete one of today's missions (500 each); wait
+        // until its progress is written, then read what the missions paid.
+        await expect.poll(async () => (await progress(page)).xp).toBeGreaterThan(0);
+        const rewards = (await progress(page)).missions.reduce(
+          (sum, m) => sum + (m.completed ? m.reward : 0),
+          0,
+        );
         await page.getByRole("button", { name: t("en").table.home, exact: true }).click();
-        await expect(chip(page, won ? "15,000" : "5,000")).toBeVisible();
+        const expected = (won ? 15_000 : 5_000) + rewards;
+        await expect(chip(page, expected.toLocaleString("en-US"))).toBeVisible();
       }
       await closeAll(players);
     },

@@ -19,6 +19,7 @@ import {
 } from "./features/economy/routes";
 import { reconcile } from "./features/economy/service";
 import { pruneQuickPairs } from "./features/matchmaking/service";
+import { getProgressRoute } from "./features/progression/routes";
 import { pushRoute } from "./features/push/routes";
 import { handleHubSocket, socialRoute } from "./features/social/routes";
 import { createTable, handleTableSocket } from "./features/table/routes";
@@ -99,6 +100,10 @@ async function routeApi(request: Request, env: Env, ref: string): Promise<Respon
 
   if (pathname === "/api/push/config" || pathname === "/api/push/subscribe") {
     return pushRoute(request, env, pathname);
+  }
+
+  if (pathname === "/api/progress" && method === "GET") {
+    return getProgressRoute(request, env);
   }
 
   if (pathname === "/api/wallet" && method === "GET") {
