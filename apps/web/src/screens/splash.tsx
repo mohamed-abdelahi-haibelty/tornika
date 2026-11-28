@@ -15,7 +15,7 @@ import fr from "@/i18n/fr.json";
  */
 const SPLASH_CSS = `
 #splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .25s var(--ease-out),visibility 0s linear .25s}
-html[data-ready] #splash{opacity:0;visibility:hidden}
+html[data-ready] #splash{opacity:0;visibility:hidden;pointer-events:none}
 #splash .cards{position:relative;width:170px;height:150px}
 #splash .cards img{position:absolute;width:84px;height:122px;border-radius:var(--radius-sm);box-shadow:var(--shadow-card)}
 #splash .words{height:88px}
