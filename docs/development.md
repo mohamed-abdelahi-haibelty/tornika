@@ -273,7 +273,9 @@ the wrangler `staging` environment, whose entry adds the voice lab and binds
 `cloudflare:test` resets a Durable Object's memory to test hibernation and reconnects.
 
 To exercise sending coins locally, the test sign-in accepts `transferReady=1` to
-create an eligible sender. The route is available only in the local test environment.
+create an eligible sender, and `extraCoins=<n>` to post extra coins through the ledger
+(so a spec can afford a shop item). The route is available only in the local test
+environment.
 
 ## Quality gate
 

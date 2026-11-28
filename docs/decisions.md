@@ -977,3 +977,56 @@ Continue as a guest (then the character). The guest-name step of an invite link 
 offers Sign in, and Google sign-in comes back to that same link. Signing in starts from
 a default guest on the device, because the sign-up limits and account linking rely on
 the device identity; an account shows its own name and character at tables.
+
+## 2026-11-28 — Progression is written in the same batch as its coin rewards
+
+Each player's progress after a match is one guarded D1 batch. It holds the match marker,
+XP, missions with their ledger rewards, level unlocks, achievements and the weekly
+score. Two separate writes were rejected, because a crash between them could leave a
+mission completed but unpaid. The batch is guarded by the seat's marker, so a retry
+changes nothing. It is also guarded by the XP as read, so two matches ending together
+cannot overwrite each other. The ledger statements still come from the economy service.
+
+## 2026-11-28 — Who counts for progression
+
+Only seats that won or lost count: a player who pressed Leave finished nothing. A match
+counts only with at least two people. Practice and guests never count. The weekly board
+follows the same rule. Kaboot gives no XP bonus and no achievement until the rules
+define it. The step file's "win a 10,000 pot" achievement follows the written
+interpretation instead: win at a table of 100,000 or more.
+
+## 2026-11-28 — Level rewards and the shop's first catalogue (owner)
+
+The owner chose a small level ladder: Sage frame at level 5, Midnight card back at 10,
+Night frame at 15 and Gold frame at 20. These stay buyable before then. The shop sells
+card backs and frames only. Table themes and sticker packs show "Coming soon" until
+their art exists, rather than placeholder items. Ember needs level 55, as in the design.
+The free defaults (classic back, copper frame) are owned rows for accounts, granted at
+sign-in and backfilled by migration 0012. Guests own nothing.
+
+## 2026-11-28 — Missions are chosen by hash, stored only once they move
+
+The day's three missions are the six templates ranked by a hash of the user, the day
+and the template. The same user and day always get the same three without a write.
+Rows are written by the first match that moves them, and the progress view fills in
+the missing slots at 0.
+
+## 2026-11-28 — Leaderboard opt-out (owner) and caching
+
+The owner asked for a Settings switch to stay off the leaderboards. It is on by
+default, and when off the player leaves both the global and the friends boards and is
+told so. Global board rows are cached at the edge for 60 seconds under a key that holds
+no user data. The caller's own rank is computed per request and never cached.
+
+## 2026-11-28 — Equipped looks at the table
+
+The equipped card back shows on that player's cards at the table. The equipped frame
+shows on the player card and profiles, not on the table seats, whose rings already show
+the team colours. The table keeps looks in its own small table, created on first use,
+so tables stored before the change keep working.
+
+## 2026-11-28 — Match counters from recorded matches
+
+`profile.wins` and `matches_played` now come from the progression batch. Migration 0010
+filled them from the matches recorded before, counting only finished matches between
+people, so no one's win count dropped to zero.

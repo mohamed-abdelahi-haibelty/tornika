@@ -130,6 +130,32 @@ friends can be partners. The server plays a timed-out turn after 30 seconds. Aft
 20 seconds of searching, the player can keep waiting or play a free match against
 labelled bots. Practice leaves coins and progression intact.
 
+Every finished match between people moves each signed-in player forward. A finished
+match gives 10 XP and a win 15 more. Level L to L+1 takes 100 × L more XP. Reaching
+level 5, 10, 15 and 20 unlocks the Sage frame, the Midnight card back, the Night frame
+and the Gold frame. Each UTC day brings three missions from a pool of six (win with a
+Valet as the last card, counter an Ace attack, play 3 matches, win 2 matches, finish a
+staked match, win a 2v2 match). Each completed mission pays 500 coins once. Seven
+achievements unlock once each: first win, 10 wins, 100 wins, surviving a 4-Ace chain,
+winning at a 100,000 table, a 7-day bonus streak and 10 friends. Practice games, matches
+against bots only, guests, and players who pressed Leave never count.
+
+Profile shows the level, the XP bar, wins, win rate, biggest pot and badges. Missions &
+badges lists today's missions and when new ones arrive. The results sheet shows the XP
+gained beside the coins and each mission the match completed. A level-up card and
+badge toasts follow. The daily greeting lists today's missions. Player cards show the
+same stats and badges.
+
+The Leaderboard tab shows this week's coins won from staked matches (resetting Monday
+00:00 UTC) and all-time wins, globally or among friends, with the player's own rank
+pinned. A Settings switch, on by default, lets a player leave every board.
+
+The Shop sells card backs (15,000 coins) and frames (10,000 coins). Ember waits for
+level 55. An item is paid for once, and never when a level already unlocked it. Owned
+items are worn from the Shop or Edit profile. Other players see a player's card back
+on that player's cards at the table, and their frame on the player card and profile.
+Table themes and sticker packs show "Coming soon" until their art exists.
+
 ## Planned
 
 - **The game**: the full Tornika rules enforced by the server, in 1v1 and 2v2; every
@@ -140,8 +166,8 @@ labelled bots. Practice leaves coins and progression intact.
 - **Accounts**: play at once as a guest, or sign in with Google or a passkey (no password: it cannot be hashed safely within the free plan's CPU limit), and pick a username as a public handle;
   upgrade a guest without losing anything; recovery through the linked Google account
   or passkey, no email.
-- **Progression**: XP and levels, daily missions, achievements, weekly and all-time
-  leaderboards, and a shop of avatars, frames, card backs, table themes and stickers.
+- **Shop art**: table themes and sticker packs, and final art for the card backs and
+  frames (today tinted and gradient placeholders).
 - **Care**: moderation tools for the owner, account deletion, and a privacy page.
 - **Languages and access**: Arabic, French and English complete at launch; WCAG 2.2 AA;
   suits by shape and colour, an optional four-colour deck, reduced motion.

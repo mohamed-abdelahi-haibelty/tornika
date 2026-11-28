@@ -38,7 +38,10 @@ Arabic (right-to-left), French and English.
 > Tornika can be installed on Android and iPhone. Home opens offline and offers restarts
 > between matches. Players can opt into notifications for table invites, friend requests
 > and received coins. Quick play matches accounts by mode and stake tier, with 30-second
-> turns and a free bot practice offer after 20 seconds.
+> turns and a free bot practice offer after 20 seconds. Finished matches give XP and
+> levels that unlock frames and card backs, three daily missions that pay coins, and
+> achievement badges. Weekly and all-time leaderboards are global or among friends, with
+> an opt-out in Settings. A shop sells card backs and frames with coins.
 > See [Product](docs/product.md) for the roadmap.
 
 ## Stack
