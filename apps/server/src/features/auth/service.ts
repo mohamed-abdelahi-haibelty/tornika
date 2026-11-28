@@ -6,6 +6,8 @@ import { getDb } from "../../lib/db";
 import { passkey, user } from "../../lib/db/auth-schema";
 import { matchPlayer, profile, signupEvent } from "../../lib/db/schema";
 import { closeUserAccount, grantStartingCoins } from "../economy/service";
+import { equipped } from "../shop/lib/catalogue";
+import { grantStarterItems } from "../shop/service";
 import { clientIp } from "../../lib/ratelimit";
 import { sha256Hex } from "../../lib/tokens";
 import { deviceLanguage, type Language } from "./lib/language";
@@ -96,6 +98,7 @@ export async function hasPasskey(env: Env, userId: string): Promise<boolean> {
 /** P7: the account's starting coins, granted once whichever sign-in path runs first. */
 export async function ensureStartingCoins(env: Env, userId: string): Promise<void> {
   await grantStartingCoins(getDb(env), userId);
+  await grantStarterItems(getDb(env), userId);
 }
 
 /**
@@ -125,6 +128,7 @@ export async function convertGuest(
   }
   // Outside the branch: a retried upgrade still gets its one starting grant (by key).
   await grantStartingCoins(db, userId, now);
+  await grantStarterItems(db, userId, now);
 }
 
 /** A guest's chosen name, kept on their profile (data model: `profile.guest_name`). */
@@ -144,13 +148,15 @@ export async function setGuestName(
 export async function accountAppearance(
   env: Env,
   userId: string,
-): Promise<{ name: string; avatar: string } | null> {
+): Promise<{ name: string; avatar: string; frame: string; cardBack: string } | null> {
   const [row] = await getDb(env)
     .select({
       name: user.name,
       username: user.username,
       displayUsername: user.displayUsername,
       avatar: profile.avatarId,
+      frame: profile.frameId,
+      cardBack: profile.cardBackId,
     })
     .from(user)
     .leftJoin(profile, eq(profile.userId, user.id))
@@ -159,6 +165,7 @@ export async function accountAppearance(
   return {
     name: row.displayUsername ?? row.username ?? row.name,
     avatar: row.avatar ?? DEFAULT_AVATAR,
+    ...equipped({ frame: row.frame, cardBack: row.cardBack }),
   };
 }
 

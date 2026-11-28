@@ -35,6 +35,8 @@ const lobby: Extract<TableServerMessage, { type: "lobby" }> = {
       bot: false,
       ready: false,
       connected: true,
+      frame: "frame-copper",
+      cardBack: "back-classic",
     },
     null,
   ],

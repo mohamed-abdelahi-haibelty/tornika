@@ -393,7 +393,10 @@ export class TableStorage {
   }
 
   /** How the seat's player appears, refreshed when they come back (a guest may have signed up). */
-  setSeatAppearance(seat: Seat, who: { name: string; avatar: string; guest: boolean }): void {
+  setSeatAppearance(
+    seat: Seat,
+    who: { name: string; avatar: string; guest: boolean; frame: string; cardBack: string },
+  ): void {
     this.sql.exec(
       "UPDATE seats SET name = ?, avatar = ?, guest = ? WHERE seat = ?",
       who.name,
@@ -401,6 +404,35 @@ export class TableStorage {
       who.guest ? 1 : 0,
       seat,
     );
+    this.setLook(seat, who);
+  }
+
+  /**
+   * The equipped frame and card back per seat (P35). Its own table, created on first use,
+   * so tables stored before it existed keep working.
+   */
+  private ensureLooks(): void {
+    this.sql.exec(
+      "CREATE TABLE IF NOT EXISTS looks (seat INTEGER PRIMARY KEY, frame TEXT NOT NULL, card_back TEXT NOT NULL)",
+    );
+  }
+
+  setLook(seat: Seat, look: { frame: string; cardBack: string }): void {
+    this.ensureLooks();
+    this.sql.exec(
+      "INSERT OR REPLACE INTO looks (seat, frame, card_back) VALUES (?, ?, ?)",
+      seat,
+      look.frame,
+      look.cardBack,
+    );
+  }
+
+  looks(): Map<number, { frame: string; cardBack: string }> {
+    this.ensureLooks();
+    const rows = z
+      .array(z.object({ seat: z.number(), frame: z.string(), card_back: z.string() }))
+      .parse(this.sql.exec("SELECT seat, frame, card_back FROM looks").toArray());
+    return new Map(rows.map((r) => [r.seat, { frame: r.frame, cardBack: r.card_back }]));
   }
 
   removeSeat(seat: Seat): void {

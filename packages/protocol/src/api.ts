@@ -7,6 +7,7 @@ import {
   LEDGER_TXN_KINDS,
   MISSION_KEYS,
   PROGRESSION,
+  SHOP_ITEM_IDS,
 } from "./config";
 import { modeSchema } from "./primitives";
 import { stakeSchema } from "./table";
@@ -130,6 +131,25 @@ export const progressSchema = z.strictObject({
   ),
 });
 export type Progress = z.infer<typeof progressSchema>;
+
+/** `GET /api/shop`: the items the player owns (the free defaults included) and wears. */
+export const shopStateSchema = z.strictObject({
+  owned: z.array(z.enum(SHOP_ITEM_IDS)).max(SHOP_ITEM_IDS.length),
+  equipped: z.strictObject({ frame: z.enum(SHOP_ITEM_IDS), cardBack: z.enum(SHOP_ITEM_IDS) }),
+});
+export type ShopState = z.infer<typeof shopStateSchema>;
+
+/** `POST /api/shop/purchases` → `{ balance }`; buying the same item again refuses. */
+export const purchaseRequestSchema = z.strictObject({ itemId: z.enum(SHOP_ITEM_IDS) });
+export const purchaseResponseSchema = z.strictObject({ balance: coinsSchema });
+
+/** `PATCH /api/profile/equipped` → `{ ok: true }`: only owned items. */
+export const equipRequestSchema = z
+  .strictObject({
+    frame: z.enum(SHOP_ITEM_IDS).optional(),
+    cardBack: z.enum(SHOP_ITEM_IDS).optional(),
+  })
+  .refine((body) => body.frame !== undefined || body.cardBack !== undefined, "nothing to change");
 
 /** Rows on a leaderboard (P34); the caller's own standing comes beside them. */
 export const LEADERBOARD_SIZE = 50;

@@ -5,6 +5,7 @@
  * client). A guest is an anonymous user whose table name and avatar come from `hello`.
  */
 import type { TableClientMessage } from "@tornika/protocol";
+import { DEFAULT_ITEMS } from "@tornika/protocol/config";
 import { z } from "zod";
 import { accountAppearance } from "../features/auth/service";
 import type { Caller } from "./authz";
@@ -17,6 +18,9 @@ export const upgradeUserSchema = z.object({
   /** Accounts only: the username and avatar to show. */
   name: z.string().nullable(),
   avatar: z.string().nullable(),
+  /** Accounts only: the equipped frame and card back (P35); defaults when absent. */
+  frame: z.string().nullish(),
+  cardBack: z.string().nullish(),
 });
 export type UpgradeUser = z.infer<typeof upgradeUserSchema>;
 
@@ -25,12 +29,16 @@ export interface TableUser {
   name: string;
   avatar: string;
   guest: boolean;
+  frame: string;
+  cardBack: string;
 }
 
 /** What the table needs to know about the caller; `null` without a session. */
 export async function upgradeUserFor(env: Env, caller: Caller | null): Promise<UpgradeUser | null> {
   if (caller === null) return null;
-  if (caller.isAnonymous) return { userId: caller.userId, guest: true, name: null, avatar: null };
+  if (caller.isAnonymous) {
+    return { userId: caller.userId, guest: true, name: null, avatar: null };
+  }
   const appearance = await accountAppearance(env, caller.userId);
   if (appearance === null) return null;
   return { userId: caller.userId, guest: false, ...appearance };
@@ -59,7 +67,14 @@ export function resolveUser(
   if (upgrade === null) return null;
   if (!upgrade.guest) {
     if (upgrade.name === null || upgrade.avatar === null) return null;
-    return { userId: upgrade.userId, name: upgrade.name, avatar: upgrade.avatar, guest: false };
+    return {
+      userId: upgrade.userId,
+      name: upgrade.name,
+      avatar: upgrade.avatar,
+      guest: false,
+      frame: upgrade.frame ?? DEFAULT_ITEMS.frame,
+      cardBack: upgrade.cardBack ?? DEFAULT_ITEMS.cardBack,
+    };
   }
   if (hello.guest === undefined) return null;
   return {
@@ -67,5 +82,7 @@ export function resolveUser(
     name: hello.guest.name,
     avatar: hello.guest.avatar,
     guest: true,
+    frame: DEFAULT_ITEMS.frame,
+    cardBack: DEFAULT_ITEMS.cardBack,
   };
 }

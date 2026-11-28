@@ -8,6 +8,7 @@ import {
   NAMES,
   PRIVATE_STAKE,
   PROGRESSION,
+  SHOP_ITEM_IDS,
   STARTER_STICKERS,
 } from "./config";
 import { ERROR_CODES } from "./errors";
@@ -153,6 +154,9 @@ const occupantSchema = z.strictObject({
   bot: z.boolean(),
   ready: z.boolean(),
   connected: z.boolean(),
+  /** The equipped frame and card back (P35), the defaults when none is chosen. */
+  frame: z.enum(SHOP_ITEM_IDS),
+  cardBack: z.enum(SHOP_ITEM_IDS),
 });
 
 export const chatEntrySchema = z.strictObject({

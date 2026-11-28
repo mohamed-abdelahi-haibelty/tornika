@@ -20,6 +20,7 @@ import {
 import { reconcile } from "./features/economy/service";
 import { pruneQuickPairs } from "./features/matchmaking/service";
 import { getLeaderboard } from "./features/leaderboard/routes";
+import { getShop, patchEquipped, postPurchase } from "./features/shop/routes";
 import { pruneWeeklyScores } from "./features/leaderboard/service";
 import { getProgressRoute } from "./features/progression/routes";
 import { pushRoute } from "./features/push/routes";
@@ -102,6 +103,18 @@ async function routeApi(request: Request, env: Env, ref: string): Promise<Respon
 
   if (pathname === "/api/push/config" || pathname === "/api/push/subscribe") {
     return pushRoute(request, env, pathname);
+  }
+
+  if (pathname === "/api/shop" && method === "GET") {
+    return getShop(request, env);
+  }
+
+  if (pathname === "/api/shop/purchases" && method === "POST") {
+    return postPurchase(request, env);
+  }
+
+  if (pathname === "/api/profile/equipped" && method === "PATCH") {
+    return patchEquipped(request, env);
   }
 
   if (pathname === "/api/leaderboards" && method === "GET") {
