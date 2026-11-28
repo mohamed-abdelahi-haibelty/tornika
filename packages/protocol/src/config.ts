@@ -57,7 +57,13 @@ export const COINS = {
   /** Rescue: once per UTC day while the balance is below `below`. */
   rescue: { amount: 2_000, below: 500 },
   /** Transfers to friends. */
-  transfer: { dailyCap: 10_000, minAccountAgeDays: 3, minFinishedMatches: 10 },
+  transfer: {
+    minAmount: 100,
+    step: 100,
+    dailyCap: 10_000,
+    minAccountAgeDays: 3,
+    minFinishedMatches: 10,
+  },
 } as const;
 
 /** What a coin movement is for (data model: `ledger_txn.kind`); the wallet history labels each. */
