@@ -9,6 +9,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { createTable, openTable, sendTable } from "@/features/table/session";
 import type { Lobby } from "@/features/table/store";
 import { unlockTableMedia } from "@/features/table/unlock";
+import { useSettings } from "@/lib/settings";
+import { requestTableMicrophone } from "@/lib/voice/table-voice";
 import { CoinIcon, formatCoins } from "@/components/coin-amount";
 import { Input } from "@/components/ui/input";
 import { useAccount } from "@/features/account/store";
@@ -50,6 +52,9 @@ export function NewTableSheet() {
         return;
       }
       openTable(result.code);
+      // The host's Sit: the microphone is asked for here, like the Sit button does
+      // (a browser needs no tap for the prompt, only for playback, unlocked above).
+      if (useSettings.getState().silentMode === "off") void requestTableMicrophone(false);
       sendTable({ type: "sit", seat: 0 });
       const nav = useNavigator.getState();
       nav.push({ name: "table", code: result.code, watch: false });

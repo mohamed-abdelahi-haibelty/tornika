@@ -909,3 +909,14 @@ the day's outgoing ledger entries. Concurrent requests share the same cap withou
 second spending counter. Retries return the sender's original transaction, and only
 the initial post can emit the receipt. Eligibility uses the existing account creation
 timestamp and finished matches with another human seat.
+
+## 2026-11-28 — Voice starts for every seat and retries by itself
+
+Voice used to start only from the Sit button, so a table's creator and a player who
+reloaded stayed silent until they found the voice sheet. One failed SFU call also left
+voice stuck until a reload. Creating a table now asks for the microphone like Sit does.
+A seat restored without a tap starts the microphone silently when the browser already
+grants it, and otherwise shows "Tap to resume voice", because reading the permission
+state never prompts. Restarts back off (immediately, then 1, 3, 10 and 30 seconds) to
+avoid hammering the provider's free allowance. "Re-test mic" starts again after the
+last retry.

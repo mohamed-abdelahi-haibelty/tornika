@@ -132,10 +132,8 @@ test(
     const spectator = await voicePlayer(browser, "Riku");
     await open(first, "/");
     const code = await createTable(first, "1v1");
+    // Creating the table is the host's Sit: voice starts with no further tap.
     await first.getByRole("button", { name: en.common.close }).click();
-    await first.getByRole("button", { name: en.voice.title, exact: true }).click();
-    await first.getByRole("button", { name: en.voice.retest }).click();
-    await first.keyboard.press("Escape");
 
     await open(second, `/r/${code}`);
     await second.getByRole("button", { name: en.lobby.sit, exact: true }).click();
@@ -183,6 +181,11 @@ test(
     await second.context().setOffline(false);
     await hears(second, 1);
     await hears(first, 1);
+
+    // A reload brings the seat back without a tap; an allowed microphone restarts by itself.
+    await second.reload();
+    await hears(first, 1);
+    await hears(second, 1);
 
     // Dropping WebRTC cannot pause the table socket or discard the caller's hand.
     await first.evaluate(() => {

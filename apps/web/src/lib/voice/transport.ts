@@ -179,9 +179,11 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
     this.updatePlayback();
   }
 
-  restartIce(): void {
-    if (!this.options.send({ type: "voice.restart" })) return;
+  /** `false` when the table socket is down (nothing was reset). */
+  restartIce(): boolean {
+    if (!this.options.send({ type: "voice.restart" })) return false;
     this.resetPeers();
+    return true;
   }
 
   leave(): void {

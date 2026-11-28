@@ -5,11 +5,12 @@ import {
   type TableServerMessage,
 } from "@tornika/protocol";
 import { z } from "zod";
-import type { Sfu } from "./sfu-client";
+import { logError, logWarn } from "../../lib/log";
+import { SfuError, type Sfu } from "./sfu-client";
 
 export type VoiceMessage = Exclude<
   Extract<TableClientMessage, { type: `voice.${string}` }>,
-  { type: "voice.silent" }
+  { type: "voice.silent" | "voice.problem" }
 >;
 
 const session = z.string();
@@ -48,6 +49,46 @@ interface BrokerOptions {
   report(metrics: Omit<Extract<VoiceMessage, { type: "voice.telemetry" }>, "type">): void;
 }
 
+/** Which SFU call failed, so a log line says the step and not only the provider's code. */
+export class VoiceStepError extends Error {
+  constructor(
+    readonly step: keyof Sfu,
+    readonly failure: unknown,
+  ) {
+    super(`voice ${step} failed`);
+    this.name = "VoiceStepError";
+  }
+}
+
+function tagged(sfu: Sfu): Sfu {
+  const step = async <T>(name: keyof Sfu, work: Promise<T>): Promise<T> => {
+    try {
+      return await work;
+    } catch (error) {
+      throw new VoiceStepError(name, error);
+    }
+  };
+  return {
+    newSession: () => step("newSession", sfu.newSession()),
+    publish: (...args) => step("publish", sfu.publish(...args)),
+    subscribe: (...args) => step("subscribe", sfu.subscribe(...args)),
+    renegotiate: (...args) => step("renegotiate", sfu.renegotiate(...args)),
+    closeTracks: (...args) => step("closeTracks", sfu.closeTracks(...args)),
+  };
+}
+
+/** The fields of a voice failure log line: no session IDs, SDP or secrets. */
+export function failureFields(operation: string, error: unknown) {
+  const step = error instanceof VoiceStepError ? error.step : "broker";
+  const cause = error instanceof VoiceStepError ? error.failure : error;
+  return {
+    operation,
+    step,
+    status: cause instanceof SfuError ? cause.status : 0,
+    code: cause instanceof SfuError ? cause.code : cause instanceof Error ? cause.name : "THROWN",
+  };
+}
+
 function isAudioOffer(sdp: string, mid: string): boolean {
   const media = sdp.split(/\r?\n/).filter((line) => line.startsWith("m="));
   return (
@@ -64,19 +105,22 @@ function isAudioOffer(sdp: string, mid: string): boolean {
 export class VoiceBroker {
   private readonly queues = new Map<WebSocket, Promise<void>>();
   private readonly refreshQueued = new Set<WebSocket>();
+  private readonly sfu: Sfu | null;
 
-  constructor(private readonly options: BrokerOptions) {}
+  constructor(private readonly options: BrokerOptions) {
+    this.sfu = options.sfu === null ? null : tagged(options.sfu);
+  }
 
   handle(socket: WebSocket, message: VoiceMessage): Promise<void> {
-    return this.enqueue(socket, async () => {
+    return this.enqueue(socket, message.type, async () => {
       const role = this.options.role(socket);
       if (role === null) {
         this.options.send(socket, { type: "error", code: "FORBIDDEN" });
         return;
       }
-      const sfu = this.options.sfu;
+      const sfu = this.sfu;
       if (sfu === null) {
-        this.unavailable(socket);
+        this.refuse(socket, message.type, "noProvider");
         return;
       }
       const state = this.options.read(socket);
@@ -86,7 +130,8 @@ export class VoiceBroker {
         return;
       }
       if (state === null) {
-        this.unavailable(socket);
+        // The phone believes it has voice but the table holds no session for this socket.
+        this.refuse(socket, message.type, "noSession");
         return;
       }
       switch (message.type) {
@@ -163,7 +208,7 @@ export class VoiceBroker {
   }
 
   async expire(state: VoiceState): Promise<void> {
-    if (this.options.sfu !== null) await this.closeState(state, this.options.sfu);
+    if (this.sfu !== null) await this.closeState(state, this.sfu);
   }
 
   private broadcastPresence(
@@ -175,18 +220,19 @@ export class VoiceBroker {
   }
 
   drop(socket: WebSocket): Promise<void> {
-    const sfu = this.options.sfu;
+    const sfu = this.sfu;
     if (sfu === null || (this.options.read(socket) === null && !this.queues.has(socket))) {
       return Promise.resolve();
     }
-    return this.enqueue(socket, () => this.cleanup(socket, sfu));
+    return this.enqueue(socket, "drop", () => this.cleanup(socket, sfu));
   }
 
-  private enqueue(socket: WebSocket, work: () => Promise<void>): Promise<void> {
+  private enqueue(socket: WebSocket, operation: string, work: () => Promise<void>): Promise<void> {
     const previous = this.queues.get(socket) ?? Promise.resolve();
-    const next = previous.then(work).catch(async () => {
+    const next = previous.then(work).catch(async (error: unknown) => {
+      logError("table_voice_failed", failureFields(operation, error));
       this.unavailable(socket);
-      if (this.options.sfu !== null) await this.cleanup(socket, this.options.sfu);
+      if (this.sfu !== null) await this.cleanup(socket, this.sfu);
     });
     this.queues.set(socket, next);
     return next.finally(() => {
@@ -196,6 +242,12 @@ export class VoiceBroker {
 
   private unavailable(socket: WebSocket): void {
     this.options.send(socket, { type: "error", code: "VOICE_UNAVAILABLE" });
+  }
+
+  /** Refused without an SFU call: logged apart from provider failures. */
+  private refuse(socket: WebSocket, operation: string, reason: string): void {
+    logWarn("table_voice_refused", { operation, reason });
+    this.unavailable(socket);
   }
 
   private async join(socket: WebSocket, sfu: Sfu, role: Role): Promise<void> {
@@ -209,6 +261,8 @@ export class VoiceBroker {
         current?.type !== role.type ||
         (current.type === "player" && role.type === "player" && current.seat !== role.seat)
       ) {
+        // The socket's next `welcome` makes the phone join again for its new role.
+        logWarn("table_voice_refused", { operation: "voice.join", reason: "roleChanged" });
         return;
       }
       state = {
@@ -251,14 +305,18 @@ export class VoiceBroker {
     state: VoiceState,
     message: Extract<VoiceMessage, { type: "voice.offer" }>,
   ): Promise<void> {
-    if (
-      state.publish === null ||
-      state.publication !== null ||
-      message.session !== "publish" ||
-      message.mid === undefined ||
-      !isAudioOffer(message.sdp, message.mid)
-    ) {
-      this.unavailable(socket);
+    const refusal =
+      state.publish === null
+        ? "noPublishSession"
+        : state.publication !== null
+          ? "alreadyPublished"
+          : message.session !== "publish" ||
+              message.mid === undefined ||
+              !isAudioOffer(message.sdp, message.mid)
+            ? "badOffer"
+            : null;
+    if (refusal !== null || state.publish === null || message.mid === undefined) {
+      this.refuse(socket, message.type, refusal ?? "badOffer");
       return;
     }
     const trackName = crypto.randomUUID();
@@ -280,13 +338,13 @@ export class VoiceBroker {
   }
 
   private refreshAll(): void {
-    const sfu = this.options.sfu;
+    const sfu = this.sfu;
     if (sfu === null) return;
     for (const socket of this.options.sockets()) {
       if (this.options.read(socket)?.receive == null || this.refreshQueued.has(socket)) continue;
       this.refreshQueued.add(socket);
       this.options.waitUntil(
-        this.enqueue(socket, async () => {
+        this.enqueue(socket, "refresh", async () => {
           this.refreshQueued.delete(socket);
           await this.reconcile(socket, sfu);
         }),

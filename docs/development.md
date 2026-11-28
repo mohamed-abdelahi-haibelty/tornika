@@ -149,6 +149,26 @@ dev` does not. A new inline script needs no manual step: the next build hashes i
 Worker. The lab and real-table specs exercise live SFU connections. Local integration
 tests mock the SFU HTTP boundary and keep the Worker, Durable Object and WebSockets real.
 
+#### Diagnosing voice
+
+Voice problems are logged as JSON lines in Workers Logs (Cloudflare dashboard → Workers
+→ the Worker → Logs, or `wrangler tail`). Filter on `event`:
+
+| Event                 | Written when                                    | Key fields                                                                                                                       |
+| --------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `table_voice_failed`  | An SFU call failed; the phone was told to retry | `operation` (the phone's message), `step` (`newSession`, `publish`, `subscribe`, `renegotiate`, `closeTracks`), `status`, `code` |
+| `table_voice_refused` | Refused without calling the SFU                 | `operation`, `reason` (`noSession`, `noPublishSession`, `alreadyPublished`, `badOffer`, `roleChanged`, `noProvider`)             |
+| `table_voice_problem` | A phone reported a problem (once a minute each) | `reason` (see below), `state`, `error` (browser error name), `platform`, `browser`, `installed`, `role`                          |
+| `table_voice`         | Every 10 s from a phone with audio              | `rttMs`, `jitterMs`, `packetsLost`, `concealedSamples`, `recoveryMs`                                                             |
+
+Phone `reason` values: `micError` (capture failed: `NotAllowedError` is a refusal,
+`NotReadableError` a microphone in use elsewhere, `NotFoundError` no microphone),
+`unavailable` (the table could not set voice up), `sdpFailed`, `iceFailed` (the network
+path failed: often a UDP-blocking network), `playbackBlocked` (the browser refused to
+play incoming audio until a tap), `stuck` (not live 20 s after the microphone was
+granted) and `gaveUp` (automatic restarts ran out). The lines carry no names, table
+codes, session IDs or SDP.
+
 Chat message history lives in the table's Durable Object SQLite storage. The D1
 moderation migration adds `report` and `user_block`. `POST /api/reports` resolves the
 target and collects evidence at the table. `GET /api/blocks?table=<code>` and

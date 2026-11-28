@@ -57,6 +57,11 @@ const paths: [string, VoiceEvent[], VoiceState[]][] = [
     ["requesting", "connecting", "live", "interrupted", "resuming", "live", "reconnecting", "live"],
   ],
   [
+    "seated again without a tap (reload, seat change), then the tap",
+    ["request", "needsTap", "request", "granted", "connected"],
+    ["requesting", "tapNeeded", "requesting", "connecting", "live"],
+  ],
+  [
     "failed ICE",
     ["request", "granted", "failed", "connected"],
     ["requesting", "connecting", "reconnecting", "live"],

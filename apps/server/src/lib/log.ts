@@ -11,3 +11,7 @@ export function logInfo(event: string, fields: Fields): void {
 export function logError(event: string, fields: Fields): void {
   console.error(JSON.stringify({ level: "error", event, ...fields }));
 }
+
+export function logWarn(event: string, fields: Fields): void {
+  console.warn(JSON.stringify({ level: "warn", event, ...fields }));
+}
