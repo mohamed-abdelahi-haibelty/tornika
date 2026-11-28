@@ -343,3 +343,18 @@ export const report = sqliteTable(
     check("report_status_check", sql`${t.status} IN ('open', 'dismissed', 'actioned')`),
   ],
 );
+
+export const pushSubscription = sqliteTable(
+  "push_subscription",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("push_subscription_user_idx").on(t.userId)],
+);
