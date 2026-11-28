@@ -30,6 +30,7 @@ const attachmentSchema = z.discriminatedUnion("state", [
     state: z.literal("ready"),
     userId: z.string(),
     owner: z.string().optional(),
+    sessionId: z.string().optional(),
     hits: z.array(z.number()).optional(),
   }),
   z.object({ state: z.literal("closed") }),
@@ -71,6 +72,15 @@ export class UserHubDO extends DurableObject<Env> {
       const owner = pending.owner ?? crypto.randomUUID();
       ws.serializeAttachment({ ...pending, owner, hits: rate.hits });
       try {
+        if (
+          message.type !== "quick.cancel" &&
+          (pending.sessionId === undefined ||
+            !(await this.validSession(pending.userId, pending.sessionId)))
+        ) {
+          this.reject(ws, "UNAUTHENTICATED");
+          return;
+        }
+        if (!this.isReady(ws)) return;
         const notice = await this.quick.command(pending.userId, owner, message);
         if (notice !== null && this.isReady(ws)) this.send(ws, notice);
       } catch (error) {
@@ -99,18 +109,9 @@ export class UserHubDO extends DurableObject<Env> {
       return;
     }
     try {
-      const [valid] = await getDb(this.env)
-        .select({ id: session.id })
-        .from(session)
-        .where(
-          and(
-            eq(session.id, pending.sessionId),
-            eq(session.userId, pending.userId),
-            gt(session.expiresAt, new Date()),
-          ),
-        );
+      const valid = await this.validSession(pending.userId, pending.sessionId);
       if (ws.readyState !== WebSocket.OPEN) return;
-      if (valid === undefined) {
+      if (!valid) {
         this.reject(ws, "UNAUTHENTICATED");
         return;
       }
@@ -119,6 +120,7 @@ export class UserHubDO extends DurableObject<Env> {
         state: "ready",
         userId: pending.userId,
         owner: crypto.randomUUID(),
+        sessionId: pending.sessionId,
       });
       this.send(ws, { type: "welcome", protocol: PROTOCOL_VERSION });
       if (!wasOnline) {
@@ -179,6 +181,20 @@ export class UserHubDO extends DurableObject<Env> {
         this.send(ws, notice);
     }
     if (notice.type === "quick.matched" || notice.type === "quick.error") this.quick.clear(ticket);
+  }
+
+  private async validSession(userId: string, sessionId: string): Promise<boolean> {
+    const [found] = await getDb(this.env)
+      .select({ id: session.id })
+      .from(session)
+      .where(
+        and(
+          eq(session.id, sessionId),
+          eq(session.userId, userId),
+          gt(session.expiresAt, new Date()),
+        ),
+      );
+    return found !== undefined;
   }
 
   private online(): boolean {

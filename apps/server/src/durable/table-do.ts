@@ -745,6 +745,17 @@ export class TableDO extends DurableObject<Env> {
     message: Message<"leave">,
   ): Promise<void> {
     const row = this.store.seats().find((s) => s.seat === me.seat);
+    if (
+      meta.status === "lobby" &&
+      meta.kind !== "private" &&
+      me.role === "player" &&
+      row !== undefined &&
+      !this.dealing
+    ) {
+      this.ack(ws, message);
+      await this.closeForEveryone();
+      return;
+    }
     if (meta.status === "lobby" || me.role !== "player" || row === undefined) {
       this.fail(ws, "CONFLICT", message);
       return;
