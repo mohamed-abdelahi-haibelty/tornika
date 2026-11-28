@@ -2,7 +2,8 @@ import { blockRequestSchema, reportRequestSchema, tableCodeSchema } from "@torni
 import { authorize } from "../../lib/authz";
 import { jsonError, readJsonBody } from "../../lib/http";
 import { getDb } from "../../lib/db";
-import { accountBlocks, createReport, setBlock } from "./service";
+import { setBlock } from "../social/service";
+import { accountBlocks, createReport } from "./service";
 
 export async function postReport(request: Request, env: Env): Promise<Response> {
   const caller = await authorize(request, env, "report");

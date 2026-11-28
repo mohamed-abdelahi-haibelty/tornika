@@ -12,6 +12,7 @@ import {
 import { getBlocks, postBlock, postReport } from "./features/chat/routes";
 import { getWallet, getWalletHistory, postClaim } from "./features/economy/routes";
 import { reconcile } from "./features/economy/service";
+import { socialRoute } from "./features/social/routes";
 import { createTable, handleTableSocket } from "./features/table/routes";
 import { postTelemetry } from "./features/telemetry/routes";
 import { getDb } from "./lib/db";
@@ -76,6 +77,14 @@ async function routeApi(request: Request, env: Env, ref: string): Promise<Respon
   if (pathname === "/api/blocks") {
     if (method === "GET") return getBlocks(request, env);
     if (method === "POST") return postBlock(request, env);
+  }
+
+  if (
+    pathname === "/api/friends" ||
+    pathname.startsWith("/api/friends/") ||
+    pathname.startsWith("/api/users/")
+  ) {
+    return socialRoute(request, env, pathname);
   }
 
   if (pathname === "/api/wallet" && method === "GET") {

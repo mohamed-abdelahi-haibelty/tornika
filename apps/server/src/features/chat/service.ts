@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb, type Db } from "../../lib/db";
 import { user } from "../../lib/db/auth-schema";
 import { profile, report, userBlock } from "../../lib/db/schema";
@@ -27,24 +27,6 @@ export async function createReport(
     .insert(report)
     .values({ ...input, id: crypto.randomUUID(), createdAt: Date.now() })
     .onConflictDoNothing({ target: [report.reporterId, report.reportedId, report.tableCode] });
-}
-
-export async function setBlock(
-  db: Db,
-  blockerId: string,
-  blockedId: string,
-  blocked: boolean,
-): Promise<void> {
-  if (blocked) {
-    await db
-      .insert(userBlock)
-      .values({ blockerId, blockedId, createdAt: Date.now() })
-      .onConflictDoNothing();
-  } else {
-    await db
-      .delete(userBlock)
-      .where(and(eq(userBlock.blockerId, blockerId), eq(userBlock.blockedId, blockedId)));
-  }
 }
 
 export async function accountBlocks(db: Db, blockerId: string) {
