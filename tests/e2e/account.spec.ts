@@ -80,6 +80,48 @@ test.describe("accounts", () => {
     await expect(field).toBeFocused();
   });
 
+  test("a new phone chooses between signing in and playing as a guest", async ({ browser }) => {
+    const page = await newPlayer(browser, "en", false);
+    await open(page, "/");
+    await expect(page.getByRole("heading", { level: 1, name: en.welcome.title })).toBeVisible();
+
+    // Guest: the character comes next, and back returns to the choice.
+    await page.getByRole("button", { name: en.welcome.guest }).click();
+    await expect(page.getByRole("heading", { name: en.character.title })).toBeVisible();
+    await page.getByRole("button", { name: en.common.back }).click();
+
+    // Sign in: the usual sign-in methods; a signed-in device then lands on Home.
+    await page.getByRole("button", { name: en.welcome.signIn }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByRole("button", { name: en.account.signIn.google })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: en.account.signIn.passkey })).toBeVisible();
+    await signInAs(page, uniqueName("welcome"));
+    await open(page, "/");
+    await expect(tab(page, en.tabs.profile)).toBeVisible();
+    await expect(page.getByRole("heading", { name: en.welcome.title })).toHaveCount(0);
+  });
+
+  test("a new phone opening an invite link can sign in instead of naming a guest", async ({
+    browser,
+  }) => {
+    const host = await newPlayer(browser, "en");
+    await open(host, "/");
+    const code = await createTable(host, "1v1");
+
+    const friend = await newPlayer(browser, "en", false);
+    await open(friend, `/r/${code}`);
+    await expect(friend.getByText(en.guest.invited)).toBeVisible();
+    await friend.getByRole("button", { name: en.guest.signIn }).click();
+    await expect(
+      friend.getByRole("dialog").getByRole("button", { name: en.account.signIn.passkey }),
+    ).toBeVisible();
+    // Back from signing in (Google returns to this same link), the account goes to the table.
+    await signInAs(friend, uniqueName("linked"));
+    await open(friend, `/r/${code}`);
+    await expect(friend.getByRole("button", { name: en.lobby.sit })).toBeVisible();
+    await expect(friend.getByText(en.guest.invited)).toBeHidden();
+  });
+
   test("an account opening an invite link joins as the account, not as a guest", async ({
     browser,
   }) => {

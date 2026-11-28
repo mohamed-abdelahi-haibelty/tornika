@@ -1,15 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import { CharacterPicker } from "@/components/character-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAccount } from "@/features/account/store";
 import { type CharacterKey, characterName } from "@/lib/characters";
 import { confirmGuestName, currentGuest, isValidGuestName } from "@/lib/guest";
+import { openSignIn } from "../account/open-sign-in";
 
 /**
- * A guest who opened a link (P2, P9): the name and the character, asked once per device.
+ * A guest who opened a link (P2, P9): the name and the character, asked once per device,
+ * or sign in instead (the account then sits with its own name and character).
  * The table's host is not known yet (the table speaks only after `hello`, which carries
  * this name), so the title is the table's code.
  */
@@ -20,6 +23,10 @@ export function GuestNameView({ code, onDone }: { code: string; onDone: () => vo
   const [name, setName] = useState(existing?.name ?? characterName(character));
   const [touched, setTouched] = useState(false);
   const valid = isValidGuestName(name);
+  const signedIn = useAccount((state) => state.me !== null && !state.me.guest);
+  useEffect(() => {
+    if (signedIn) onDone();
+  }, [signedIn, onDone]);
 
   return (
     <form
@@ -64,6 +71,9 @@ export function GuestNameView({ code, onDone }: { code: string; onDone: () => vo
       />
       <Button type="submit" className="mt-auto">
         {t("continue")}
+      </Button>
+      <Button type="button" variant="secondary" onClick={openSignIn}>
+        {t("signIn")}
       </Button>
     </form>
   );

@@ -11,7 +11,8 @@ test.describe("how to play", () => {
     const t = messages.fr;
     await seedDevice(page, "fr", false);
     await open(page, "/");
-    // The first character is preselected; confirm it.
+    // Play as a guest, then confirm the preselected first character.
+    await page.getByRole("button", { name: t.welcome.guest }).click();
     await page.getByRole("button", { name: t.character.playAs.replace("{name}", "Yuki") }).click();
 
     const prompt = page.getByRole("dialog", {

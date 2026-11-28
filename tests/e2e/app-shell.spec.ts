@@ -37,13 +37,13 @@ test.describe("app shell", { tag: "@smoke" }, () => {
     await open(page);
     await page.getByRole("radio", { name: /English/ }).check();
     await page.getByRole("button", { name: en.language.continue }).click();
-    // The character comes next on a first launch; the language is already kept.
-    await expect(page.getByRole("heading", { level: 1, name: en.character.title })).toBeVisible();
+    // Sign in or play as a guest comes next on a first launch; the language is already kept.
+    await expect(page.getByRole("heading", { level: 1, name: en.welcome.title })).toBeVisible();
 
     await page.reload();
     await page.locator(APP_READY).waitFor();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByRole("heading", { level: 1, name: en.character.title })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: en.welcome.title })).toBeVisible();
     await expect(page.getByRole("radio", { name: /English/ })).toHaveCount(0);
   });
 

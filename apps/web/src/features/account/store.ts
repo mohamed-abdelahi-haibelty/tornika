@@ -83,13 +83,14 @@ useI18n.subscribe((state, previous) => {
 export async function continueWithGoogle(): Promise<Result> {
   const client = await authClient();
   const me = useAccount.getState().me;
-  const callbackURL = "/";
+  // An invite link (`/r/<code>`) comes back to its table; anywhere else comes back Home.
+  const callbackURL = location.pathname.startsWith("/r/") ? location.pathname : "/";
   const result =
     me?.guest === true
       ? await client.linkSocial({
           provider: "google",
           callbackURL,
-          errorCallbackURL: "/?auth=link",
+          errorCallbackURL: `${callbackURL}?auth=link`,
         })
       : await client.signIn.social({ provider: "google", callbackURL });
   return result.error === null ? { ok: true } : { ok: false, code: "INTERNAL" };
@@ -102,10 +103,10 @@ export async function continueWithGoogle(): Promise<Result> {
 export async function resumeGoogleSignIn(): Promise<boolean> {
   const params = new URLSearchParams(location.search);
   if (params.get("auth") !== "link") return false;
-  history.replaceState(null, "", "/");
+  history.replaceState(null, "", location.pathname);
   if (params.get("error") !== LINKED_ELSEWHERE) return false;
   const client = await authClient();
-  const result = await client.signIn.social({ provider: "google", callbackURL: "/" });
+  const result = await client.signIn.social({ provider: "google", callbackURL: location.pathname });
   return result.error === null;
 }
 

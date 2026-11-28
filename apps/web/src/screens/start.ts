@@ -28,10 +28,10 @@ function takeEntry(): ReturnType<typeof parseEntry> {
   return entry;
 }
 
-/** Home, or the first-launch screen still missing: language, then character. */
+/** Home, or the first-launch screen still missing: language, then sign in or play as a guest. */
 export function homeScreen(): Screen {
   if (!useI18n.getState().confirmed) return { name: "language" };
-  if (currentGuest() === null) return { name: "character" };
+  if (currentGuest() === null) return { name: "welcome" };
   return { name: "home", tab: "play" };
 }
 

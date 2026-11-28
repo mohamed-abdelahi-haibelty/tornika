@@ -108,7 +108,7 @@ apps/
   web/          Next.js static export: entry routes / and /r/[code] (route group
                 (app)) and the public /how-to-play[/fr|/en] page (its own root
                 layout per language), screens (the
-                in-memory screen stack, splash, language and character pickers, Home
+                in-memory screen stack, splash, language picker, sign-in or guest choice, character picker, Home
                 with its Play tab and sheets, the table screen: guest name, sit, lobby,
                 game, results, closed; rules, walkthrough, settings, about), i18n
                 (ar/fr/en catalogues), lib (table socket client, guest identity, audio
