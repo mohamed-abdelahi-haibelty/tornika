@@ -5,6 +5,7 @@ import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { AndroidInstallSheet, IosInstallSheet } from "@/features/pwa/install-offer";
+import { PushSheet } from "@/features/push/controls";
 import { presentationOf } from "@/lib/errors";
 import { SignInSheet } from "./account/sign-in-sheet";
 import { InviteFriendsSheet } from "./friends/invites";
@@ -35,6 +36,8 @@ function renderSheet(sheet: Exclude<SheetEntry, { name: "transfer" }>) {
   switch (sheet.name) {
     case "error":
       return <ErrorSheet code={sheet.code} />;
+    case "pushNotifications":
+      return <PushSheet />;
     case "installAndroid":
       return <AndroidInstallSheet />;
     case "installIos":

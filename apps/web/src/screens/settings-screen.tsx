@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { PushControl } from "@/features/push/controls";
 import { useTranslations } from "use-intl";
 import { CreditLink } from "@/components/credit-link";
 import { useIosInstall } from "@/features/pwa/platform";
@@ -90,6 +91,7 @@ export function SettingsScreen() {
             className="min-w-0 grow"
           />
         </div>
+        <PushControl settings />
         {iosInstall && (
           <ListRow
             icon={<Download aria-hidden />}

@@ -18,6 +18,7 @@ import {
   postTransfer,
 } from "./features/economy/routes";
 import { reconcile } from "./features/economy/service";
+import { pushRoute } from "./features/push/routes";
 import { handleHubSocket, socialRoute } from "./features/social/routes";
 import { createTable, handleTableSocket } from "./features/table/routes";
 import { postTelemetry } from "./features/telemetry/routes";
@@ -93,6 +94,10 @@ async function routeApi(request: Request, env: Env, ref: string): Promise<Respon
     pathname.startsWith("/api/users/")
   ) {
     return socialRoute(request, env, pathname);
+  }
+
+  if (pathname === "/api/push/config" || pathname === "/api/push/subscribe") {
+    return pushRoute(request, env, pathname);
   }
 
   if (pathname === "/api/wallet" && method === "GET") {

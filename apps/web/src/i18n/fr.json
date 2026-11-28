@@ -48,6 +48,26 @@
       "title": "Profil"
     }
   },
+  "push": {
+    "notifications": "Notifications",
+    "enable": "Activer les notifications",
+    "disable": "Désactiver les notifications",
+    "on": "Activées",
+    "off": "Désactivées",
+    "installTitle": "Installe d’abord",
+    "installBody": "Sur iPhone, les notifications fonctionnent seulement si {product} est sur ton écran d’accueil.",
+    "install": "Comment installer",
+    "close": "Fermer",
+    "title": "Reçois des notifications quand {product} est fermé",
+    "types": "Invitations, demandes d’amitié et pièces reçues.",
+    "invites": "Invitations aux tables",
+    "requests": "Demandes d’amitié",
+    "coins": "Pièces reçues",
+    "later": "Pas maintenant",
+    "denied": "Autorise les notifications dans les réglages de ton appareil pour continuer.",
+    "unavailable": "Les notifications sont indisponibles sur cet appareil.",
+    "error": "Impossible de modifier les notifications. Réessaie."
+  },
   "pwa": {
     "androidTitle": "Installer {product}",
     "androidBody": "S’ouvre comme une appli, direct sur tes tables.",

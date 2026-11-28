@@ -1,0 +1,92 @@
+import { expect, test } from "@playwright/test";
+import { messages } from "./catalogues.ts";
+import { newPlayer, open } from "./players.ts";
+import { signInAs, uniqueName } from "./table-driver.ts";
+
+const { en } = messages;
+
+test("permission is requested by the enable tap and never by opening Profile or Friends", async ({
+  browser,
+}) => {
+  const page = await newPlayer(browser, "en");
+  try {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "userAgent", { get: () => "Android" });
+      Object.defineProperty(window, "PushManager", { value: function PushManager() {} });
+      Object.defineProperty(window, "Notification", {
+        value: {
+          permission: "default",
+          requestPermission: () => {
+            document.documentElement.dataset["permissionAsked"] = "true";
+            return Promise.resolve("granted");
+          },
+        },
+      });
+      Object.defineProperty(ServiceWorkerRegistration.prototype, "pushManager", {
+        value: {
+          getSubscription: () => Promise.resolve(null),
+          subscribe: () =>
+            Promise.resolve({
+              toJSON: () => ({
+                endpoint: "https://fcm.googleapis.com/fcm/send/test",
+                keys: { p256dh: `B${"A".repeat(86)}`, auth: "A".repeat(22) },
+              }),
+            }),
+        },
+      });
+    });
+    await page.route("**/api/push/config", (route) =>
+      route.fulfill({
+        json: { publicKey: `B${"A".repeat(86)}` },
+      }),
+    );
+    await page.route("**/api/push/subscribe", (route) => route.fulfill({ status: 204 }));
+    await open(page, "/");
+    await signInAs(page, uniqueName("push"));
+    await open(page, "/");
+    const permission = () => page.locator("html").getAttribute("data-permission-asked");
+    expect(await permission()).toBeNull();
+    await page.getByRole("button", { name: en.tabs.profile, exact: true }).click();
+    await expect(page.getByRole("button", { name: en.push.enable })).toBeVisible();
+    expect(await permission()).toBeNull();
+    await page.getByRole("button", { name: en.tabs.friends, exact: true }).click();
+    await page.getByRole("button", { name: en.push.enable }).click();
+    const consent = page.getByRole("dialog");
+    await expect(consent.getByRole("listitem")).toHaveCount(3);
+    const enable = consent.getByRole("button", { name: en.push.enable });
+    await expect(enable).toBeEnabled();
+    expect(await permission()).toBeNull();
+    const [registration] = await Promise.all([
+      page.waitForRequest((request) => request.url().endsWith("/api/push/subscribe")),
+      enable.click(),
+    ]);
+    expect(registration.method()).toBe("POST");
+    expect(await permission()).toBe("true");
+    await expect(consent).toHaveCount(0);
+  } finally {
+    await page.context().close();
+  }
+});
+
+test("an iPhone browser tab leads from the notifications control to the installation guide", async ({
+  browser,
+}) => {
+  const page = await newPlayer(browser, "en");
+  try {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "userAgent", { get: () => "iPhone" });
+    });
+    await open(page, "/");
+    await signInAs(page, uniqueName("pushios"));
+    await open(page, "/");
+    await page.getByRole("button", { name: en.tabs.profile, exact: true }).click();
+    await page.getByRole("button", { name: en.push.enable }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText(en.push.installTitle)).toBeVisible();
+    await expect(dialog.getByRole("button", { name: en.push.enable })).toHaveCount(0);
+    await dialog.getByRole("button", { name: en.push.install }).click();
+    await expect(dialog.getByText(en.pwa.iosShare)).toBeVisible();
+  } finally {
+    await page.context().close();
+  }
+});

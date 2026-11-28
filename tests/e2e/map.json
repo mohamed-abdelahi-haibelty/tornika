@@ -96,6 +96,13 @@
     "packages/protocol/src"
   ],
   "tests/e2e/prod.spec.ts": [],
+  "tests/e2e/push.spec.ts": [
+    "apps/web/src/features/push",
+    "apps/web/src/features/pwa",
+    "apps/web/src/screens",
+    "apps/server/src/features/push",
+    "packages/protocol/src"
+  ],
   "tests/e2e/pwa.spec.ts": [
     "apps/web/src/features/pwa",
     "apps/web/src/screens",

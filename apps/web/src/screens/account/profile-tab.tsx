@@ -1,6 +1,7 @@
 "use client";
 
 import { BookOpen, Download, Pencil, Play, Settings } from "lucide-react";
+import { PushControl } from "@/features/push/controls";
 import { useTranslations } from "use-intl";
 import { useIosInstall } from "@/features/pwa/platform";
 import { ListGroup, ListRow } from "@/components/list-row";
@@ -89,6 +90,7 @@ export function ProfileTab() {
           </Button>
         </Panel>
       )}
+      <PushControl />
       <ListGroup>
         {iosInstall && (
           <ListRow

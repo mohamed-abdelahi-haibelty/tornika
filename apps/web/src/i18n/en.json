@@ -48,6 +48,26 @@
       "title": "Profile"
     }
   },
+  "push": {
+    "notifications": "Notifications",
+    "enable": "Enable notifications",
+    "disable": "Disable notifications",
+    "on": "On",
+    "off": "Off",
+    "installTitle": "Install first",
+    "installBody": "On iPhone, notifications work only when {product} is on your Home Screen.",
+    "install": "How to install",
+    "close": "Close",
+    "title": "Get notified when {product} is closed",
+    "types": "Table invites, friend requests and coins received.",
+    "invites": "Table invites",
+    "requests": "Friend requests",
+    "coins": "Coins received",
+    "later": "Not now",
+    "denied": "Allow notifications in your device settings to continue.",
+    "unavailable": "Notifications are unavailable on this device.",
+    "error": "Could not change notifications. Try again."
+  },
   "pwa": {
     "androidTitle": "Install {product}",
     "androidBody": "Opens like an app, straight to your tables.",

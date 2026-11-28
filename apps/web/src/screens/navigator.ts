@@ -29,7 +29,7 @@ export type Screen =
 export type Sheet =
   | { name: "error"; code: ErrorCode }
   | { name: "newTable" }
-  | { name: "installAndroid" | "installIos" }
+  | { name: "installAndroid" | "installIos" | "pushNotifications" }
   | { name: "join" }
   | { name: "invite" }
   | { name: "inviteFriends"; code: string }
