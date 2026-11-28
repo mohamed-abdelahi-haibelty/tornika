@@ -3,9 +3,8 @@
 import { Plus, ShieldBan, UserMinus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { useFormatter, useTranslations } from "use-intl";
+import { useTranslations } from "use-intl";
 import { publicProfileSchema, type PublicUser, type PublicProfile } from "@tornika/protocol";
-import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { useAccount } from "@/features/account/store";
 import { requestFriend } from "@/features/friends/actions";
@@ -13,6 +12,8 @@ import { okSchema, socialApi } from "@/features/friends/api";
 import { refreshFriends, useFriends } from "@/features/friends/store";
 import { useTable } from "@/features/table/store";
 import { presentationOf } from "@/lib/errors";
+import { Badges } from "@/features/progression/components/badges";
+import { LevelChips, StatTiles } from "@/features/progression/components/stats";
 import { AvatarRing } from "../account/avatar-ring";
 import { useNavigator } from "../navigator";
 import { SendCoinsButton } from "../wallet/send-coins-button";
@@ -90,17 +91,6 @@ export function AddFriendButton({
   );
 }
 
-export function PlayerWins({ wins }: { wins: number }) {
-  const t = useTranslations("friends");
-  const format = useFormatter();
-  return (
-    <Panel className="grid justify-items-center gap-0 px-4 py-2">
-      <span className="text-small text-muted">{t("wins")}</span>
-      <span className="num text-h2 font-bold">{format.number(wins)}</span>
-    </Panel>
-  );
-}
-
 export function FriendProfileScreen({ username, userId }: { username: string; userId: string }) {
   const t = useTranslations();
   const profile = usePublicProfile(username, userId);
@@ -136,13 +126,23 @@ export function FriendProfileScreen({ username, userId }: { username: string; us
         </h2>
         <bdi className="text-small text-muted">@{username}</bdi>
         {friend !== undefined && <FriendPresence friend={friend} />}
-        {profile !== null && (
-          <span className="num rounded-full border border-line-2 px-2.5 text-small">
-            {t("account.profile.level", { level: profile.level })}
-          </span>
-        )}
+        {profile !== null && <LevelChips level={profile.level} wins={profile.wins} />}
       </header>
-      {profile !== null && <PlayerWins wins={profile.wins} />}
+      {profile !== null && (
+        <>
+          <StatTiles
+            wins={profile.wins}
+            winRate={profile.winRate}
+            biggestPot={profile.biggestPot}
+          />
+          <section className="flex flex-col gap-3">
+            <h3 className="text-small tracking-wider text-muted uppercase">
+              {t("progress.badgesTitle")}
+            </h3>
+            <Badges unlocked={profile.badges} />
+          </section>
+        </>
+      )}
       <footer className="mt-auto grid grid-cols-[1fr_auto] items-center gap-2">
         {friend !== undefined && (
           <div className="col-span-2 flex flex-wrap gap-2">

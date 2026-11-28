@@ -250,3 +250,22 @@
     animation: none;
   }
 }
+
+/* The level-up number: grows in with a small overshoot and stays. */
+.tk-celebrate {
+  animation-name: tk-celebrate;
+}
+@keyframes tk-celebrate {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

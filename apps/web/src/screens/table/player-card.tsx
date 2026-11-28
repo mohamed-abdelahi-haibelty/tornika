@@ -16,7 +16,9 @@ import { useTableChat } from "@/features/chat/store";
 import { useTable, type Seat } from "@/features/table/store";
 import { avatarSrc, isCharacterKey } from "@/lib/characters";
 import { AvatarRing } from "../account/avatar-ring";
-import { AddFriendButton, PlayerWins, usePublicProfile } from "../friends/player-profile";
+import { Badges } from "@/features/progression/components/badges";
+import { LevelChips, StatTiles } from "@/features/progression/components/stats";
+import { AddFriendButton, usePublicProfile } from "../friends/player-profile";
 import { SendCoinsButton } from "../wallet/send-coins-button";
 import { useNavigator } from "../navigator";
 
@@ -83,16 +85,28 @@ export function PlayerCard({ target }: { target: ModerationTarget }) {
             {target.name}
           </SheetTitle>
           {profile !== null && (
-            <span className="num rounded-full border border-line-2 px-2.5 text-small">
-              {t("account.profile.level", { level: profile.level })}
-            </span>
+            <LevelChips level={profile.level} wins={profile.wins} className="mt-1" />
           )}
         </div>
         {target.userId !== null && !blocked && (
           <AddFriendButton player={{ userId: target.userId, username: target.name, avatar }} />
         )}
       </header>
-      {profile !== null && !blocked && <PlayerWins wins={profile.wins} />}
+      {profile !== null && !blocked && (
+        <>
+          <StatTiles
+            wins={profile.wins}
+            winRate={profile.winRate}
+            biggestPot={profile.biggestPot}
+          />
+          <section className="flex flex-col gap-2">
+            <h3 className="text-small tracking-wider text-muted uppercase">
+              {t("progress.badgesTitle")}
+            </h3>
+            <Badges unlocked={profile.badges} compact />
+          </section>
+        </>
+      )}
       {!blocked && friend !== undefined && <SendCoinsButton to={friend} />}
       <ListGroup>
         {profile !== null && !blocked && (

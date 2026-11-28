@@ -9,14 +9,7 @@ import { and, eq, gte, isNull, lt, ne, not, or, sql, type SQL, type SQLWrapper }
 import type { Db } from "../../lib/db";
 import { user } from "../../lib/db/auth-schema";
 import { ACHIEVEMENT_KEYS } from "@tornika/protocol/config";
-import {
-  achievementUnlock,
-  friendship,
-  match,
-  matchPlayer,
-  profile,
-  userBlock,
-} from "../../lib/db/schema";
+import { achievementUnlock, friendship, profile, userBlock } from "../../lib/db/schema";
 import { orderedPair, requestRefusal, responseRefusal } from "./lib/friendship";
 import { friendsAchievement } from "../progression/unlock";
 

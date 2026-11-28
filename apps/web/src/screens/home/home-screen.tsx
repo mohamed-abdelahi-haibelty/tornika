@@ -26,7 +26,7 @@ export function HomeScreen({ tab }: { tab: Tab }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-[max(env(safe-area-inset-top),--spacing(13))] pb-4">
+      <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-[max(env(safe-area-inset-top),--spacing(13))] pb-4 *:shrink-0">
         {!online && (
           <>
             <PlayTab offline />

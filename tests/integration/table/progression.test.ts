@@ -35,6 +35,21 @@ describe("a finished table match moves each player's progress (P30)", () => {
     await eventually(async () => (await progressOf(loser))?.matches_played === 1);
     expect(await progressOf(winner)).toEqual({ xp: 25, matches_played: 1, wins: 1 });
     expect(await progressOf(loser)).toEqual({ xp: 10, matches_played: 1, wins: 0 });
+
+    // Each player hears what the match did to their own progress, and nothing of another's.
+    const seatOfWinner = end.winner ?? 0;
+    for (const [seat, client] of t.clients.entries()) {
+      const message = await client.next("progress");
+      expect(message).toMatchObject({
+        xpGained: seat === seatOfWinner ? 25 : 10,
+        levelBefore: 1,
+        level: 1,
+        xpIntoLevel: seat === seatOfWinner ? 25 : 10,
+        xpForNext: 100,
+      });
+      expect(message.missions).toHaveLength(3);
+      expect(client.frames.filter((f) => f.includes('"type":"progress"'))).toHaveLength(1);
+    }
   }, 30_000);
 
   it("two guests at a friendly table: no progress is recorded", async () => {

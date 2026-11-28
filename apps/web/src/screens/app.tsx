@@ -32,6 +32,9 @@ const FriendProfileScreen = dynamic(() =>
 const AddFriendScreen = dynamic(() =>
   import("./friends/add-friend-screen").then((module) => module.AddFriendScreen),
 );
+const MissionsScreen = dynamic(() =>
+  import("./account/missions-screen").then((module) => module.MissionsScreen),
+);
 const HomeScreen = dynamic(() => import("./home/home-screen").then((module) => module.HomeScreen));
 const AboutScreen = dynamic(() =>
   import("./howto/about-screen").then((module) => module.AboutScreen),
@@ -75,6 +78,8 @@ function renderScreen(screen: Screen) {
       return <RulesScreen page={screen.page} />;
     case "walkthrough":
       return <WalkthroughScreen />;
+    case "missions":
+      return <MissionsScreen />;
     case "about":
       return <AboutScreen />;
     case "settings":

@@ -96,6 +96,15 @@
     "packages/protocol/src"
   ],
   "tests/e2e/prod.spec.ts": [],
+  "tests/e2e/progress.spec.ts": [
+    "apps/web/src/screens",
+    "apps/web/src/features/progression",
+    "apps/web/src/features/table",
+    "apps/web/src/i18n",
+    "apps/server/src/features/progression",
+    "apps/server/src/durable",
+    "packages/protocol/src"
+  ],
   "tests/e2e/push.spec.ts": [
     "apps/web/src/features/push",
     "apps/web/src/features/pwa",
