@@ -73,6 +73,18 @@ const clientSamples: Record<string, Sample> = {
       recoveryMs: 800,
     },
   },
+  "voice.problem": {
+    message: {
+      type: "voice.problem",
+      reason: "micError",
+      state: "requesting",
+      error: "NotReadableError",
+      platform: "ios",
+      browser: "safari",
+      installed: false,
+    },
+    optional: ["error"],
+  },
   telemetry: {
     message: { type: "telemetry", report: { kind: "launch", readyMs: 900, returning: true } },
   },
@@ -192,6 +204,21 @@ describe("table message details", () => {
     expect(
       tableClientMessageSchema.safeParse({ type: "sit", actionId: "short", seat: 1 }).success,
     ).toBe(false);
+  });
+
+  it("a voice problem report carries no free text: only known reasons and an error name", () => {
+    const problem = clientSamples["voice.problem"]?.message ?? {};
+    expect(tableClientMessageSchema.safeParse(problem).success).toBe(true);
+    for (const bad of [
+      { reason: "other" },
+      { state: "broken" },
+      { error: "Not allowed: the user said no" },
+      { error: "x".repeat(41) },
+      { platform: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7)" },
+      { name: "Seira" },
+    ]) {
+      expect(tableClientMessageSchema.safeParse({ ...problem, ...bad }).success).toBe(false);
+    }
   });
 
   it("R10.5 v1 has no Caught action for a missed Last card call", () => {

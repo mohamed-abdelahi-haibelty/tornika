@@ -22,6 +22,7 @@ import {
   versionSchema,
 } from "./primitives";
 import { telemetrySchema } from "./telemetry";
+import { VOICE_PROBLEMS, VOICE_STATES } from "./voice";
 
 /**
  * The table socket (architecture, Key Mechanism 1). Every object is strict: an unknown
@@ -244,6 +245,19 @@ export const tableClientMessageSchema = z.discriminatedUnion("type", [
     packetsLost: z.int().min(0).max(1_000_000).nullable(),
     concealedSamples: z.int().min(0).max(10_000_000).nullable(),
     recoveryMs: z.int().min(0).max(600_000).nullable(),
+  }),
+  /** Diagnostics only: no names, codes or free text, so it is safe to log as is. */
+  z.strictObject({
+    type: z.literal("voice.problem"),
+    reason: z.enum(VOICE_PROBLEMS),
+    state: z.enum(VOICE_STATES),
+    error: z
+      .string()
+      .regex(/^[A-Za-z]{1,40}$/)
+      .optional(),
+    platform: z.enum(["ios", "android", "mac", "windows", "other"]),
+    browser: z.enum(["safari", "chrome", "firefox", "other"]),
+    installed: z.boolean(),
   }),
   z.strictObject({ type: z.literal("telemetry"), report: telemetrySchema }),
 ]);

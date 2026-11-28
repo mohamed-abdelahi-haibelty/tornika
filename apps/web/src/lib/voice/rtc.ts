@@ -1,3 +1,5 @@
+import { errorName } from "./problems";
+
 export const RTC_CONFIG: RTCConfiguration = {
   iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }],
 };
@@ -29,7 +31,10 @@ export async function microphoneGranted(): Promise<boolean> {
   }
 }
 
-export async function captureMicrophone(): Promise<MediaStreamTrack | null> {
+/** The microphone track, or the browser's error name (for example `NotAllowedError`). */
+export async function captureMicrophone(): Promise<
+  { track: MediaStreamTrack } | { track: null; error: string | undefined }
+> {
   const navigatorWithSession: Navigator & { audioSession?: { type: string } } = navigator;
   try {
     if (navigatorWithSession.audioSession)
@@ -44,8 +49,8 @@ export async function captureMicrophone(): Promise<MediaStreamTrack | null> {
     });
     const [track, ...extra] = stream.getAudioTracks();
     for (const unused of extra) unused.stop();
-    return track ?? null;
-  } catch {
-    return null;
+    return track === undefined ? { track: null, error: "NoAudioTrack" } : { track };
+  } catch (error) {
+    return { track: null, error: errorName(error) };
   }
 }

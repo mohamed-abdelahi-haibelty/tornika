@@ -59,7 +59,7 @@ import { setGuestName } from "../features/auth/service";
 import { flags, STAKE_TIMERS } from "../lib/config";
 import { VoiceBroker, voiceStateSchema } from "../features/voice/broker";
 import { createSfu } from "../features/voice/sfu-client";
-import { logError, logInfo } from "../lib/log";
+import { logError, logInfo, logWarn } from "../lib/log";
 import { slidingWindow } from "../lib/ratelimit";
 import { randomHex, sha256Hex } from "../lib/tokens";
 import { ChatStorage } from "./chat-storage";
@@ -447,6 +447,20 @@ export class TableDO extends DurableObject<Env> {
           }
         }
         return;
+      case "voice.problem": {
+        // Diagnostics from the phone; the schema allows only enums and an error name.
+        const { reason, state, error, platform, browser, installed } = message;
+        logWarn("table_voice_problem", {
+          reason,
+          state,
+          error: error ?? null,
+          platform,
+          browser,
+          installed,
+          role: joined.role,
+        });
+        return;
+      }
       case "voice.leave":
       case "voice.restart":
       case "voice.published":

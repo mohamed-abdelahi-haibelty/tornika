@@ -271,7 +271,7 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   username.
 - **Table identity**: the Worker resolves the session cookie on the socket upgrade and
   passes the user to the TableDO in `X-Tornika-User` (always overwritten); `hello` only
-  says how a guest appears. Protocol 4.0.0 includes voice signaling and the validated chat envelope. Table
+  says how a guest appears. Protocol 4.1.0 includes voice signaling, voice problem reports and the validated chat envelope. Table
   creation needs a session.
 - **Account screens** (`apps/web/src/screens/account`, `features/account`): sign-in sheet
   (Continue with Google, Use a passkey, Create an account), Create account (live username
@@ -326,8 +326,9 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   voice-specific resume key. Standing and leaving close the publication. Failed media
   sessions can be rebuilt while the game socket stays open: the phone retries by
   itself (at once, then after 1, 3, 10 and 30 seconds) and shows one "voice is
-  unavailable" notice per outage. The table logs each failed SFU call as
-  `table_voice_failed` with the provider's status and error code.
+  unavailable" notice per outage. Each failed SFU call, each refusal and each phone's
+  own problem report (`voice.problem`: enums and a browser error name only, at most
+  once a minute per reason) is logged; the events are listed in the development guide.
 - The microphone is requested by every way of taking a seat: Sit, creating a table, and
   a seat that comes back without a tap (a reload or a seat change). In that last case it
   starts by itself when the browser already allows it, and otherwise "Tap to resume

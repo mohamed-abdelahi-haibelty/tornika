@@ -3,6 +3,7 @@ import type { MicAvailability, TableClientMessage, TableServerMessage } from "@t
 import { create } from "zustand";
 import { audioContext, duckEffects, unlockAudio } from "@/lib/audio";
 import { useSettings, type Settings } from "@/lib/settings";
+import { problemReport } from "./problems";
 import { captureMicrophone, microphoneGranted } from "./rtc";
 import { voiceTransition, type VoiceEvent, type VoiceState } from "./state";
 import { voiceReport } from "./telemetry";
@@ -53,12 +54,42 @@ let recovering = false;
 let restarts = 0;
 let restartTimer: ReturnType<typeof setTimeout> | null = null;
 const RESTART_DELAYS_MS = [1_000, 3_000, 10_000, 30_000];
+/** Not live this long after the microphone was granted (or a restart): reported as stuck. */
+const STUCK_AFTER_MS = 20_000;
+let stuckTimer: ReturnType<typeof setTimeout> | null = null;
+
+type ProblemReason = NonNullable<ReturnType<typeof problemReport>>["reason"];
+
+/** Diagnostics for the table's logs (rate limited; no names or free text). */
+function reportProblem(reason: ProblemReason, error?: string): void {
+  const report = problemReport({
+    reason,
+    state: useTableVoice.getState().state,
+    ...(error === undefined ? {} : { error }),
+  });
+  if (report !== null) send?.(report);
+}
+
+function watchForStuck(state: VoiceState): void {
+  if (state === "live" || state === "idle" || membership === null) {
+    if (stuckTimer !== null) clearTimeout(stuckTimer);
+    stuckTimer = null;
+    return;
+  }
+  if ((state !== "connecting" && state !== "reconnecting") || stuckTimer !== null) return;
+  stuckTimer = setTimeout(() => {
+    stuckTimer = null;
+    const now = useTableVoice.getState().state;
+    if (now === "connecting" || now === "reconnecting") reportProblem("stuck");
+  }, STUCK_AFTER_MS);
+}
 
 function advance(event: VoiceEvent): void {
   const state = useTableVoice.getState().state;
   const next = voiceTransition(state, event);
   if (next !== state) useTableVoice.setState({ state: next });
   if (next === "live") restarts = 0;
+  watchForStuck(next);
   if (next === "live" && recoveryStarted !== null) {
     recoveryMs = Math.min(600_000, Math.round(performance.now() - recoveryStarted));
     recoveryStarted = null;
@@ -124,7 +155,10 @@ function restartVoice(): void {
   recoveryStarted ??= performance.now();
   const delay = restarts === 0 ? 0 : RESTART_DELAYS_MS[restarts - 1];
   // Out of retries: the voice sheet's "Re-test mic" starts again.
-  if (delay === undefined) return;
+  if (delay === undefined) {
+    reportProblem("gaveUp");
+    return;
+  }
   restarts++;
   const run = () => {
     restartTimer = null;
@@ -137,7 +171,8 @@ function restartVoice(): void {
 }
 
 /** The server could not set voice up (or forgot it): try again instead of waiting forever. */
-function voiceFailed(): void {
+function voiceFailed(reason: "unavailable" | "sdpFailed"): void {
+  reportProblem(reason);
   advance("failed");
   recovering = false;
   restartVoice();
@@ -211,16 +246,20 @@ function media(): CloudflareVoiceTransport {
         }, 3_000);
       }
       if (state === "failed") {
+        reportProblem("iceFailed");
         advance("failed");
         restartVoice();
       }
     },
     blocked: () => {
+      reportProblem("playbackBlocked");
       advance("interrupt");
       advance("visible");
       advance("needsTap");
     },
-    failed: voiceFailed,
+    failed: () => {
+      voiceFailed("sdpFailed");
+    },
   });
   return transport;
 }
@@ -262,13 +301,15 @@ export async function requestTableMicrophone(gesture = true): Promise<void> {
   microphone = null;
   advance("request");
   useTableVoice.setState({ onCall: false, permissionDenied: false });
-  const track = await captureMicrophone();
+  const capture = await captureMicrophone();
+  const track = capture.track;
   if (key !== captureId) {
     track?.stop();
     return;
   }
   microphone = track;
   if (track === null) {
+    reportProblem("micError", "error" in capture ? capture.error : undefined);
     useTableVoice.setState({ permissionDenied: true });
     advance("denied");
     if (membership === "player") syncMicrophone();
@@ -380,7 +421,7 @@ export function receiveTableVoice(message: TableServerMessage): void {
       media().subscribe(message);
       return;
     case "error":
-      if (message.code === "VOICE_UNAVAILABLE") voiceFailed();
+      if (message.code === "VOICE_UNAVAILABLE") voiceFailed("unavailable");
       return;
     case "ack":
     case "chat.message":
@@ -404,7 +445,9 @@ export function leaveTableVoice(): void {
   if (statsTimer !== null) clearInterval(statsTimer);
   if (degradation !== null) clearTimeout(degradation);
   if (restartTimer !== null) clearTimeout(restartTimer);
+  if (stuckTimer !== null) clearTimeout(stuckTimer);
   restartTimer = null;
+  stuckTimer = null;
   restarts = 0;
   sampleTimer = null;
   statsTimer = null;
