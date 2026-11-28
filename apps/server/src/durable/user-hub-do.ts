@@ -1,3 +1,4 @@
+import { RATE_LIMITS } from "@tornika/protocol/config";
 import { DurableObject } from "cloudflare:workers";
 import {
   decode,
@@ -8,6 +9,7 @@ import {
   type ErrorCode,
   type HubServerMessage,
   type Presence,
+  type QuickNotice,
 } from "@tornika/protocol";
 import { and, eq, gt, isNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
@@ -18,17 +20,26 @@ import { acceptedFriendIds } from "../features/social/service";
 import { getDb } from "../lib/db";
 import { session } from "../lib/db/auth-schema";
 import { profile } from "../lib/db/schema";
+import { slidingWindow } from "../lib/ratelimit";
+import { UserQuickQueue } from "./user-quick-queue";
 import { logError } from "../lib/log";
 
 const attachmentSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("pending"), userId: z.string(), sessionId: z.string() }),
-  z.object({ state: z.literal("ready"), userId: z.string() }),
+  z.object({
+    state: z.literal("ready"),
+    userId: z.string(),
+    owner: z.string().optional(),
+    hits: z.array(z.number()).optional(),
+  }),
   z.object({ state: z.literal("closed") }),
 ]);
 
 export class UserHubDO extends DurableObject<Env> {
+  private readonly quick: UserQuickQueue;
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    this.quick = new UserQuickQueue(ctx.storage.sql, env);
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS seated (code TEXT PRIMARY KEY)");
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS connection (id INTEGER PRIMARY KEY)");
   }
@@ -45,6 +56,29 @@ export class UserHubDO extends DurableObject<Env> {
 
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
     const pending = attachmentSchema.parse(ws.deserializeAttachment());
+    if (pending.state === "ready") {
+      const command = typeof raw === "string" ? decode(raw, hubClientMessageSchema) : null;
+      const rate = slidingWindow(pending.hits ?? [], Date.now(), RATE_LIMITS.socketMessages);
+      if (!rate.allowed || command?.ok !== true || !flags.quickPlay) {
+        this.reject(ws, "VALIDATION");
+        return;
+      }
+      const message = command.message;
+      if (message.type === "hello") {
+        this.reject(ws, "CONFLICT");
+        return;
+      }
+      const owner = pending.owner ?? crypto.randomUUID();
+      ws.serializeAttachment({ ...pending, owner, hits: rate.hits });
+      try {
+        const notice = await this.quick.command(pending.userId, owner, message);
+        if (notice !== null && this.isReady(ws)) this.send(ws, notice);
+      } catch (error) {
+        this.report("quick_queue", pending.userId, error);
+        this.send(ws, { type: "quick.error", code: "INTERNAL" });
+      }
+      return;
+    }
     if (pending.state !== "pending") {
       this.reject(ws, "CONFLICT");
       return;
@@ -52,7 +86,11 @@ export class UserHubDO extends DurableObject<Env> {
     // Consume the handshake once, even if a second frame arrives during the D1 read.
     ws.serializeAttachment({ state: "closed" });
     const hello = typeof raw === "string" ? decode(raw, hubClientMessageSchema) : null;
-    if (hello?.ok !== true || hello.message.sessionToken !== undefined) {
+    if (
+      hello?.ok !== true ||
+      hello.message.type !== "hello" ||
+      hello.message.sessionToken !== undefined
+    ) {
       this.reject(ws, "VALIDATION");
       return;
     }
@@ -77,7 +115,11 @@ export class UserHubDO extends DurableObject<Env> {
         return;
       }
       const wasOnline = this.online();
-      ws.serializeAttachment({ state: "ready", userId: pending.userId });
+      ws.serializeAttachment({
+        state: "ready",
+        userId: pending.userId,
+        owner: crypto.randomUUID(),
+      });
       this.send(ws, { type: "welcome", protocol: PROTOCOL_VERSION });
       if (!wasOnline) {
         this.ctx.storage.sql.exec("INSERT OR IGNORE INTO connection (id) VALUES (1)");
@@ -124,6 +166,21 @@ export class UserHubDO extends DurableObject<Env> {
     }
   }
 
+  quickNotice(ticket: string, notice: QuickNotice): void {
+    const queue = this.quick.get();
+    if (queue?.ticket !== ticket) return;
+    for (const ws of this.ctx.getWebSockets()) {
+      const attachment = attachmentSchema.parse(ws.deserializeAttachment());
+      if (
+        ws.readyState === WebSocket.OPEN &&
+        attachment.state === "ready" &&
+        attachment.owner === queue.owner
+      )
+        this.send(ws, notice);
+    }
+    if (notice.type === "quick.matched" || notice.type === "quick.error") this.quick.clear(ticket);
+  }
+
   private online(): boolean {
     return this.ctx.getWebSockets().some((ws) => this.isReady(ws));
   }
@@ -138,7 +195,15 @@ export class UserHubDO extends DurableObject<Env> {
   private async disconnect(ws: WebSocket): Promise<void> {
     const attachment = attachmentSchema.parse(ws.deserializeAttachment());
     ws.serializeAttachment({ state: "closed" });
-    if (attachment.state !== "ready" || this.online()) return;
+    if (attachment.state !== "ready") return;
+    if (attachment.owner !== undefined) {
+      this.ctx.waitUntil(
+        this.quick.disconnect(attachment.owner).catch((error: unknown) => {
+          this.report("quick_disconnect", attachment.userId, error);
+        }),
+      );
+    }
+    if (this.online()) return;
     // Several devices may close together. Claim the offline transition only once.
     if (
       this.ctx.storage.sql.exec("DELETE FROM connection WHERE id = 1 RETURNING id").toArray()

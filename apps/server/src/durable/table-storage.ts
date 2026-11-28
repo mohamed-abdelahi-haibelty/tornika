@@ -8,6 +8,7 @@
  * and one `actions` row.
  */
 import type { BotMemory, GameState, Mode, Seat } from "@tornika/engine";
+import { DEFAULT_AVATAR } from "@tornika/protocol/config";
 import { z } from "zod";
 import type { TableStatus } from "../features/table/lib/lobby";
 import { voiceStateSchema, type VoiceState } from "../features/voice/broker";
@@ -134,6 +135,8 @@ export interface Snapshot {
 }
 
 const SCHEMA = `
+  CREATE TABLE IF NOT EXISTS reservation (id TEXT PRIMARY KEY);
+
   CREATE TABLE IF NOT EXISTS meta (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     code TEXT NOT NULL,
@@ -199,6 +202,15 @@ export interface NewTable {
   now: number;
 }
 
+export interface QueuedTable {
+  id: string;
+  code: string;
+  mode: Mode;
+  kind: "quick" | "practice";
+  stake: number;
+  players: { userId: string; name: string; avatar: string }[];
+}
+
 export type StakeJobKind = "deal" | "settle";
 
 export interface StakeJob {
@@ -256,22 +268,48 @@ export class TableStorage {
   }
 
   /** Creates a private friendly table; `false` if this object already holds one. */
-  create(table: NewTable): boolean {
+  create(table: NewTable, queued?: QueuedTable): boolean {
     return this.transaction(() => {
       this.sql.exec(SCHEMA);
-      if (this.meta() !== null) return false;
+      if (this.meta() !== null) {
+        return (
+          queued !== undefined &&
+          this.sql.exec("SELECT 1 FROM reservation WHERE id = ?", queued.id).toArray().length === 1
+        );
+      }
       this.sql.exec(
         `INSERT INTO meta (id, code, mode, kind, stake, host_user_id, created_at, spectator_chat,
            rematch_count, status, empty_since, seed)
-         VALUES (1, ?, ?, 'private', ?, ?, ?, 0, 0, 'lobby', ?, ?)`,
+         VALUES (1, ?, ?, ?, ?, ?, ?, 0, 0, 'lobby', ?, ?)`,
         table.code,
         table.mode,
+        queued?.kind ?? "private",
         table.stake,
         table.hostUserId,
         table.now,
         table.now,
         table.seed,
       );
+      if (queued !== undefined) {
+        this.sql.exec("INSERT INTO reservation (id) VALUES (?)", queued.id);
+        const count = queued.mode === "1v1" ? 2 : 4;
+        for (let seat = 0; seat < count; seat++) {
+          const player = queued.players[seat];
+          const bot = player === undefined;
+          this.sql.exec(
+            `INSERT INTO seats (seat, user_id, is_bot, team, name, avatar, guest, ready, rematch,
+             token_hash, state, last_seen, left_at) VALUES (?, ?, ?, ?, ?, ?, 0, 1, 0, NULL, ?, ?, NULL)`,
+            seat,
+            player?.userId ?? null,
+            bot ? 1 : 0,
+            seat % 2,
+            player?.name ?? "",
+            player?.avatar ?? DEFAULT_AVATAR,
+            bot ? "bot" : "away",
+            table.now,
+          );
+        }
+      }
       return true;
     });
   }
@@ -331,6 +369,10 @@ export class TableStorage {
       seat.tokenHash,
       seat.now,
     );
+  }
+
+  setSeatToken(seat: Seat, tokenHash: string): void {
+    this.sql.exec("UPDATE seats SET token_hash = ? WHERE seat = ?", tokenHash, seat);
   }
 
   /** How the seat's player appears, refreshed when they come back (a guest may have signed up). */

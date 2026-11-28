@@ -17,7 +17,7 @@ export const FLAGS: Readonly<{
   /** Spectators hear the table's voice. */
   spectatorAudio: true,
   /** Quick play against strangers at a stake tier. */
-  quickPlay: false,
+  quickPlay: true,
   /** Web Push notifications. */
   push: true,
   /** The cosmetics shop. */

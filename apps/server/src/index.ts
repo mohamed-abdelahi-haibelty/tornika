@@ -153,6 +153,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
 }
 
 export { CapacityDO } from "./durable/capacity-do";
+export { LobbyDO } from "./durable/lobby-do";
 export { RateLimitDO } from "./durable/rate-limit-do";
 export { TableDO } from "./durable/table-do";
 export { UserHubDO } from "./durable/user-hub-do";

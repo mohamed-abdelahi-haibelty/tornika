@@ -1,5 +1,6 @@
 import { friendsListSchema, type FriendsList, type HubServerMessage } from "@tornika/protocol";
 import { create } from "zustand";
+import { receiveQuickNotice, resetQuickPlay } from "@/features/quick-play/store";
 import { loadWallet } from "@/features/wallet/store";
 import { openHub } from "@/lib/hub";
 import type { SocketStatus } from "@/lib/ws";
@@ -69,6 +70,13 @@ export async function refreshFriends(): Promise<void> {
 
 function receive(message: HubServerMessage): void {
   switch (message.type) {
+    case "quick.searching":
+    case "quick.offer":
+    case "quick.matched":
+    case "quick.cancelled":
+    case "quick.error":
+      receiveQuickNotice(message);
+      break;
     case "transfer.received":
       useFriends.setState(({ receipts }) => ({
         receipts: [
@@ -117,9 +125,11 @@ export function connectFriends(accountId: string): () => void {
   void refreshFriends();
   const close = openHub(receive, (connection) => {
     useFriends.setState({ connection });
+    if (connection !== "open") resetQuickPlay();
   });
   return () => {
     close();
+    resetQuickPlay();
     revision++;
     presenceDuringRefresh = null;
     useFriends.setState(useFriends.getInitialState());
