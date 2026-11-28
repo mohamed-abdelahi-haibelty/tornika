@@ -31,6 +31,7 @@
     "test:coverage": "vitest run --project unit --coverage",
     "gate:stats": "node scripts/gate.ts stats",
     "auth:generate": "pnpm --filter @tornika/server auth:generate",
+    "cost:report": "node scripts/cost-report.ts",
     "db:generate": "pnpm --filter @tornika/server db:generate",
     "db:migrate:local": "pnpm --filter @tornika/server db:migrate:local",
     "db:migrate:staging": "pnpm --filter @tornika/server db:migrate:staging"
@@ -56,6 +57,7 @@
     "prettier": "3.10.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
   }
 }
