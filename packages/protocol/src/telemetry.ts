@@ -24,6 +24,18 @@ export const telemetrySchema = z.discriminatedUnion("kind", [
     /** The error's class name (`TypeError`), never its message. */
     name: z.string().regex(/^[A-Za-z]{1,40}$/),
   }),
+  /**
+   * Once per app start: a tap reached the splash or the bare page instead of the app,
+   * which then cleared what was in the way. `target` says what caught the tap.
+   */
+  z.strictObject({
+    kind: z.literal("blockedTap"),
+    screen: screenName,
+    target: z.enum(["splash", "page"]),
+    standalone: z.boolean(),
+    /** The page was left locked by a modal sheet (`pointer-events: none` on the body). */
+    locked: z.boolean(),
+  }),
 ]);
 
 export type Telemetry = z.infer<typeof telemetrySchema>;
