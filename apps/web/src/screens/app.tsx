@@ -15,6 +15,7 @@ import { directionOf } from "@/lib/locale";
 import { reportTelemetry } from "@/lib/telemetry";
 import { bindAndroidBack } from "./android-back";
 import { CharacterScreen } from "./character-screen";
+import { WelcomeScreen } from "./welcome-screen";
 import { LanguageScreen } from "./language-screen";
 import { type Screen, topEntry, useNavigator } from "./navigator";
 import { ScreenErrorBoundary } from "./screen-error-boundary";
@@ -62,6 +63,8 @@ function renderScreen(screen: Screen) {
   switch (screen.name) {
     case "language":
       return <LanguageScreen />;
+    case "welcome":
+      return <WelcomeScreen />;
     case "character":
       return <CharacterScreen />;
     case "home":

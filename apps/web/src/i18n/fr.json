@@ -414,6 +414,13 @@
     "continueWithout": "Continuer sans micro",
     "tryAgain": "Réessayer le micro"
   },
+  "welcome": {
+    "title": "Bienvenue",
+    "body": "Connecte-toi pour garder tes pièces, amis et progrès sur chaque téléphone, ou joue tout de suite en invité.",
+    "signIn": "Connexion",
+    "guest": "Continuer en invité",
+    "guestNote": "Tu pourras te connecter plus tard depuis ton profil."
+  },
   "character": {
     "title": "Choisis ton personnage",
     "body": "Ton visage à chaque table. Tes amis le voient près de ton nom.",
@@ -482,7 +489,8 @@
     "nameHint": "Demandé une seule fois sur ce téléphone. Sans compte.",
     "nameInvalid": "Utilise de 2 à 20 caractères.",
     "character": "Ton personnage",
-    "continue": "Continuer"
+    "continue": "Continuer",
+    "signIn": "J’ai un compte · Connexion"
   },
   "lobby": {
     "tableOf": "Table de {name}",

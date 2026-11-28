@@ -15,6 +15,8 @@ import {
 import { chooseCharacter, currentGuest } from "@/lib/guest";
 import { howtoOffered } from "@/features/howto/flag";
 import { HowtoPrompt } from "./howto/howto-prompt";
+import { useNavigator } from "./navigator";
+import { ScreenHeader } from "./screen-header";
 import { goHome } from "./start";
 
 /** First launch, after the language: pick the character that shows at every table. */
@@ -23,10 +25,16 @@ export function CharacterScreen() {
   const [character, setCharacter] = useState<CharacterKey>(currentGuest()?.character ?? "yuki");
   const name = characterName(character);
   const [prompt, setPrompt] = useState(false);
+  // Opened from the welcome screen, it can go back to the sign-in choice.
+  const canGoBack = useNavigator((state) => state.stack.length > 1);
 
   return (
     <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-[max(env(safe-area-inset-top),--spacing(14))] pb-[max(env(safe-area-inset-bottom),--spacing(11.5))]">
-      <h1 className="font-display text-h2 leading-tight font-bold">{t("title")}</h1>
+      {canGoBack ? (
+        <ScreenHeader title={t("title")} />
+      ) : (
+        <h1 className="font-display text-h2 leading-tight font-bold">{t("title")}</h1>
+      )}
       <Panel highlighted className="flex items-center gap-4 p-4">
         <span className="shrink-0 rounded-full bg-linear-160 from-copper to-copper-deep p-0.75">
           <img

@@ -967,3 +967,13 @@ Start.
 
 The format scripts find git's local exclude file with `git rev-parse`, since a linked
 worktree has no `.git/info/exclude` of its own.
+
+## 2026-11-28 — First launch asks: sign in, or continue as a guest
+
+A new phone went from the language straight to the character, and a player with an
+account then had to find Sign in on Home and do it again. After the language, the
+first launch now offers Sign in (the usual Google, passkey or new account sheet) or
+Continue as a guest (then the character). The guest-name step of an invite link also
+offers Sign in, and Google sign-in comes back to that same link. Signing in starts from
+a default guest on the device, because the sign-up limits and account linking rely on
+the device identity; an account shows its own name and character at tables.

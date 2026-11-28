@@ -54,7 +54,7 @@
   splash out. Screens live in an in-memory stack (a Zustand store: `push`, `pop`,
   `replace`, `reset`, bottom sheets) and never change the URL; on Android each open sheet
   adds one same-URL history entry so the back gesture closes it. The first launch shows
-  the language picker, then the character picker; afterwards Home opens with its tab
+  the language picker, then Sign in or Continue as a guest (the guest picks a character); afterwards Home opens with its tab
   bar (Play, Friends and Profile are built; Leaderboard and Shop show their planned states). Every screen sits in
   an error boundary that shows the friendly error screen with a reference ID and posts
   the reference to telemetry. On large screens the phone layout is centred in a frame.
@@ -218,7 +218,7 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   the view wholesale and settle the optimistic card; refusals spring it back. The
   device's guest identity (`lib/guest.ts`) and its held seat (`table.seat`) live in
   `localStorage`, parsed with Zod.
-- **Game screens** (`apps/web/src/screens/`): first launch is language, then character;
+- **Game screens** (`apps/web/src/screens/`): first launch is language, then sign in or guest (then character);
   Home's Play tab opens the New table and Join sheets (navigator sheets, so Android back
   closes them; `replaceSheet` swaps one for the next without touching history). Every
   visit to a table is one `table` screen whose view follows the table state: guest name,

@@ -11,6 +11,7 @@ export type Tab = (typeof TABS)[number];
  */
 export type Screen =
   | { name: "language" }
+  | { name: "welcome" }
   | { name: "character" }
   | { name: "home"; tab: Tab }
   | { name: "table"; code: string; watch: boolean }

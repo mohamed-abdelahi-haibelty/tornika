@@ -414,6 +414,13 @@
     "continueWithout": "Continue without mic",
     "tryAgain": "Try the mic again"
   },
+  "welcome": {
+    "title": "Welcome",
+    "body": "Sign in to keep your coins, friends and progress on every phone, or play right away as a guest.",
+    "signIn": "Sign in",
+    "guest": "Continue as a guest",
+    "guestNote": "You can sign in later from your profile."
+  },
   "character": {
     "title": "Choose your character",
     "body": "Your face at every table. Friends see it next to your name.",
@@ -482,7 +489,8 @@
     "nameHint": "Asked once on this phone. No account needed.",
     "nameInvalid": "Use 2 to 20 characters.",
     "character": "Your character",
-    "continue": "Continue"
+    "continue": "Continue",
+    "signIn": "I have an account · Sign in"
   },
   "lobby": {
     "tableOf": "{name}’s table",
