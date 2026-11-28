@@ -124,6 +124,11 @@ test("sends coins to a friend, states a refusal, and updates both wallet histori
     ),
   ).toBeVisible();
   await expect(receiver.page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    sender.page.getByText(
+      en.transfer.sent.replace("{amount}", "1,000").replace("{name}", receiver.username),
+    ),
+  ).toBeVisible();
   await sender.page.getByRole("button", { name: en.tabs.play, exact: true }).click();
   for (const [player, balance, amount] of [
     [sender, "9,000", "−1,000"],

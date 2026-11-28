@@ -166,11 +166,18 @@ export function TableSocialNotice() {
   });
 
   useEffect(() => {
+    const style = { pointerEvents: "none" } as const;
     if (invite !== undefined && invite.inviteId !== last.current.invite) {
-      toast(t("friends.inviteTitle", { name: invite.from.username }), { id: invite.inviteId });
+      toast(t("friends.inviteTitle", { name: invite.from.username }), {
+        id: invite.inviteId,
+        style,
+      });
     }
     if (pending !== undefined && pending.requestId !== last.current.request) {
-      toast(t("friends.requestTitle", { name: pending.username }), { id: pending.requestId });
+      toast(t("friends.requestTitle", { name: pending.username }), {
+        id: pending.requestId,
+        style,
+      });
     }
     if (receipt !== undefined && receipt.transferId !== last.current.receipt) {
       toast(
@@ -178,7 +185,7 @@ export function TableSocialNotice() {
           name: receipt.from.username,
           amount: formatCoins(receipt.amount, locale),
         }),
-        { id: receipt.transferId },
+        { id: receipt.transferId, style },
       );
     }
     last.current = {

@@ -131,7 +131,9 @@ export function TransferFlow({ to, onClose }: { to: PublicUser; onClose: () => v
     const result = await sendCoins({ toUserId: to.userId, clientTransferId: confirmation, amount });
     setBusy(false);
     if (result.ok) {
-      toast(t("transfer.sent", { amount: formatCoins(amount, locale), name: to.username }));
+      toast(t("transfer.sent", { amount: formatCoins(amount, locale), name: to.username }), {
+        style: { pointerEvents: "none" },
+      });
       onClose();
     } else if (result.code === "INTERNAL") {
       setUncertain(true);
