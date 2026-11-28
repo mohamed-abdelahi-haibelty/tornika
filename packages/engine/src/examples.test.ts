@@ -3,7 +3,7 @@ import { applyOk, card, cards, scenario } from "./scenario";
 import { isLegalCard } from "./rules/r3-legal";
 
 describe("worked examples (game rules)", () => {
-  it("EX1 1v1: A plays 7♥, B sleeps; A plays 9♠ declaring ♣; B sleeps again and A needs ♣, 7, 9 or Valet", () => {
+  it("EX1 1v1: A plays 7♥, B sleeps; A plays 9♠; B sleeps again and A needs ♠, 7, 9 or Valet", () => {
     const start = scenario({
       mode: "1v1",
       turnSeat: 0,
@@ -17,13 +17,12 @@ describe("worked examples (game rules)", () => {
       type: "PlayCard",
       seat: 0,
       card: card("9S"),
-      declareSuit: 1,
     });
     expect(second.events).toContainEqual({ type: "PlayerSlept", seat: 1 });
     expect(second.state.turnSeat).toBe(0);
     const { state } = second;
-    for (const ok of ["KC", "7D", "9D", "JD"]) expect(isLegalCard(state, card(ok))).toBe(true);
-    for (const bad of ["KS", "2D", "5H"]) expect(isLegalCard(state, card(bad))).toBe(false);
+    for (const ok of ["KS", "7D", "9D", "JD"]) expect(isLegalCard(state, card(ok))).toBe(true);
+    for (const bad of ["KC", "2D", "5H"]) expect(isLegalCard(state, card(bad))).toBe(false);
   });
 
   it("EX15 A holds a legal 5♥ but draws; A may then play any legal card or pass", () => {
@@ -32,7 +31,7 @@ describe("worked examples (game rules)", () => {
       turnSeat: 0,
       hands: ["5H 2C", "3S 4S"],
       top: "6H",
-      drawPile: "KD",
+      drawPile: "QS KD",
     });
     const drawn = applyOk(start, { type: "Draw", seat: 0 });
     expect(drawn.state.hands[0]).toEqual(cards("5H 2C KD"));
@@ -48,7 +47,7 @@ describe("worked examples (game rules)", () => {
       turnSeat: 0,
       hands: ["5H", "3S 4S"],
       top: "6H",
-      drawPile: "KD",
+      drawPile: "QS KD",
     });
     const { state, events } = applyOk(start, { type: "PlayCard", seat: 0, card: card("5H") });
     expect(events[0]).toEqual({ type: "MisplayPenalized", seat: 0, card: card("5H"), penalty: 1 });
@@ -63,7 +62,7 @@ describe("worked examples (game rules)", () => {
       turnSeat: 0,
       hands: ["4C KS", "QH QC"],
       top: "8H",
-      drawPile: "2D",
+      drawPile: "QS 2D",
     });
     const { state, events } = applyOk(start, { type: "PlayCard", seat: 0, card: card("4C") });
     expect(state.discard.at(-1)).toBe(card("4C"));
@@ -79,7 +78,7 @@ describe("worked examples (game rules)", () => {
       turnSeat: 0,
       hands: ["7S KS", "QH QS"],
       top: "8H",
-      drawPile: "2D",
+      drawPile: "JC 2D",
     });
     const { state, events } = applyOk(start, { type: "PlayCard", seat: 0, card: card("7S") });
     expect(events.map((e) => e.type)).toEqual(["MisplayPenalized", "CardsDrawn", "TurnChanged"]);

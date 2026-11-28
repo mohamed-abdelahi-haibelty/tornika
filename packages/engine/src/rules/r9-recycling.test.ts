@@ -35,6 +35,38 @@ describe("R9 recycling", () => {
     expect(events[0]).toEqual({ type: "PileRecycled", count: 3 });
   });
 
+  it("R9.1 drawing the last card recycles the pile at once", () => {
+    const last = scenario({
+      mode: "1v1",
+      turnSeat: 0,
+      hands: ["2C", "3S"],
+      top: "6H",
+      under: "4D 5D",
+      drawPile: "8C",
+      restTo: 1,
+    });
+    const { state, events } = applyOk(last, { type: "Draw", seat: 0 }, keepOrder);
+    expect(state.hands[0]).toEqual(cards("2C 8C"));
+    expect(state.drawPile).toEqual(cards("4D 5D"));
+    expect(state.discard).toEqual([card("6H")]);
+    expect(events.map((e) => e.type)).toEqual(["CardsDrawn", "PileRecycled"]);
+  });
+
+  it("R9.1 a card played while the draw pile is empty recycles the pile at once", () => {
+    const empty = scenario({
+      mode: "1v1",
+      turnSeat: 0,
+      hands: ["2H 3D", "3S"],
+      top: "6H",
+      drawPile: "",
+      restTo: 1,
+    });
+    const { state, events } = applyOk(empty, { type: "PlayCard", seat: 0, card: card("2H") });
+    expect(state.drawPile).toEqual(cards("6H"));
+    expect(state.discard).toEqual([card("2H")]);
+    expect(events.at(-1)).toEqual({ type: "PileRecycled", count: 1 });
+  });
+
   it("R9.1 the new draw pile is shuffled with the injected rng", () => {
     const { state } = applyOk(emptyPile(), { type: "Draw", seat: 0 }, keepOrder);
     expect(state.hands[0]).toEqual(cards("2C 5D"));

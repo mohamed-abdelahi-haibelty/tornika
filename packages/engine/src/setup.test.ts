@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ACE, JACK, NINE, SEVEN, cardOf, fullDeck, type Card } from "./cards";
 import { createSeededRng, type Rng } from "./rng";
 import { seatCount, seatsOf, type Mode, type Seat } from "./seats";
+import { apply } from "./apply";
 import { dealFromDeck, firstDealer, newMatch, rematch } from "./setup";
 import type { GameState } from "./state";
 
@@ -109,6 +110,27 @@ describe("R1 setup", () => {
     expect(state.playedAces).toEqual([3]);
     expect(state.requiredSuit).toBe(3);
     expect(state.requiredRank).toBe(ACE);
+  });
+
+  it("EX13 R5.3 the first player counters an opening Ace with a live Ace", () => {
+    const dealt = dealFromDeck({
+      mode: "1v1",
+      dealerSeat: 1,
+      deck: deckWithOpening("1v1", cardOf(3, ACE)),
+    });
+    const counter = cardOf(0, ACE);
+    const hands = dealt.hands.map((hand) => hand.filter((card) => card !== counter));
+    hands[0] = [counter, ...(hands[0] ?? []).slice(1)];
+    const state = { ...dealt, hands, drawPile: dealt.drawPile.filter((c) => c !== counter) };
+    const result = apply(state, { type: "PlayCard", seat: 0, card: counter }, identityRng);
+    if ("error" in result) throw new Error(result.error);
+    expect(result.events.map((event) => event.type)).toEqual([
+      "CardPlayed",
+      "AttackPassed",
+      "TurnChanged",
+    ]);
+    expect(result.state.pendingAttack).toBe(1);
+    expect(result.state.turnSeat).toBe(1);
   });
 
   it("EX14 R1.6 an opening Valet of Cœur has no effect; the first player follows Cœur", () => {

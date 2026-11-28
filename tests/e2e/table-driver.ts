@@ -1,5 +1,5 @@
 import { expect, type Browser, type Page } from "@playwright/test";
-import { mayDeclareSuit, mustDeclareSuit, rankOf, suitOf } from "@tornika/engine";
+import { mustDeclareSuit, rankOf, suitOf } from "@tornika/engine";
 import { messages } from "./catalogues.ts";
 import type { Locale } from "./device.ts";
 import { newPlayer, open } from "./players.ts";
@@ -145,17 +145,11 @@ export async function perform(player: Player, step: Step): Promise<void> {
       await card.click();
       await expect(card).toHaveAttribute("aria-pressed", "true");
       await card.click();
-      const picker = page.getByRole("dialog");
       if (mustDeclareSuit(action.card)) {
-        await picker
+        await page
+          .getByRole("dialog")
           .getByRole("button", { name: suitName(locale, action.declareSuit ?? 0), exact: true })
           .click();
-      } else if (mayDeclareSuit(before, action.card)) {
-        const choice =
-          action.declareSuit === undefined
-            ? text.keep.replace("{suit}", suitName(locale, suitOf(action.card)))
-            : suitName(locale, action.declareSuit);
-        await picker.getByRole("button", { name: choice, exact: true }).click();
       }
       return;
     }

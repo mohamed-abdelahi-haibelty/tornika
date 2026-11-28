@@ -16,7 +16,7 @@ function lastCard(play: string, extra: Partial<Parameters<typeof scenario>[0]> =
     hands: [play, "3S 4S"],
     top: "6H",
     lastCardCalled: [0],
-    drawPile: "QD KH",
+    drawPile: "QS QD KH",
     ...extra,
   });
 }
@@ -29,7 +29,7 @@ function partnerTurn() {
     hands: ["7H", "3S 4S", "QH 2C", "5H 8S"],
     top: "6H",
     lastCardCalled: [0],
-    drawPile: "KH 2D",
+    drawPile: "QS KH 2D",
   });
   return applyOk(start, { type: "PlayCard", seat: 0, card: card("7H") }).state;
 }
@@ -228,7 +228,7 @@ describe("worked examples: winning", () => {
       hands: ["7H", "3S 4S", "2C 3C", "5H 8S"],
       top: "6H",
       lastCardCalled: [0],
-      drawPile: "KH 2D",
+      drawPile: "QS KH 2D",
     });
     const won = run(start, [
       { type: "PlayCard", seat: 0, card: card("7H") },
