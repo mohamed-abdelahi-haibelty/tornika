@@ -4,7 +4,8 @@ import type { CSSProperties, ReactNode } from "react";
 import type { AnimationJob } from "@/features/table/animation-queue";
 import { useAnimations } from "@/features/table/animations";
 import { Card } from "@/features/table/components/card";
-import { type Mode, type SeatPosition, seatPosition, seatsOf } from "@/features/table/seats";
+import { type Mode, type SeatPosition, seatPosition } from "@/features/table/seats";
+import { DEAL, DEAL_TOTAL_MS, dealFlights } from "@/features/table/deal-timeline";
 import type { Seat } from "@/features/table/store";
 import { cn } from "@/lib/utils";
 
@@ -14,9 +15,9 @@ interface Point {
   y: number;
 }
 export const STAGE_POINT = {
-  drawPile: { x: 155, y: 368 },
-  pileTop: { x: 239, y: 369 },
-  centre: { x: 195, y: 372 },
+  drawPile: { x: 140, y: 356 },
+  pileTop: { x: 233, y: 367 },
+  centre: { x: 195, y: 368 },
 } as const;
 /** Each seat's avatar centre. */
 const AVATAR: Record<SeatPosition, Point> = {
@@ -60,18 +61,20 @@ function FlyingBack({
   delay,
   duration,
   red = false,
+  size = "seat-top",
 }: {
   from: Point;
   to: Point;
   delay: number;
   duration: number;
   red?: boolean;
+  size?: "seat-top" | "example";
 }) {
   return (
     <At at={to}>
       <Card
         back="classic"
-        size="seat-top"
+        size={size}
         className={cn("tk-anim tk-fly", red && "ring-2 ring-red")}
         style={vars({
           "--dur": ms(duration),
@@ -112,6 +115,39 @@ function Pulse({
           ...vars({ "--dur": ms(duration), "--delay": ms(delay) }),
         }}
       />
+    </At>
+  );
+}
+
+/**
+ * The deck in the middle of the table for the whole deal: it appears, riffles (two packets
+ * swing out and back twice), stays while the cards leave, and fades when the last lands.
+ */
+function Shuffle({ delay }: { delay: number }) {
+  return (
+    <At at={STAGE_POINT.centre}>
+      <div
+        data-shuffle=""
+        className="tk-anim tk-deck relative h-30.5 w-21"
+        style={vars({
+          "--dur": ms(DEAL_TOTAL_MS - DEAL.leadMs),
+          "--delay": ms(delay + DEAL.leadMs),
+        })}
+      >
+        {[-1, 1, 0].map((side) => (
+          <Card
+            key={side}
+            back="classic"
+            size="pile"
+            className="tk-anim tk-riffle absolute inset-0"
+            style={vars({
+              "--dur": ms(DEAL.shuffleMs),
+              "--delay": ms(delay + DEAL.leadMs),
+              "--side": String(side),
+            })}
+          />
+        ))}
+      </div>
     </At>
   );
 }
@@ -167,26 +203,23 @@ export function AnimationLayer({
   const render = (job: AnimationJob): ReactNode => {
     const event = job.event;
     switch (job.kind) {
-      case "deal": {
-        // Five rounds, starting left of the dealer, staggered to finish within 1.5 s.
-        const seats = seatsOf(mode);
-        const order = seats.map((_, i) => seats[(dealerSeat + 1 + i) % seats.length] ?? 0);
-        const total = order.length * 5;
-        const flight = 300;
-        const stagger = (1500 - flight) / Math.max(1, total - 1);
-        return Array.from({ length: total }, (_, index) => {
-          const seat = order[index % order.length] ?? 0;
-          return (
-            <FlyingBack
-              key={index}
-              from={STAGE_POINT.drawPile}
-              to={cards(seat)}
-              delay={job.delay + index * stagger}
-              duration={flight}
-            />
-          );
-        });
-      }
+      case "deal":
+        // The deck shuffles in the middle, then deals five rounds from there.
+        return (
+          <>
+            <Shuffle delay={job.delay} />
+            {dealFlights(mode, dealerSeat).map((flight, index) => (
+              <FlyingBack
+                key={index}
+                from={STAGE_POINT.centre}
+                to={cards(flight.seat)}
+                delay={job.delay + flight.start}
+                duration={DEAL.flightMs}
+                size="example"
+              />
+            ))}
+          </>
+        );
       case "draw": {
         if (event?.type !== "CardsDrawn") return null;
         return Array.from({ length: Math.min(event.count, 3) }, (_, index) => (

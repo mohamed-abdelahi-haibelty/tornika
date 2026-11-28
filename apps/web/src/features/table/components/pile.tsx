@@ -9,12 +9,19 @@ export interface PileCard {
   label: string;
 }
 
-/** Placement inside the 152 × 100 pile area (px), from the table board. */
-const DRAW_BACKS = [16, 13, 10] as const;
+/**
+ * Placement inside the 184 × 136 pile area (px). It fills the inner board between the side
+ * seats, leaving the turn ring's arrows visible on both sides.
+ */
+const DRAW_BACKS = [
+  { left: 10, top: 14 },
+  { left: 7, top: 11 },
+  { left: 4, top: 8 },
+] as const;
 const DISCARD = [
-  { left: 64, top: 12, rotate: -14, size: "pile-under" },
-  { left: 76, top: 8, rotate: -5, size: "pile-under" },
-  { left: 89, top: 2, rotate: 6, size: "pile" },
+  { left: 62, top: 18, rotate: -14, size: "pile-under" },
+  { left: 74, top: 12, rotate: -5, size: "pile-under" },
+  { left: 88, top: 6, rotate: 6, size: "pile" },
 ] as const;
 
 interface PileProps {
@@ -44,15 +51,15 @@ export function Pile({
   const shown = discard.slice(-3);
   const slots = DISCARD.slice(DISCARD.length - shown.length);
   return (
-    <div className={cn("relative h-25 w-38", className)}>
+    <div className={cn("relative h-34 w-46", className)}>
       {drawCount > 0 &&
         DRAW_BACKS.map((offset) => (
           <Card
-            key={offset}
+            key={offset.left}
             back={back}
             size="draw"
             className="absolute"
-            style={{ left: `${String(offset)}px`, top: `${String(offset)}px` }}
+            style={{ left: `${String(offset.left)}px`, top: `${String(offset.top)}px` }}
           />
         ))}
       <span

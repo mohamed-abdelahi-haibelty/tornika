@@ -15,7 +15,8 @@ Arabic (right-to-left), French and English.
 > spectators work. The table animates every move (deal, play, draw, sleep, attack,
 > suit change, win) with short synthesised sounds, Android haptics and a reduced-motion
 > mode with captions; a table settings sheet holds sound, haptics and motion. Newcomers
-> are offered an eight-step walkthrough on a practice table after picking a character;
+> are offered an eight-step walkthrough on a practice table after picking a character,
+> where a tapping finger shows each gesture to try;
 > the rules are in the app (three screens) and on the public page `/how-to-play` (ar,
 > fr, en), and Settings and About carry the designer credit. The server engine enforces
 > every rule; the local quality gate, the

@@ -5,6 +5,7 @@ import { Crown, Layers, Moon, Play, Settings, TriangleAlert } from "lucide-react
 import { type CSSProperties, useState } from "react";
 import type { AnimationJob } from "@/features/table/animation-queue";
 import { skipDeal, useAnimations } from "@/features/table/animations";
+import { dealArrivals } from "@/features/table/deal-timeline";
 import { useStageScale } from "@/features/table/use-stage-scale";
 import { useTranslations } from "use-intl";
 import { ConnectionBanner } from "@/components/connection-banner";
@@ -164,6 +165,12 @@ export function GameView({
     misplay !== undefined || (view.declaredBy === null && topFace.suitIndex !== view.requiredSuit);
 
   const order = seatsOf(mode).map((seat) => seatPosition(seat, viewer, mode));
+  // While the deal plays, each seat's cards appear as their flying backs land.
+  const dealJob = jobs.find((job) => job.kind === "deal");
+  const revealOf = (seat: Seat) =>
+    dealJob === undefined
+      ? undefined
+      : dealArrivals(mode, view.dealerSeat, seat).map((at) => dealJob.delay + at);
   const activeSeat = view.winner === null ? view.turnSeat : null;
   const team = (seat: Seat) =>
     mode === "1v1" ? "neutral" : sameTeam(seat, viewer ?? 0) ? "a" : "b";
@@ -447,7 +454,11 @@ export function GameView({
                       <QuickTurnClock deadline={deadline} />
                     </span>
                   )}
-                  <CardBacks count={count} size={position === "top" ? "seat-top" : "seat-side"} />
+                  <CardBacks
+                    count={count}
+                    size={position === "top" ? "seat-top" : "seat-side"}
+                    revealDelays={revealOf(seat)}
+                  />
                 </span>
               </div>
             );
@@ -482,10 +493,10 @@ export function GameView({
         <TurnRing
           order={order}
           active={activeSeat === null ? null : seatPosition(activeSeat, viewer, mode)}
-          className="absolute top-71 left-26.75 size-44"
+          className="absolute top-67 left-23.75 size-50"
         />
 
-        <div className="absolute top-80.5 left-29.75">
+        <div className="absolute top-75 left-25.75">
           <Pile
             drawCount={view.drawPileCount}
             drawLabel={t("table.drawPile", { count: view.drawPileCount })}
@@ -501,7 +512,7 @@ export function GameView({
                 onClick={() => {
                   sendGameAction({ type: "Draw" });
                 }}
-                className="absolute top-2 left-2 h-20 w-16 rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-copper"
+                className="absolute top-1.5 left-0.5 h-26 w-17.5 rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-copper"
               />
               <button
                 type="button"
@@ -509,12 +520,12 @@ export function GameView({
                 onClick={() => {
                   if (lifted !== null) requestPlay(lifted);
                 }}
-                className="absolute top-0 left-16 h-25 w-22 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-copper"
+                className="absolute top-0 left-18 h-34 w-28 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-copper"
               />
             </>
           )}
           {misplay !== undefined && (
-            <Badge variant="red" className="absolute -top-4 left-24 bg-background">
+            <Badge variant="red" className="absolute -top-4 left-28 bg-background">
               {t("table.misplay")}
             </Badge>
           )}
@@ -524,7 +535,7 @@ export function GameView({
           <p
             role="status"
             className={cn(
-              "absolute top-107 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border bg-background/95 px-3 py-0.5 text-small whitespace-nowrap",
+              "absolute top-110 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border bg-background/95 px-3 py-0.5 text-small whitespace-nowrap",
               caption.tone === "red" ? "border-red/60 text-red-text" : "border-line-2 text-ink",
             )}
           >
@@ -597,6 +608,7 @@ export function GameView({
             minSlice={MIN_HIT_PX / Math.max(stage.scale, 0.1)}
             onLift={lift}
             onPlay={requestPlay}
+            revealDelays={revealOf(viewer)}
             className="absolute inset-x-0 top-133 h-37"
           />
         )}
@@ -616,7 +628,7 @@ export function GameView({
             <span dir="auto" className="text-body-lg font-bold">
               {seated(lobby, 0).name}
             </span>
-            <CardBacks count={view.handCounts[0] ?? 0} size="seat-top" />
+            <CardBacks count={view.handCounts[0] ?? 0} size="seat-top" revealDelays={revealOf(0)} />
           </div>
         )}
 

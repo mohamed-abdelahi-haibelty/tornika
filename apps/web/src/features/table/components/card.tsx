@@ -1,13 +1,16 @@
 import { cn } from "@/lib/utils";
 import { CARD_BACK_SRC, cardFaceSrc, type CardBack, type Rank, type Suit } from "../deck";
 
-/** Sizes from the design: hand, hand strip, discard top, discard under, draw pile, examples, seat backs. */
+/**
+ * Sizes: hand, hand strip, discard top, discard under, draw pile, examples, seat backs.
+ * The pile sizes are about 1.35× the design's so the middle of the table reads at a glance.
+ */
 const SIZE = {
   hand: "w-21.5 h-31.25",
   strip: "w-18 h-26.25",
-  pile: "w-15.5 h-22.5",
-  "pile-under": "w-14 h-20.5",
-  draw: "w-11.5 h-16.75",
+  pile: "w-21 h-30.5",
+  "pile-under": "w-19 h-27.75",
+  draw: "w-16.5 h-24",
   example: "w-11 h-16",
   "seat-top": "w-6.5 h-9.5",
   "seat-side": "w-5 h-7.25",

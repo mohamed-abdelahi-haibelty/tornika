@@ -43,6 +43,11 @@ interface PlayableHandProps {
   minSlice: number;
   onLift: (card: number | null) => void;
   onPlay: (card: number) => void;
+  /**
+   * While the deal plays: ms until each card (by its place in the hand) lands, so the
+   * hand fills one card at a time. The cards are there and playable all along.
+   */
+  revealDelays?: readonly number[] | undefined;
   className?: string;
 }
 
@@ -83,6 +88,7 @@ export function PlayableHand({
   minSlice,
   onLift,
   onPlay,
+  revealDelays,
   className,
 }: PlayableHandProps) {
   const press = useRef<Press | null>(null);
@@ -171,8 +177,15 @@ export function PlayableHand({
     },
   });
 
-  const renderCard = (entry: HandEntry, style: React.CSSProperties, strip: boolean, tilt = 0) => {
+  const renderCard = (
+    entry: HandEntry,
+    index: number,
+    style: React.CSSProperties,
+    strip: boolean,
+    tilt = 0,
+  ) => {
     const { rank, suit } = cardFace(entry.card);
+    const reveal = revealDelays?.[index];
     const dragging = drag?.card === entry.card;
     return (
       <button
@@ -201,6 +214,13 @@ export function PlayableHand({
           label=""
           size={strip ? "strip" : "hand"}
           state={lifted === entry.card ? "lifted" : entry.fresh === true ? "new" : "normal"}
+          {...(reveal !== undefined && {
+            className: "tk-anim tk-reveal",
+            style: {
+              "--dur": "160ms",
+              "--delay": `${String(Math.round(reveal))}ms`,
+            } as React.CSSProperties,
+          })}
         />
       </button>
     );
@@ -221,6 +241,7 @@ export function PlayableHand({
           {cards.map((entry, index) =>
             renderCard(
               entry,
+              index,
               index === 0 ? {} : { marginLeft: `${String(Math.max(minSlice, 44) - STRIP_CARD)}px` },
               true,
             ),
@@ -231,6 +252,7 @@ export function PlayableHand({
           const offset = index - (cards.length - 1) / 2;
           return renderCard(
             entry,
+            index,
             {
               left: `calc(50% + ${String(offset * step - FAN.cardWidth / 2)}px)`,
               top: `${String(FAN.top + FAN.arc * offset * offset)}px`,

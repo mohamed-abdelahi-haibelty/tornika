@@ -670,7 +670,8 @@
       "tutorial": "Tutorial",
       "yes": "Allowed",
       "no": "Not allowed",
-      "or": "or"
+      "or": "or",
+      "tryIt": "Your turn: try it on the table"
     },
     "steps": {
       "1": {
@@ -713,6 +714,12 @@
       "intro": "A fast card game for 2 or 4 players, played with friends and voice. Here is everything you need — the app plays the referee.",
       "open": "Open {product}",
       "languages": "Language"
+    },
+    "hint": {
+      "tapCard": "Tap a card",
+      "tapAgain": "Tap it again to play it",
+      "pickSuit": "Pick a suit",
+      "tapLastCard": "Tap Last card"
     }
   },
   "about": {
