@@ -10,6 +10,7 @@
 import type { BotMemory, GameState, Mode, Seat } from "@tornika/engine";
 import { AVATARS, DEFAULT_AVATAR } from "@tornika/protocol/config";
 import { z } from "zod";
+import type { MatchFacts } from "../features/progression/lib/match-facts";
 import type { TableStatus } from "../features/table/lib/lobby";
 import { voiceStateSchema, type VoiceState } from "../features/voice/broker";
 import type { SeatState } from "../features/table/lib/seat-state";
@@ -43,11 +44,27 @@ const gameStateSchema = z.strictObject({
 
 const memorySchema = z.object({ seenAces: z.array(suitSchema) }) satisfies z.ZodType<BotMemory>;
 
-/** Counters for the one summary log line per finished match. */
+const factsSchema = z.object({
+  seats: z.array(
+    z.object({
+      countered: z.int().min(0),
+      survivedFourAces: z.boolean(),
+      wonWithValet: z.boolean(),
+    }),
+  ),
+  chain: z.object({ aces: z.int().min(1), by: z.array(z.int().min(0).max(3)) }).nullable(),
+  lastPlayed: z.array(z.int().min(0).max(51).nullable()),
+}) satisfies z.ZodType<MatchFacts>;
+
+/**
+ * Counters for the one summary log line per finished match, and the per-seat facts that
+ * missions and achievements read at the end (missing in snapshots stored before them).
+ */
 const statsSchema = z.object({
   actions: z.int().min(0),
   botTurns: z.int().min(0),
   reconnects: z.int().min(0),
+  facts: factsSchema.optional(),
 });
 export type MatchStats = z.infer<typeof statsSchema>;
 

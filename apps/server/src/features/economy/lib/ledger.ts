@@ -186,6 +186,26 @@ export function transfer(input: {
   );
 }
 
+/** One daily mission's reward (key `mission:<userId>:<utcDay>:<slot>`): paid once. */
+export function missionReward(input: {
+  userId: string;
+  accountId: string;
+  utcDay: string;
+  slot: number;
+  amount: number;
+}): TxnDraft {
+  const a = coins(input.amount, "mission reward");
+  return draft(
+    "mission_reward",
+    `mission:${input.userId}:${input.utcDay}:${String(input.slot)}`,
+    [
+      { accountId: MINT, amount: -a },
+      { accountId: input.accountId, amount: a },
+    ],
+    { actorUserId: input.userId },
+  );
+}
+
 /** A shop purchase: the price leaves the economy (key `purchase:<userId>:<itemId>`). */
 export function purchase(input: {
   userId: string;

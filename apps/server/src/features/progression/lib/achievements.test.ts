@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { matchAchievements } from "./achievements";
-import { emptyFacts, type SeatFacts } from "./match-facts";
+import { emptySeatFacts, type SeatFacts } from "./match-facts";
 import type { SeatSummary } from "./summary";
 
 const summary = (over: Partial<SeatSummary> = {}, facts: Partial<SeatFacts> = {}): SeatSummary => ({
   mode: "1v1",
   stake: 0,
   won: false,
-  facts: { ...(emptyFacts(1).seats[0] as SeatFacts), ...facts },
+  facts: { ...emptySeatFacts(), ...facts },
   ...over,
 });
 

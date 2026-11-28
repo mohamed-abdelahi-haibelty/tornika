@@ -10,6 +10,7 @@ import type { Db } from "../../lib/db";
 import { user } from "../../lib/db/auth-schema";
 import { friendship, match, matchPlayer, profile, userBlock } from "../../lib/db/schema";
 import { orderedPair, requestRefusal, responseRefusal } from "./lib/friendship";
+import { friendsAchievement } from "../progression/unlock";
 
 const member = (id: string) => or(eq(friendship.userLow, id), eq(friendship.userHigh, id));
 const otherUser = (id: string) =>
@@ -166,10 +167,13 @@ export async function answerFriendRequest(
     const deleted = await db.delete(friendship).where(pending);
     return { ok: true, data: deleted.meta.changes > 0 ? row.requestedBy : null };
   }
-  const result = await db
-    .update(friendship)
-    .set({ status: "accepted", updatedAt: Date.now() })
-    .where(pending);
+  const now = Date.now();
+  // The 10-friends achievement is checked in the same batch, after the accept.
+  const [result] = await db.batch([
+    db.update(friendship).set({ status: "accepted", updatedAt: now }).where(pending),
+    friendsAchievement(db, row.userLow, now),
+    friendsAchievement(db, row.userHigh, now),
+  ]);
   return { ok: true, data: result.meta.changes > 0 ? row.requestedBy : null };
 }
 

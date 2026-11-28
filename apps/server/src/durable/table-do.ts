@@ -44,6 +44,8 @@ import { z } from "zod";
 import { payouts } from "../features/economy/lib/payout";
 import { getBalance, lock, openEscrow, refundEscrow, settle } from "../features/economy/service";
 import { recordMatchEnd, recordMatchStart } from "../features/matches/service";
+import { emptyFacts, recordFacts } from "../features/progression/lib/match-facts";
+import { applyMatchProgress } from "../features/progression/service";
 import {
   checkHostOnly,
   checkReady,
@@ -1058,7 +1060,7 @@ export class TableDO extends DurableObject<Env> {
         state,
         memories: state.seats.map((seat) => createBotMemory(project(state, seat))),
         botDueAt,
-        stats: { actions: 0, botTurns: 0, reconnects: 0 },
+        stats: { actions: 0, botTurns: 0, reconnects: 0, facts: emptyFacts(state.seats.length) },
       });
     });
     if (previous !== null) {
@@ -1265,6 +1267,7 @@ export class TableDO extends DurableObject<Env> {
         ...snapshot.stats,
         actions: snapshot.stats.actions + 1,
         botTurns: snapshot.stats.botTurns + (actor.kind === "bot" ? 1 : 0),
+        facts: recordFacts(snapshot.stats.facts ?? emptyFacts(state.seats.length), events),
       },
     };
     this.store.transaction(() => {
@@ -1398,6 +1401,16 @@ export class TableDO extends DurableObject<Env> {
       });
     } catch (error) {
       this.logUnexpected("match_end_record", "finish", error);
+    }
+    try {
+      await applyMatchProgress(
+        getDb(this.env),
+        meta.matchId,
+        snapshot.stats.facts?.seats ?? [],
+        endedAt,
+      );
+    } catch (error) {
+      this.logUnexpected("match_progress", "finish", error);
     }
     logInfo("match_finished", {
       mode: meta.mode,

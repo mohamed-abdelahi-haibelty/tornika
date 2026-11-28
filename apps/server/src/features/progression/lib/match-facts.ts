@@ -25,13 +25,14 @@ export interface MatchFacts {
   lastPlayed: (Card | null)[];
 }
 
+/** A seat that did nothing special. */
+export function emptySeatFacts(): SeatFacts {
+  return { countered: 0, survivedFourAces: false, wonWithValet: false };
+}
+
 export function emptyFacts(seatCount: number): MatchFacts {
   return {
-    seats: Array.from({ length: seatCount }, () => ({
-      countered: 0,
-      survivedFourAces: false,
-      wonWithValet: false,
-    })),
+    seats: Array.from({ length: seatCount }, emptySeatFacts),
     chain: null,
     lastPlayed: Array.from({ length: seatCount }, () => null),
   };

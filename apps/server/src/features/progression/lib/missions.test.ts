@@ -1,11 +1,11 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { emptyFacts, type SeatFacts } from "./match-facts";
+import { emptySeatFacts, type SeatFacts } from "./match-facts";
 import { dailyMissions, MISSION_KEYS, MISSIONS, missionStep } from "./missions";
 import type { SeatSummary } from "./summary";
 
 const facts = (over: Partial<SeatFacts> = {}): SeatFacts => ({
-  ...(emptyFacts(1).seats[0] as SeatFacts),
+  ...emptySeatFacts(),
   ...over,
 });
 const summary = (over: Partial<SeatSummary> = {}): SeatSummary => ({

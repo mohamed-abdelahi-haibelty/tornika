@@ -21,6 +21,8 @@ import {
   type LedgerTxnKind,
 } from "../../lib/db/schema";
 import { bonusAmount, nextStreak, rescueEligible, utcDay } from "./lib/grants";
+import { STREAK_DAYS } from "../progression/lib/achievements";
+import { unlockAchievement } from "../progression/unlock";
 import {
   accountClosure,
   dailyBonus,
@@ -62,10 +64,50 @@ export async function post(
     condition?: SQL;
   } = {},
 ): Promise<PostResult> {
+  const { emptied, txnId = crypto.randomUUID(), before = [], after = [], condition } = options;
+  const [insertTxn, ...movement] = ledgerSteps(db, draft, now, txnId, condition);
+  const emptyCheck =
+    emptied === undefined
+      ? []
+      : [
+          guarded(
+            db
+              .update(coinAccount)
+              .set({ updatedAt: now })
+              .where(and(eq(coinAccount.id, emptied), eq(coinAccount.balance, 0))),
+          ),
+        ];
+
+  try {
+    await runGuardedBatch(db, [insertTxn, ...before, ...movement, ...emptyCheck, ...after]);
+    return { ok: true, txnId };
+  } catch (failure) {
+    if (!(failure instanceof GuardFailedError)) throw failure;
+    const [original] = await db
+      .select({ id: ledgerTxn.id })
+      .from(ledgerTxn)
+      .where(eq(ledgerTxn.idempotencyKey, draft.key));
+    return original === undefined
+      ? { ok: false, code: "INSUFFICIENT_COINS" }
+      : { ok: true, txnId: original.id };
+  }
+}
+
+/**
+ * The statements of one ledger transaction, for a batch: the guarded `ledger_txn` insert
+ * (an existing key changes 0 rows), its entries, and one guarded balance update per
+ * entry. `post` runs them alone; another service's batch may include them (mission
+ * rewards), so the balance is still written only here. Throws on an unbalanced draft.
+ */
+export function ledgerSteps(
+  db: Db,
+  draft: TxnDraft,
+  now: number,
+  txnId: string,
+  condition?: SQL,
+): [BatchStep, ...BatchStep[]] {
   const error = draftError(draft);
   if (error !== null) throw new Error(`refused ledger transaction ${draft.key}: ${error}`);
-
-  const { emptied, txnId = crypto.randomUUID(), before = [], after = [], condition } = options;
   const insertTxn =
     condition === undefined
       ? db
@@ -111,38 +153,7 @@ export async function post(
         ),
     ),
   );
-  const emptyCheck =
-    emptied === undefined
-      ? []
-      : [
-          guarded(
-            db
-              .update(coinAccount)
-              .set({ updatedAt: now })
-              .where(and(eq(coinAccount.id, emptied), eq(coinAccount.balance, 0))),
-          ),
-        ];
-
-  try {
-    await runGuardedBatch(db, [
-      guarded(insertTxn),
-      ...before,
-      insertEntries,
-      ...updates,
-      ...emptyCheck,
-      ...after,
-    ]);
-    return { ok: true, txnId };
-  } catch (failure) {
-    if (!(failure instanceof GuardFailedError)) throw failure;
-    const [original] = await db
-      .select({ id: ledgerTxn.id })
-      .from(ledgerTxn)
-      .where(eq(ledgerTxn.idempotencyKey, draft.key));
-    return original === undefined
-      ? { ok: false, code: "INSUFFICIENT_COINS" }
-      : { ok: true, txnId: original.id };
-  }
+  return [guarded(insertTxn), insertEntries, ...updates];
 }
 
 export type EnsureAccountResult =
@@ -537,6 +548,7 @@ export async function claimDailyBonus(
         .update(profile)
         .set({ bonusStreak: streak, lastBonusDay: today, updatedAt: now })
         .where(eq(profile.userId, userId)),
+      ...(streak >= STREAK_DAYS ? [unlockAchievement(db, userId, "streak_7", now)] : []),
     ],
   });
   if (!result.ok || result.txnId !== txnId) return { ok: false, code: "ALREADY_CLAIMED" };
