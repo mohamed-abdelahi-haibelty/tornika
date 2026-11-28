@@ -9,6 +9,7 @@ import { avatarSrc } from "@/lib/characters";
 import { useAccount } from "@/features/account/store";
 import { currentGuest } from "@/lib/guest";
 import { cn } from "@/lib/utils";
+import { FriendRequests } from "../friends/request-card";
 import { useNavigator } from "../navigator";
 import { DailyGreeting, HomeWalletChip } from "../wallet/home-wallet";
 
@@ -107,6 +108,7 @@ export function PlayTab() {
         )}
       </header>
 
+      {isAccount && <FriendRequests firstOnly />}
       {isAccount && (
         <DailyGreeting
           greeting={t(`home.greeting.${greetingOf(new Date().getHours())}`)}

@@ -118,7 +118,20 @@
     "collect": "Collect"
   },
   "friends": {
-    "notFriends": "You can only do this with friends."
+    "notFriends": "You can only do this with friends.",
+    "requests": "Requests",
+    "wantsToBeFriends": "wants to be friends",
+    "accept": "Accept",
+    "decline": "Decline",
+    "online": "Online",
+    "inMatch": "In a match",
+    "offline": "Offline",
+    "lastSeen": "Last seen {when}",
+    "signIn": "Sign in to add and invite friends.",
+    "reconnecting": "Reconnecting to friends…",
+    "retry": "Try again",
+    "loading": "Loading friends…",
+    "yourFriends": "Your friends · {count}"
   },
   "account": {
     "usernameTaken": "That username is taken.",

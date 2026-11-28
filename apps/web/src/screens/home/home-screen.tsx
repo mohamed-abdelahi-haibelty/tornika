@@ -8,6 +8,7 @@ import { PRODUCT_NAME } from "@/lib/config";
 import { useNotices } from "@/lib/notices-store";
 import { useOnline } from "@/lib/use-online";
 import { type Tab, useNavigator } from "../navigator";
+import { FriendsTab } from "../friends/friends-tab";
 import { ProfileTab } from "../account/profile-tab";
 import { PlayTab } from "./play-tab";
 import { TabBar } from "./tab-bar";
@@ -35,6 +36,8 @@ export function HomeScreen({ tab }: { tab: Tab }) {
         {banner !== null && <Alert>{t(banner, { product: PRODUCT_NAME })}</Alert>}
         {tab === "play" ? (
           <PlayTab />
+        ) : tab === "friends" ? (
+          <FriendsTab />
         ) : tab === "profile" ? (
           <ProfileTab />
         ) : (

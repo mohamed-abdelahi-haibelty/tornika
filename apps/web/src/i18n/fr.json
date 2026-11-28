@@ -118,7 +118,20 @@
     "collect": "Récupérer"
   },
   "friends": {
-    "notFriends": "Possible seulement avec des amis."
+    "notFriends": "Possible seulement avec des amis.",
+    "requests": "Demandes",
+    "wantsToBeFriends": "veut devenir ton ami",
+    "accept": "Accepter",
+    "decline": "Refuser",
+    "online": "En ligne",
+    "inMatch": "En partie",
+    "offline": "Hors ligne",
+    "lastSeen": "Vu {when}",
+    "signIn": "Connecte-toi pour ajouter et inviter des amis.",
+    "reconnecting": "Reconnexion à la liste d’amis…",
+    "retry": "Réessayer",
+    "loading": "Chargement des amis…",
+    "yourFriends": "Tes amis · {count}"
   },
   "account": {
     "usernameTaken": "Ce nom d’utilisateur est déjà pris.",

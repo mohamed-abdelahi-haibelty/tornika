@@ -4,6 +4,8 @@ import { Direction } from "radix-ui";
 import { useEffect } from "react";
 import { IntlProvider } from "use-intl";
 import { AppFrame } from "@/components/app-frame";
+import { useAccount } from "@/features/account/store";
+import { connectFriends } from "@/features/friends/store";
 import { Toaster } from "@/components/ui/sonner";
 import { intlLocale } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n-store";
@@ -68,7 +70,10 @@ export function App() {
   const entry = useNavigator((state) => topEntry(state.stack));
   const ready = messages !== null && entry !== undefined;
 
+  const socialId = useAccount((state) => (state.me?.guest === false ? state.me.userId : null));
+
   useEffect(() => bindAndroidBack(), []);
+  useEffect(() => (socialId === null ? undefined : connectFriends(socialId)), [socialId]);
 
   useEffect(() => {
     if (launched) return;

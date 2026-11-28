@@ -118,7 +118,20 @@
     "collect": "اجمع"
   },
   "friends": {
-    "notFriends": "هذا ممكن مع الأصدقاء فقط."
+    "notFriends": "هذا ممكن مع الأصدقاء فقط.",
+    "requests": "الطلبات",
+    "wantsToBeFriends": "يريد إضافتك صديقًا",
+    "accept": "قبول",
+    "decline": "رفض",
+    "online": "متصل",
+    "inMatch": "في مباراة",
+    "offline": "غير متصل",
+    "lastSeen": "آخر ظهور {when}",
+    "signIn": "سجّل الدخول لإضافة الأصدقاء ودعوتهم.",
+    "reconnecting": "جارٍ إعادة الاتصال بالأصدقاء…",
+    "retry": "أعد المحاولة",
+    "loading": "جارٍ تحميل الأصدقاء…",
+    "yourFriends": "أصدقاؤك · {count}"
   },
   "account": {
     "usernameTaken": "اسم المستخدم هذا مأخوذ.",
