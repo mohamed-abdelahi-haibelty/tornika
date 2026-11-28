@@ -9,7 +9,11 @@ declare const self: ServiceWorkerGlobalScope;
 declare const PRECACHE_ENTRIES: PrecacheEntry[];
 
 const OFFLINE_SHELL = "/offline-shell";
-const serwist = new Serwist({ precacheEntries: PRECACHE_ENTRIES, clientsClaim: true });
+const serwist = new Serwist({
+  precacheEntries: PRECACHE_ENTRIES,
+  precacheOptions: { concurrency: 4 },
+  clientsClaim: true,
+});
 const staticAssets = new StaleWhileRevalidate({
   cacheName: "tornika-public-assets",
   plugins: [

@@ -12,6 +12,13 @@ test("permission is requested by the enable tap and never by opening Profile or 
   try {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "userAgent", { get: () => "Android" });
+      // A controlled WebKit page bypasses Playwright routing for fetches seen by its worker.
+      const fetchFromPage = window.fetch.bind(window);
+      window.fetch = (input, init) =>
+        input === "/api/push/config"
+          ? Promise.resolve(Response.json({ publicKey: `B${"A".repeat(86)}` }))
+          : fetchFromPage(input, init);
+
       Object.defineProperty(window, "PushManager", { value: function PushManager() {} });
       Object.defineProperty(window, "Notification", { value: { permission: "default" } });
       Object.defineProperty(ServiceWorkerRegistration.prototype, "pushManager", {
@@ -29,13 +36,9 @@ test("permission is requested by the enable tap and never by opening Profile or 
         },
       });
     });
-    await page.route("**/api/push/config", (route) =>
-      route.fulfill({
-        json: { publicKey: `B${"A".repeat(86)}` },
-      }),
-    );
-    await page.route("**/api/push/subscribe", (route) => route.fulfill({ status: 204 }));
     await open(page, "/");
+    // Finish the initial install before navigating away from the document that requested it.
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
     await signInAs(page, uniqueName("push"));
     await open(page, "/");
     const permission = () => page.locator("html").getAttribute("data-permission-asked");

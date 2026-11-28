@@ -32,10 +32,16 @@ test("an offline reload opens the cached Home and disables online actions", asyn
 test("install and restart are offered after the match reaches results", async ({ browser }) => {
   test.setTimeout(90_000);
   const plan = findPlan("1v1", aceChainPolicy, () => true);
-  const players = await seatPlayers(browser, "1v1", plan.seed, [
-    { locale: "en", name: "Seira", character: "seira" },
-    { locale: "en", name: "Mika", character: "mika" },
-  ]);
+  const players = await seatPlayers(
+    browser,
+    "1v1",
+    plan.seed,
+    [
+      { locale: "en", name: "Seira", character: "seira" },
+      { locale: "en", name: "Mika", character: "mika" },
+    ],
+    { beforeCreate: controlled },
+  );
   try {
     const { page } = at(players, 0);
     await controlled(page);
