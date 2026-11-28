@@ -105,6 +105,7 @@ export const profile = sqliteTable(
     wins: integer("wins").notNull().default(0),
     biggestPot: integer("biggest_pot").notNull().default(0),
     bonusStreak: integer("bonus_streak").notNull().default(0),
+    lastSeenAt: integer("last_seen_at"),
     lastBonusDay: text("last_bonus_day"),
     chatMutedUntil: integer("chat_muted_until"),
     blockedAt: integer("blocked_at"),
@@ -257,6 +258,31 @@ export const reconciliationRun = sqliteTable(
     details: text("details").notNull(),
   },
   (t) => [check("reconciliation_run_ok_check", sql`${t.ok} IN (0, 1)`)],
+);
+
+/** One relationship per pair, with a fresh request ID after removal or decline. */
+export const friendship = sqliteTable(
+  "friendship",
+  {
+    userLow: text("user_low")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    userHigh: text("user_high")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    requestId: text("request_id").notNull().unique(),
+    requestedBy: text("requested_by").notNull(),
+    status: text("status", { enum: ["pending", "accepted"] }).notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userLow, t.userHigh] }),
+    index("friendship_high_idx").on(t.userHigh),
+    check("friendship_order_check", sql`${t.userLow} < ${t.userHigh}`),
+    check("friendship_requester_check", sql`${t.requestedBy} IN (${t.userLow}, ${t.userHigh})`),
+    check("friendship_status_check", sql`${t.status} IN ('pending', 'accepted')`),
+  ],
 );
 
 /** Account-level blocks. Guest devices keep their own blocks on the phone. */
