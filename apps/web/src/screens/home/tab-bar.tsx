@@ -6,7 +6,15 @@ import { type Tab, TABS } from "../navigator";
 import { TabIcon } from "./tab-icons";
 
 /** Play · Friends · Leaderboard · Shop · Profile; the order mirrors in Arabic. */
-export function TabBar({ active, onSelect }: { active: Tab; onSelect: (tab: Tab) => void }) {
+export function TabBar({
+  active,
+  onSelect,
+  disabled = false,
+}: {
+  active: Tab;
+  onSelect: (tab: Tab) => void;
+  disabled?: boolean;
+}) {
   const t = useTranslations("tabs");
   return (
     <nav
@@ -17,6 +25,7 @@ export function TabBar({ active, onSelect }: { active: Tab; onSelect: (tab: Tab)
         <button
           key={tab}
           type="button"
+          disabled={disabled}
           aria-current={tab === active ? "page" : undefined}
           onClick={() => {
             onSelect(tab);

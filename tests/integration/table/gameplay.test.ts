@@ -100,6 +100,8 @@ describe("the action path (Key Mechanism 1, Invariant 3)", () => {
     });
     const refreshed = await client.next("snapshot");
     expect(refreshed.version).toBe(view.version);
+    // Private tables have no turn timer; only quick-play tables do.
+    expect(refreshed.turnDeadline).toBeUndefined();
     expect(client.frames.length).toBeGreaterThan(before);
     expect((await storedState(t.code)).version).toBe(view.version);
     expect(await actionCount(t.code)).toBe(0);

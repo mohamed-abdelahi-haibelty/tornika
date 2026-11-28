@@ -1,15 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
+import { Button } from "@/components/ui/button";
 import { ConnectionBanner } from "@/components/connection-banner";
-import { openTable, readHeldSeat, sendTable } from "@/features/table/session";
+import {
+  closeTable,
+  forgetSeat,
+  openTable,
+  readHeldSeat,
+  sendAndSettle,
+  sendTable,
+} from "@/features/table/session";
 import { useTable } from "@/features/table/store";
 import { loadPlayerBlocks } from "@/features/chat/moderation";
 import { useAccount } from "@/features/account/store";
 import { useTableVoice } from "@/lib/voice/table-voice";
 import { TableSocialNotice } from "../friends/invites";
+import { goHome } from "../start";
 import { useNavigator } from "../navigator";
 import { currentGuest } from "@/lib/guest";
 import { ClosedView, HostClosedSheet } from "./closed-view";
@@ -47,6 +56,17 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
   const lobby = useTable((state) => state.lobby);
   const role = useTable((state) => state.role);
   const view = useTable((state) => state.view);
+  const namedLobby = useMemo(() => {
+    if (lobby?.settings.kind !== "practice") return lobby;
+    return {
+      ...lobby,
+      seats: lobby.seats.map((player, index) =>
+        player?.bot === true && player.userId === null
+          ? { ...player, name: t("quick.botName", { number: index }) }
+          : player,
+      ),
+    };
+  }, [lobby, t]);
   const connection = useTable((state) => state.connection);
   const error = useTable((state) => state.error);
   const presentError = usePresentError();
@@ -119,10 +139,10 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
     );
   }
   // Closed by the host after a match was on: the last table stays, with a sheet over it.
-  if (gone && view !== null && lobby !== null) {
+  if (gone && view !== null && namedLobby !== null) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <GameView view={view} lobby={lobby} paused={false} />
+        <GameView view={view} lobby={namedLobby} paused={false} />
         <HostClosedSheet />
       </div>
     );
@@ -139,16 +159,34 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
           <ConnectionBanner title={t("connection.lost")} />
         </div>
       )}
-      {lobby === null ? (
+      {namedLobby === null ? (
         <p role="status" className="m-auto text-body text-muted">
           {t("table.connecting")}
         </p>
       ) : seated && view !== null ? (
-        <GameView view={view} lobby={lobby} paused={connection !== "open"} />
+        <GameView view={view} lobby={namedLobby} paused={connection !== "open"} />
+      ) : seated && namedLobby.settings.kind !== undefined ? (
+        <div className="m-auto grid max-w-65 gap-4 px-4 text-center">
+          <p role="status" className="font-display text-h2">
+            {t("quick.waitingForTable")}
+          </p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              void sendAndSettle({ type: "leave" }).then(() => {
+                forgetSeat(code);
+                closeTable();
+                goHome();
+              });
+            }}
+          >
+            {t("lobby.cancel")}
+          </Button>
+        </div>
       ) : seated ? (
-        <LobbyView code={code} lobby={lobby} />
+        <LobbyView code={code} lobby={namedLobby} />
       ) : (
-        <SitView lobby={lobby} code={code} />
+        <SitView lobby={namedLobby} code={code} />
       )}
     </div>
   );

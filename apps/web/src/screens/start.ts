@@ -1,9 +1,10 @@
 import { tableCodeSchema } from "@tornika/protocol";
 import { loadAccount, resumeGoogleSignIn } from "@/features/account/store";
-import { readHeldSeat } from "@/features/table/session";
+import { readHeldSeat } from "@/features/table/held-seat";
 import { currentGuest } from "@/lib/guest";
 import { useI18n } from "@/lib/i18n-store";
 import { DEFAULT_LOCALE, readStoredLocale } from "@/lib/locale";
+import { isOfflineShell } from "@/lib/use-online";
 import { type Screen, useNavigator } from "./navigator";
 
 /** The table an invite link points at: `/r/<CODE>`, with `?watch` to watch. */
@@ -50,6 +51,12 @@ export function continueLaunch(): void {
   }
   const link = takeEntry();
   if (link === null) {
+    const params = new URLSearchParams(location.search);
+    if (location.pathname === "/" && params.get("tab") === "friends" && currentGuest() !== null) {
+      useNavigator.getState().reset({ name: "home", tab: "friends" });
+      return;
+    }
+
     // This device holds a seat at a live table: go straight back to it (P15).
     const held = currentGuest() === null ? null : readHeldSeat();
     if (held !== null) {
@@ -58,6 +65,13 @@ export function continueLaunch(): void {
       return;
     }
     goHome();
+    if (
+      location.pathname === "/" &&
+      params.has("new-table") &&
+      useNavigator.getState().stack[0]?.screen.name === "home"
+    ) {
+      useNavigator.getState().openSheet({ name: "newTable" });
+    }
     return;
   }
   useNavigator.getState().reset({ name: "table", code: link.code, watch: link.watch });
@@ -71,6 +85,17 @@ export async function startApp(): Promise<void> {
   const stored = readStoredLocale();
   await useI18n.getState().setLocale(stored ?? DEFAULT_LOCALE);
   if (stored !== null) useI18n.setState({ confirmed: true });
+  if (isOfflineShell()) {
+    useNavigator.getState().reset({ name: "home", tab: "play" });
+    window.addEventListener(
+      "online",
+      () => {
+        location.reload();
+      },
+      { once: true },
+    );
+    return;
+  }
   // Back from a Google link that belongs to another account: sign in to that one.
   if (await resumeGoogleSignIn().catch(() => false)) return;
   continueLaunch();

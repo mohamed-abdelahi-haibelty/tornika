@@ -56,7 +56,7 @@ export async function seatPlayers(
   mode: "1v1" | "2v2",
   seed: number,
   people: { locale: Locale; name: string; character: string }[],
-  { stake }: { stake?: number } = {},
+  { stake, beforeCreate }: { stake?: number; beforeCreate?: (host: Page) => Promise<void> } = {},
 ): Promise<Player[]> {
   const players: Player[] = [];
   let code = "";
@@ -74,6 +74,7 @@ export async function seatPlayers(
     }
     if (index === 0) {
       await open(page, "/");
+      await beforeCreate?.(page);
       // A seeded deck is a test-only hook of the table API (`E2E=1`), so the host's
       // phone creates the table through the API (as a guest: an anonymous session), then
       // opens its link like everyone.

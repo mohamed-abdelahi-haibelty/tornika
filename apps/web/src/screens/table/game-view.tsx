@@ -22,6 +22,7 @@ import { VoiceButton } from "./voice-controls";
 import { microphoneBadge, useTableVoice } from "@/lib/voice/table-voice";
 import { SeatAvatar } from "@/features/table/components/seat-avatar";
 import { SuitBadge } from "@/features/table/components/suit-badge";
+import { QuickTurnClock } from "@/features/quick-play/turn-clock";
 import { Pot } from "@/features/table/components/pot";
 import { CoinAmount } from "@/components/coin-amount";
 import { SuitPicker } from "@/features/table/components/suit-picker";
@@ -78,6 +79,7 @@ export function GameView({
   const version = useTable((state) => state.version);
   const pending = useTable((state) => state.pending);
   const pot = useTable((state) => state.pot);
+  const deadline = useTable((state) => state.turnDeadline);
   const locale = useI18n((state) => state.locale);
   const stake = typeof lobby.settings.stake === "number" ? lobby.settings.stake : 0;
   const faces = useSeatExpressions(events);
@@ -382,7 +384,7 @@ export function GameView({
           <Badge dir="auto" variant="dark" className="h-8 px-2 text-caption whitespace-nowrap">
             {t(mode === "1v1" ? "table.modes.oneVsOne" : "table.modes.twoVsTwo")} ·{" "}
             {stake === 0 ? (
-              t("lobby.friendly")
+              t(lobby.settings.kind === "practice" ? "quick.practice" : "lobby.friendly")
             ) : (
               <CoinAmount value={stake} locale={locale} className="font-bold text-gold-text" />
             )}
@@ -440,6 +442,11 @@ export function GameView({
                     {who.name}
                   </span>
                   <SeatStatus occupant={lobby.seats[seat] ?? null} />
+                  {activeSeat === seat && deadline !== null && (
+                    <span className="absolute -bottom-3 left-1/2 z-10 -translate-x-1/2">
+                      <QuickTurnClock deadline={deadline} />
+                    </span>
+                  )}
                   <CardBacks count={count} size={position === "top" ? "seat-top" : "seat-side"} />
                 </span>
               </div>
@@ -624,6 +631,7 @@ export function GameView({
               <span className="text-body-lg font-bold">
                 {t("table.you")} · <span className="num">{hand.length}</span>
               </span>
+              {activeSeat === viewer && deadline !== null && <QuickTurnClock deadline={deadline} />}
             </span>
             <span dir="auto" className="ms-auto text-small text-ink-2">
               {hand.length > 7 ? (

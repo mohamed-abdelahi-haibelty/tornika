@@ -18,6 +18,8 @@ import {
   postTransfer,
 } from "./features/economy/routes";
 import { reconcile } from "./features/economy/service";
+import { pruneQuickPairs } from "./features/matchmaking/service";
+import { pushRoute } from "./features/push/routes";
 import { handleHubSocket, socialRoute } from "./features/social/routes";
 import { createTable, handleTableSocket } from "./features/table/routes";
 import { postTelemetry } from "./features/telemetry/routes";
@@ -95,6 +97,10 @@ async function routeApi(request: Request, env: Env, ref: string): Promise<Respon
     return socialRoute(request, env, pathname);
   }
 
+  if (pathname === "/api/push/config" || pathname === "/api/push/subscribe") {
+    return pushRoute(request, env, pathname);
+  }
+
   if (pathname === "/api/wallet" && method === "GET") {
     return getWallet(request, env);
   }
@@ -148,6 +154,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
 }
 
 export { CapacityDO } from "./durable/capacity-do";
+export { LobbyDO } from "./durable/lobby-do";
 export { RateLimitDO } from "./durable/rate-limit-do";
 export { TableDO } from "./durable/table-do";
 export { UserHubDO } from "./durable/user-hub-do";
@@ -176,7 +183,9 @@ async function handleSocket(request: Request, env: Env): Promise<Response | null
  */
 export async function runDailyJobs(env: Env): Promise<void> {
   try {
-    await reconcile(getDb(env));
+    const db = getDb(env);
+    await reconcile(db);
+    await pruneQuickPairs(db, Date.now());
   } catch (error) {
     logError("daily_jobs_failed", { name: error instanceof Error ? error.name : typeof error });
     throw error;

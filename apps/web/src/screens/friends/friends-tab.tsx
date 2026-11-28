@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus, Users } from "lucide-react";
+import { PushControl } from "@/features/push/controls";
 import { useTranslations } from "use-intl";
 import { ConnectionBanner } from "@/components/connection-banner";
 import { ListGroup, ListRow } from "@/components/list-row";
@@ -59,6 +60,7 @@ export function FriendsTab() {
           {(connection === "reconnecting" || unavailable) && (
             <ConnectionBanner title={t("friends.reconnecting")} />
           )}
+          <PushControl />
           <IncomingInvite />
           <FriendRequests />
           {list === null &&

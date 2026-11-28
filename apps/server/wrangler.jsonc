@@ -36,11 +36,13 @@
       { "name": "RATE_LIMIT", "class_name": "RateLimitDO" },
       { "name": "CAPACITY", "class_name": "CapacityDO" },
       { "name": "USER_HUB", "class_name": "UserHubDO" },
+      { "name": "LOBBY", "class_name": "LobbyDO" },
     ],
   },
   "migrations": [
     { "tag": "tables-v1", "new_sqlite_classes": ["TableDO", "RateLimitDO", "CapacityDO"] },
     { "tag": "user-hub-v1", "new_sqlite_classes": ["UserHubDO"] },
+    { "tag": "quick-lobby-v1", "new_sqlite_classes": ["LobbyDO"] },
   ],
   // BUILD_SHA/BUILT_AT are placeholders the deploy script replaces with `--var` (see
   // scripts/deploy.ts). BETTER_AUTH_URL is the environment's own address (OAuth callbacks,
@@ -62,6 +64,7 @@
           { "name": "RATE_LIMIT", "class_name": "RateLimitDO" },
           { "name": "CAPACITY", "class_name": "CapacityDO" },
           { "name": "USER_HUB", "class_name": "UserHubDO" },
+          { "name": "LOBBY", "class_name": "LobbyDO" },
           { "name": "LAB_ROOM", "class_name": "LabRoomDO" },
         ],
       },
@@ -69,6 +72,7 @@
         { "tag": "lab-v1", "new_sqlite_classes": ["LabRoomDO"] },
         { "tag": "tables-v1", "new_sqlite_classes": ["TableDO", "RateLimitDO", "CapacityDO"] },
         { "tag": "user-hub-v1", "new_sqlite_classes": ["UserHubDO"] },
+        { "tag": "quick-lobby-v1", "new_sqlite_classes": ["LobbyDO"] },
       ],
       "vars": {
         "BUILD_SHA": "dev",

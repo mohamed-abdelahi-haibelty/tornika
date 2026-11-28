@@ -5,18 +5,24 @@ export const PRODUCT_NAME = "Tornika";
  * Feature flags shared by both apps: a broken or unfinished area is switched off here,
  * without a code change anywhere else.
  */
-export const FLAGS = {
+export const FLAGS: Readonly<{
+  iosHaptics: boolean;
+  spectatorAudio: boolean;
+  quickPlay: boolean;
+  push: boolean;
+  shop: boolean;
+}> = {
   /** Haptic feedback on iPhone (the vibration API is missing there; a fallback is planned). */
   iosHaptics: false,
   /** Spectators hear the table's voice. */
   spectatorAudio: true,
   /** Quick play against strangers at a stake tier. */
-  quickPlay: false,
+  quickPlay: true,
   /** Web Push notifications. */
-  push: false,
+  push: true,
   /** The cosmetics shop. */
   shop: false,
-} as const;
+};
 
 /** Size limits at the boundaries (security-privacy: message limits). */
 export const LIMITS = {

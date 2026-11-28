@@ -18,7 +18,10 @@ if (pages.length === 0) {
   process.exit(1);
 }
 const hashes = collectHashes(pages);
-writeFileSync(join(OUT, "_headers"), staticHeadersFile(hashes));
+writeFileSync(
+  join(OUT, "_headers"),
+  `${staticHeadersFile(hashes)}/sw.js\n  Cache-Control: no-cache\n`,
+);
 console.log(
   `csp-headers: ${String(hashes.length)} inline script hash(es) from ${String(pages.length)} page(s)`,
 );

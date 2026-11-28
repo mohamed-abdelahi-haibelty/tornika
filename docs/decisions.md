@@ -3,6 +3,22 @@
 Notable technical and product choices, newest first. One entry per decision: the date,
 the decision, the alternatives considered, and why.
 
+## 2026-11-28 — Precache the static export and schedule restarts around matches
+
+The post-build step packages Serwist from the Next.js export and lists only public
+assets. This keeps the build on Turbopack and leaves account and game traffic on the
+network. A waiting worker checks every app tab for a running match. The requesting tab
+reloads after approval.
+
+## 2026-11-28 — Use the account hub for push delivery and quick play
+
+The hub sends a live notice when it has a ready socket. Its offline fallback goes
+directly to the browser's push service using Web Crypto. A single event reaches at
+most 16 endpoints to bound subrequests. Each quick-play queue persists its allocation
+until the selected accounts' hubs acknowledge it. The stake is held at the deal once
+the reserved players connect. Reusing these paths keeps live delivery, connection
+cleanup and coin settlement consistent.
+
 ## 2026-11-26 — Engine state is plain JSON; a rematch keeps the version growing
 
 - **Chosen**: cards are integers 0–51, suits 0–3; `playedAces` is an array used as a set;

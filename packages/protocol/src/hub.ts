@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { COINS, NAMES, TABLE_CODE_ALPHABET, TABLE_CODE_LENGTH } from "./config";
 import { ERROR_CODES } from "./errors";
+import { quickSettingsSchema } from "./quick-play";
 import { itemIdSchema, modeSchema, semverSchema } from "./primitives";
 
 /** The UserHub socket (one per account): presence, friend events, invites, transfer notices. */
@@ -19,7 +20,15 @@ export const publicUserSchema = z.strictObject({
   avatar: itemIdSchema,
 });
 
+export const quickClientMessages = [
+  quickSettingsSchema.extend({ type: z.literal("quick.join") }),
+  z.strictObject({ type: z.literal("quick.cancel") }),
+  z.strictObject({ type: z.literal("quick.practice") }),
+] as const;
+export type QuickCommand = z.infer<(typeof quickClientMessages)[number]>;
+
 export const hubClientMessageSchema = z.discriminatedUnion("type", [
+  ...quickClientMessages,
   z.strictObject({
     type: z.literal("hello"),
     protocol: semverSchema,
@@ -31,7 +40,31 @@ export const hubClientMessageSchema = z.discriminatedUnion("type", [
 ]);
 export type HubClientMessage = z.infer<typeof hubClientMessageSchema>;
 
+export const quickMatchedSchema = z.strictObject({
+  type: z.literal("quick.matched"),
+  code: tableCodeSchema,
+  kind: z.enum(["quick", "practice"]),
+});
+export const quickErrorSchema = z.strictObject({
+  type: z.literal("quick.error"),
+  code: z.enum(ERROR_CODES),
+});
+
+export const quickServerMessages = [
+  quickSettingsSchema.extend({
+    type: z.literal("quick.searching"),
+    joinedAt: z.int().nonnegative(),
+    waiting: z.int().min(1).max(4),
+  }),
+  quickMatchedSchema,
+  z.strictObject({ type: z.literal("quick.offer") }),
+  z.strictObject({ type: z.literal("quick.cancelled") }),
+  quickErrorSchema,
+] as const;
+export type QuickNotice = z.infer<(typeof quickServerMessages)[number]>;
+
 export const hubServerMessageSchema = z.discriminatedUnion("type", [
+  ...quickServerMessages,
   z.strictObject({ type: z.literal("welcome"), protocol: semverSchema }),
   z.strictObject({
     type: z.literal("friend.request"),

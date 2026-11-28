@@ -2,9 +2,11 @@
 
 import { CircleHelp, KeyRound, Plus } from "lucide-react";
 import { useTranslations } from "use-intl";
+import { ConnectionBanner } from "@/components/connection-banner";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
-import { readHeldSeat } from "@/features/table/session";
+import { readHeldSeat } from "@/features/table/held-seat";
+import { flags } from "@/lib/config";
 import { avatarSrc } from "@/lib/characters";
 import { useAccount } from "@/features/account/store";
 import { currentGuest } from "@/lib/guest";
@@ -26,20 +28,23 @@ function ActionCard({
   title,
   hint,
   highlighted = false,
+  disabled = false,
   onClick,
 }: {
   icon: React.ReactNode;
   title: string;
   hint: string;
   highlighted?: boolean;
+  disabled?: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       className={cn(
-        "flex min-h-29.5 flex-col items-start gap-1 rounded-xl border bg-linear-to-b from-surface-2/75 to-surface/75 p-4 text-start outline-none focus-visible:ring-3 focus-visible:ring-copper/50 active:translate-y-px",
+        "flex min-h-29.5 flex-col items-start gap-1 rounded-xl border bg-linear-to-b from-surface-2/75 to-surface/75 p-4 text-start outline-none disabled:opacity-50 focus-visible:ring-3 focus-visible:ring-copper/50 active:translate-y-px",
         highlighted ? "border-copper/55" : "border-line",
       )}
     >
@@ -53,63 +58,70 @@ function ActionCard({
 }
 
 /** Home's Play tab: back to a held seat, New table, Join with code, and Quick play (soon). */
-export function PlayTab() {
+export function PlayTab({ offline = false }: { offline?: boolean }) {
   const t = useTranslations();
   const openSheet = useNavigator((state) => state.openSheet);
   const push = useNavigator((state) => state.push);
   const guest = currentGuest();
-  const held = readHeldSeat();
+  const held = offline ? null : readHeldSeat();
   const me = useAccount((state) => state.me);
-  if (guest === null) return null;
-  const isAccount = me !== null && !me.guest;
+  if (guest === null && !offline) return null;
+  const isAccount = !offline && me !== null && !me.guest;
 
   return (
     <>
       <h1 className="sr-only">{t("screens.play.title")}</h1>
-      <header className="flex items-center gap-3">
-        <span className="shrink-0 rounded-full bg-linear-160 from-copper to-copper-deep p-0.5">
-          <img
-            src={avatarSrc(isAccount ? me.avatar : guest.character)}
-            alt=""
-            width={256}
-            height={256}
-            className="size-11 rounded-full border-2 border-background bg-surface object-cover"
-          />
-        </span>
-        <span className="flex min-w-0 flex-col">
-          <span className="text-small text-muted">
-            {t(`home.greeting.${greetingOf(new Date().getHours())}`)}
+      {guest !== null && (
+        <header className="flex items-center gap-3">
+          <span className="shrink-0 rounded-full bg-linear-160 from-copper to-copper-deep p-0.5">
+            <img
+              src={avatarSrc(isAccount ? me.avatar : guest.character)}
+              alt=""
+              width={256}
+              height={256}
+              className="size-11 rounded-full border-2 border-background bg-surface object-cover"
+            />
           </span>
-          <span dir="auto" className="truncate text-title leading-tight font-bold">
-            {isAccount ? (me.username ?? "") : t("home.guestName", { name: guest.name })}
+          <span className="flex min-w-0 flex-col">
+            <span className="text-small text-muted">
+              {t(`home.greeting.${greetingOf(new Date().getHours())}`)}
+            </span>
+            <span dir="auto" className="truncate text-title leading-tight font-bold">
+              {isAccount ? (me.username ?? "") : t("home.guestName", { name: guest.name })}
+            </span>
           </span>
-        </span>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t("about.howToPlay")}
-          className="ms-auto"
-          onClick={() => {
-            push({ name: "rules", page: 0 });
-          }}
-        >
-          <CircleHelp />
-        </Button>
-        {isAccount && <HomeWalletChip />}
-        {!isAccount && (
-          <Button
-            variant="secondary"
-            size="sm"
-            className="shrink-0"
-            onClick={() => {
-              openSheet({ name: "signIn" });
-            }}
-          >
-            {t("account.signIn.button")}
-          </Button>
-        )}
-      </header>
+          {!offline && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t("about.howToPlay")}
+              className="ms-auto"
+              onClick={() => {
+                push({ name: "rules", page: 0 });
+              }}
+            >
+              <CircleHelp />
+            </Button>
+          )}
+          {isAccount && <HomeWalletChip />}
+          {!isAccount && !offline && (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="shrink-0"
+              onClick={() => {
+                openSheet({ name: "signIn" });
+              }}
+            >
+              {t("account.signIn.button")}
+            </Button>
+          )}
+        </header>
+      )}
 
+      {offline && (
+        <ConnectionBanner title={t("connection.offlineTitle")} body={t("connection.offlineBody")} />
+      )}
       {isAccount && <IncomingInvite />}
       {isAccount && <TransferReceived />}
       {isAccount && <FriendRequests firstOnly />}
@@ -144,6 +156,7 @@ export function PlayTab() {
       <div className="grid grid-cols-2 gap-2.5">
         <ActionCard
           highlighted
+          disabled={offline}
           icon={<Plus />}
           title={t("home.newTable")}
           hint={t("home.newTableHint")}
@@ -152,6 +165,7 @@ export function PlayTab() {
           }}
         />
         <ActionCard
+          disabled={offline}
           icon={<KeyRound />}
           title={t("home.join")}
           hint={t("home.joinHint")}
@@ -168,8 +182,15 @@ export function PlayTab() {
           </span>
           <span className="text-small text-muted">{t("home.quickPlayHint")}</span>
         </span>
-        <Button disabled variant="secondary">
-          {t("home.comingSoon")}
+        <Button
+          disabled={offline || !flags.quickPlay}
+          variant="secondary"
+          onClick={() => {
+            if (isAccount) push({ name: "quickPlay" });
+            else openSheet({ name: "signIn" });
+          }}
+        >
+          {offline ? t("pwa.offline") : flags.quickPlay ? t("quick.find") : t("home.comingSoon")}
         </Button>
       </Panel>
     </>

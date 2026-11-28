@@ -65,7 +65,13 @@ import { randomHex, sha256Hex } from "../lib/tokens";
 import { ChatStorage } from "./chat-storage";
 import { activeChatMute } from "../features/chat/service";
 import { userHub } from "../features/social/hub";
-import { TableStorage, type SeatRow, type Snapshot, type TableMeta } from "./table-storage";
+import {
+  TableStorage,
+  type QueuedTable,
+  type SeatRow,
+  type Snapshot,
+  type TableMeta,
+} from "./table-storage";
 
 /** Close codes: 1008 = policy violation (RFC 6455); 4000+ are ours. */
 /** A finished staked match's payout, as stored until it is confirmed. */
@@ -104,7 +110,7 @@ type Message<T extends TableClientMessage["type"]> = Extract<TableClientMessage,
 const NEW_SOCKET: Attachment = { hits: [], upgrade: null, user: null, role: "visitor", seat: null };
 
 /** Who sends an action down the one action path. */
-type Actor = { kind: "human"; ws: WebSocket } | { kind: "bot" };
+type Actor = { kind: "human"; ws: WebSocket } | { kind: "bot"; timedOut?: boolean };
 
 /** The engine action for a client action, with the seat the table bound (Invariant 4). */
 function withSeat(action: ClientAction, seat: Seat): Action {
@@ -197,10 +203,25 @@ export class TableDO extends DurableObject<Env> {
     return true;
   }
 
+  async createQueued(input: QueuedTable): Promise<boolean> {
+    const host = input.players[0];
+    if (
+      host === undefined ||
+      input.players.length !== (input.kind === "practice" ? 1 : seatCount(input.mode))
+    )
+      return false;
+    if (
+      !this.store.create({ ...input, hostUserId: host.userId, seed: null, now: Date.now() }, input)
+    )
+      return false;
+    await this.scheduleAlarm();
+    return true;
+  }
+
   /** The host or a currently seated account can invite a friend into this table. */
   inviteDetails(userId: string): Pick<TableMeta, "mode" | "stake"> | null {
     const meta = this.store.meta();
-    if (meta === null) return null;
+    if (meta === null || meta.kind !== "private") return null;
     return meta.hostUserId === userId ||
       this.store
         .seats()
@@ -351,6 +372,16 @@ export class TableDO extends DurableObject<Env> {
       this.tableGone(ws);
       return;
     }
+    if (
+      meta.kind !== "private" &&
+      (message.type === "sit" ||
+        message.type === "stand" ||
+        message.type === "ready" ||
+        message.type === "start")
+    ) {
+      this.fail(ws, "FORBIDDEN", message);
+      return;
+    }
     switch (message.type) {
       case "sit":
         await this.sit(ws, message);
@@ -458,13 +489,23 @@ export class TableDO extends DurableObject<Env> {
       this.tableGone(ws);
       return;
     }
-    const row = tokenHash === null ? null : this.store.seatByTokenHash(tokenHash);
+    const reservedToken =
+      meta.kind !== "private" && !user.guest && tokenHash === null ? randomHex(16) : null;
+    const reservedHash = reservedToken === null ? null : await sha256Hex(reservedToken);
+    if (ws.readyState !== WebSocket.OPEN) return;
+    const row =
+      reservedHash !== null
+        ? (this.store.seats().find((seat) => seat.userId === user.userId) ?? null)
+        : tokenHash === null
+          ? null
+          : this.store.seatByTokenHash(tokenHash);
     const seat =
       row !== null && row.userId === user.userId && row.state !== "left" ? row.seat : null;
     const now = Date.now();
     this.store.transaction(() => {
       if (row !== null && seat !== null) {
         this.store.setSeatState(seat, nextSeatState(row.state, "reconnected"), now);
+        if (reservedHash !== null) this.store.setSeatToken(seat, reservedHash);
         this.store.setSeatAppearance(seat, user);
         const snapshot = this.store.snapshot();
         if (snapshot !== null && meta.status === "running" && row.state !== "taken") {
@@ -511,11 +552,37 @@ export class TableDO extends DurableObject<Env> {
     };
     this.attach(ws, me);
     await this.scheduleAlarm();
-    this.send(ws, { type: "welcome", protocol: PROTOCOL_VERSION, role: me.role, seat });
+    this.send(ws, {
+      type: "welcome",
+      protocol: PROTOCOL_VERSION,
+      role: me.role,
+      seat,
+      ...(seat === null || reservedToken === null ? {} : { seatToken: reservedToken }),
+    });
     if (me.role === "player") this.sendChatHistory(ws, false);
     this.sendLobby(meta, seat === null ? ws : undefined);
     const snapshot = this.store.snapshot();
-    if (snapshot !== null) this.sendSnapshot(ws, me, snapshot.state);
+    if (snapshot !== null) this.sendSnapshot(ws, me, snapshot.state, snapshot.botDueAt);
+    else if (seat !== null && meta.kind !== "private") await this.startQueued();
+  }
+
+  private async startQueued(): Promise<void> {
+    const meta = this.store.meta();
+    if (
+      meta?.status !== "lobby" ||
+      this.dealing ||
+      !this.store.seats().every((seat) => seat.bot || seat.state === "taken")
+    )
+      return;
+    const failed = await this.deal(meta, null, () => {
+      for (const player of this.store.seats())
+        if (!player.bot) this.updateHubSeat(meta.code, player, true);
+    });
+    if (failed !== null) {
+      for (const socket of this.ctx.getWebSockets())
+        this.send(socket, { type: "error", code: failed });
+      await this.closeForEveryone();
+    }
   }
 
   /** P9, P10: take a free seat; the seat token is returned once, here. */
@@ -678,6 +745,17 @@ export class TableDO extends DurableObject<Env> {
     message: Message<"leave">,
   ): Promise<void> {
     const row = this.store.seats().find((s) => s.seat === me.seat);
+    if (
+      meta.status === "lobby" &&
+      meta.kind !== "private" &&
+      me.role === "player" &&
+      row !== undefined &&
+      !this.dealing
+    ) {
+      this.ack(ws, message);
+      await this.closeForEveryone();
+      return;
+    }
     if (meta.status === "lobby" || me.role !== "player" || row === undefined) {
       this.fail(ws, "CONFLICT", message);
       return;
@@ -718,7 +796,7 @@ export class TableDO extends DurableObject<Env> {
     this.sendChatHistory(ws, true);
     this.sendLobby(meta);
     const snapshot = this.store.snapshot();
-    if (snapshot !== null) this.sendSnapshot(ws, spectator, snapshot.state);
+    if (snapshot !== null) this.sendSnapshot(ws, spectator, snapshot.state, snapshot.botDueAt);
   }
 
   /** H1: the host closes the table: everyone is told, storage is deleted at once. */
@@ -958,13 +1036,14 @@ export class TableDO extends DurableObject<Env> {
         ? newMatch({ mode: meta.mode, dealerSeat: firstDealer(rng, meta.mode), rng })
         : rematch(previous, rng);
     const now = Date.now();
+    const botDueAt = this.botDueAt(state, this.store.seats(), now, meta.kind);
     this.store.transaction(() => {
       if (meta.stake > 0) this.store.clearStakeJob("deal", matchId);
       this.store.startMatch(matchId, now, previous !== null);
       this.store.putSnapshot({
         state,
         memories: state.seats.map((seat) => createBotMemory(project(state, seat))),
-        botDueAt: this.botDueAt(state, this.store.seats(), now),
+        botDueAt,
         stats: { actions: 0, botTurns: 0, reconnects: 0 },
       });
     });
@@ -974,8 +1053,9 @@ export class TableDO extends DurableObject<Env> {
       }
     }
     accepted();
-    this.broadcastSnapshot(state);
+    this.broadcastSnapshot(state, botDueAt);
     await this.scheduleAlarm();
+    if (meta.kind === "practice") return null;
     try {
       await recordMatchStart(getDb(this.env), {
         matchId,
@@ -1124,6 +1204,15 @@ export class TableDO extends DurableObject<Env> {
       if (ws !== null) this.refuseWithView(ws, "NOT_YOUR_TURN", input.actionId);
       return false;
     }
+    if (
+      ws !== null &&
+      meta.kind === "quick" &&
+      snapshot.botDueAt !== null &&
+      Date.now() >= snapshot.botDueAt
+    ) {
+      this.refuseWithView(ws, "NOT_YOUR_TURN", input.actionId);
+      return false;
+    }
     const before = snapshot.state;
     const result = apply(
       before,
@@ -1143,6 +1232,8 @@ export class TableDO extends DurableObject<Env> {
     const now = Date.now();
     const won = state.winner !== null;
     const reply = this.encoded({ type: "ack", actionId: input.actionId });
+    const sameQuickTurn =
+      meta.kind === "quick" && !events.some((event) => event.type === "TurnChanged");
     const next: Snapshot = {
       state,
       memories: state.seats.map((seat) =>
@@ -1151,7 +1242,11 @@ export class TableDO extends DurableObject<Env> {
           events.map((event) => projectEvent(event, seat)),
         ),
       ),
-      botDueAt: won ? null : this.botDueAt(state, this.store.seats(), now),
+      botDueAt: won
+        ? null
+        : sameQuickTurn
+          ? snapshot.botDueAt
+          : this.botDueAt(state, this.store.seats(), now, meta.kind),
       stats: {
         ...snapshot.stats,
         actions: snapshot.stats.actions + 1,
@@ -1171,7 +1266,7 @@ export class TableDO extends DurableObject<Env> {
       if (won) this.store.setStatus("results");
     });
     if (ws !== null) ws.send(reply);
-    this.broadcastEvents(state, events);
+    this.broadcastEvents(state, events, next.botDueAt);
     if (won) {
       this.clearHubSeats(meta.code);
       await this.finishMatch(meta, next);
@@ -1185,7 +1280,9 @@ export class TableDO extends DurableObject<Env> {
    */
   private canAct(actor: Actor, row: SeatRow | undefined): boolean {
     if (row === undefined) return false;
-    return actor.kind === "human" ? row.state === "taken" && !row.bot : botPlays(row);
+    return actor.kind === "human"
+      ? row.state === "taken" && !row.bot
+      : botPlays(row) || actor.timedOut === true;
   }
 
   /**
@@ -1198,7 +1295,9 @@ export class TableDO extends DurableObject<Env> {
     if (meta === null || snapshot === null || meta.status !== "running") return false;
     const { state } = snapshot;
     const seat = state.turnSeat;
-    if (!botPlays(this.store.seats().find((s) => s.seat === seat))) return false;
+    const timedOut =
+      meta.kind === "quick" && snapshot.botDueAt !== null && Date.now() >= snapshot.botDueAt;
+    if (!timedOut && !botPlays(this.store.seats().find((s) => s.seat === seat))) return false;
     const action = chooseBotAction(
       { projection: project(state, seat), memory: snapshot.memories[seat] ?? { seenAces: [] } },
       this.rngFor(meta, state.version + 1, 1),
@@ -1209,7 +1308,7 @@ export class TableDO extends DurableObject<Env> {
       baseVersion: state.version,
       seat,
       action: withoutSeat(action),
-      actor: { kind: "bot" },
+      actor: { kind: "bot", timedOut },
     });
   }
 
@@ -1239,7 +1338,7 @@ export class TableDO extends DurableObject<Env> {
   /** The winner and each seat's result in D1, and the one summary log line. */
   private async finishMatch(meta: TableMeta, snapshot: Snapshot): Promise<void> {
     const winner = snapshot.state.winner;
-    if (winner === null || meta.matchId === null) return;
+    if (meta.kind === "practice" || winner === null || meta.matchId === null) return;
     const endedAt = Date.now();
     const seats = this.store.seats();
     const paid =
@@ -1312,19 +1411,28 @@ export class TableDO extends DurableObject<Env> {
   }
 
   /** When the bot plays the turn: after the pacing delay if a bot holds the turn seat. */
-  private botDueAt(state: GameState, seats: readonly SeatRow[], now: number): number | null {
+  private botDueAt(
+    state: GameState,
+    seats: readonly SeatRow[],
+    now: number,
+    kind: TableMeta["kind"],
+  ): number | null {
     if (state.winner !== null) return null;
-    return botPlays(seats.find((s) => s.seat === state.turnSeat))
-      ? now + TIMERS.botTurnDelayMs
-      : null;
+    if (botPlays(seats.find((s) => s.seat === state.turnSeat))) return now + TIMERS.botTurnDelayMs;
+    return kind === "quick" ? now + TIMERS.quickPlayTurnMs : null;
   }
 
   /** After a seat state change: start or cancel the pending bot move (inside a transaction). */
   private refreshBotDue(now: number): void {
     const snapshot = this.store.snapshot();
     if (snapshot === null) return;
-    const due = this.botDueAt(snapshot.state, this.store.seats(), now);
-    const botDueAt = due === null ? null : (snapshot.botDueAt ?? due);
+    const due = this.botDueAt(
+      snapshot.state,
+      this.store.seats(),
+      now,
+      this.store.meta()?.kind ?? "private",
+    );
+    const botDueAt = due === null ? null : Math.min(snapshot.botDueAt ?? due, due);
     if (botDueAt !== snapshot.botDueAt) this.store.putSnapshot({ ...snapshot, botDueAt });
   }
 
@@ -1411,6 +1519,7 @@ export class TableDO extends DurableObject<Env> {
         mode: meta.mode,
         stake: meta.stake === 0 ? "friendly" : meta.stake,
         spectatorChat: meta.spectatorChat,
+        ...(meta.kind === "private" ? {} : { kind: meta.kind }),
       },
     };
     const targets = only === undefined ? this.ctx.getWebSockets() : [only];
@@ -1426,14 +1535,18 @@ export class TableDO extends DurableObject<Env> {
   }
 
   /** `project(state, viewer)` per socket: players by seat, spectators as "spectator". */
-  private broadcastSnapshot(state: GameState): void {
+  private broadcastSnapshot(state: GameState, due: number | null): void {
     for (const socket of this.ctx.getWebSockets()) {
-      this.sendSnapshot(socket, this.attachment(socket), state);
+      this.sendSnapshot(socket, this.attachment(socket), state, due);
     }
   }
 
   /** After an action: each viewer's own events, then its fresh projection (Invariant 2). */
-  private broadcastEvents(state: GameState, events: readonly GameEvent[]): void {
+  private broadcastEvents(
+    state: GameState,
+    events: readonly GameEvent[],
+    due: number | null,
+  ): void {
     for (const socket of this.ctx.getWebSockets()) {
       const viewer = this.viewerOf(this.attachment(socket));
       if (viewer === null) continue;
@@ -1442,17 +1555,12 @@ export class TableDO extends DurableObject<Env> {
         version: state.version,
         events: events.map((event) => projectEvent(event, viewer)),
       });
-      this.send(socket, {
-        type: "snapshot",
-        version: state.version,
-        view: project(state, viewer),
-        pot: this.pot(state),
-      });
+      this.sendSnapshot(socket, this.attachment(socket), state, due);
     }
   }
 
   /** Nobody ever receives the raw state (Invariant 2). */
-  private sendSnapshot(ws: WebSocket, me: Attachment, state: GameState): void {
+  private sendSnapshot(ws: WebSocket, me: Attachment, state: GameState, due: number | null): void {
     const viewer = this.viewerOf(me);
     if (viewer === null) return;
     this.send(ws, {
@@ -1460,6 +1568,7 @@ export class TableDO extends DurableObject<Env> {
       version: state.version,
       view: project(state, viewer),
       pot: this.pot(state),
+      ...(due !== null && this.store.meta()?.kind === "quick" ? { turnDeadline: due } : {}),
     });
   }
 
@@ -1472,7 +1581,8 @@ export class TableDO extends DurableObject<Env> {
   private refuseWithView(ws: WebSocket, code: ErrorCode, actionId: string): void {
     this.send(ws, { type: "error", code, actionId });
     const snapshot = this.store.exists() ? this.store.snapshot() : null;
-    if (snapshot !== null) this.sendSnapshot(ws, this.attachment(ws), snapshot.state);
+    if (snapshot !== null)
+      this.sendSnapshot(ws, this.attachment(ws), snapshot.state, snapshot.botDueAt);
   }
 
   private tableGone(ws: WebSocket): void {

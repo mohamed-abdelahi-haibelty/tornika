@@ -343,3 +343,34 @@ export const report = sqliteTable(
     check("report_status_check", sql`${t.status} IN ('open', 'dismissed', 'actioned')`),
   ],
 );
+
+export const pushSubscription = sqliteTable(
+  "push_subscription",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("push_subscription_user_idx").on(t.userId)],
+);
+
+export const quickPairLog = sqliteTable(
+  "quick_pair_log",
+  {
+    userLow: text("user_low").notNull(),
+    userHigh: text("user_high").notNull(),
+    utcDay: text("utc_day").notNull(),
+    count: integer("count").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userLow, t.userHigh, t.utcDay] }),
+    index("quick_pair_log_day_idx").on(t.utcDay),
+    check("quick_pair_log_order", sql`${t.userLow} < ${t.userHigh}`),
+    check("quick_pair_log_positive", sql`${t.count} > 0`),
+  ],
+);

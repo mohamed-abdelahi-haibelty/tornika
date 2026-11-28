@@ -1,3 +1,5 @@
+import { Buffer } from "node:buffer";
+import { createECDH } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
@@ -6,7 +8,14 @@ import { defineConfig } from "vitest/config";
  * Test-only values for the Worker's secrets, so integration runs never depend on a local
  * `.dev.vars`. `E2E` stays unset: tests that need it pass `{ ...env, E2E: "1" }`.
  */
+const vapidKey = createECDH("prime256v1");
+const vapidPublic = vapidKey.generateKeys().toString("base64url");
 const TEST_VARS = {
+  VAPID_PUBLIC_KEY: vapidPublic,
+  VAPID_PRIVATE_KEY: Buffer.from(vapidKey.getPrivateKey("hex").padStart(64, "0"), "hex").toString(
+    "base64url",
+  ),
+
   BETTER_AUTH_SECRET: "integration-tests-only-secret-0123456789abcdef",
   BETTER_AUTH_URL: "https://tornika.test",
   GOOGLE_CLIENT_ID: "integration-tests.apps.googleusercontent.com",

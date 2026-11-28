@@ -2,14 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { AndroidInstallSheet, IosInstallSheet } from "@/features/pwa/install-offer";
+import { PushPrompt } from "@/features/push/controls";
+import { useQuickPlay } from "@/features/quick-play/store";
 import { presentationOf } from "@/lib/errors";
 import { SignInSheet } from "./account/sign-in-sheet";
 import { InviteFriendsSheet } from "./friends/invites";
 import { JoinSheet } from "./home/join-sheet";
 import { NewTableSheet } from "./home/new-table-sheet";
 import { type Sheet as SheetEntry, useNavigator } from "./navigator";
+import { PracticeOffer } from "./quick-play-screen";
 import { goHome } from "./start";
 import { InviteSheet } from "./table/invite-sheet";
 import { PlayerCard, ReportedSheet, ReportSheet } from "./table/player-card";
@@ -30,10 +35,16 @@ function ErrorSheet({ code }: { code: Extract<SheetEntry, { name: "error" }>["co
   );
 }
 
-function renderSheet(sheet: Exclude<SheetEntry, { name: "transfer" }>) {
+function renderSheet(sheet: Exclude<SheetEntry, { name: "transfer" | "pushNotifications" }>) {
   switch (sheet.name) {
     case "error":
       return <ErrorSheet code={sheet.code} />;
+    case "installAndroid":
+      return <AndroidInstallSheet />;
+    case "installIos":
+      return <IosInstallSheet />;
+    case "practiceOffer":
+      return <PracticeOffer />;
     case "newTable":
       return <NewTableSheet />;
     case "join":
@@ -92,12 +103,28 @@ export function SheetOutlet() {
   if (sheet === undefined) return null;
   if (sheet.name === "transfer")
     return <TransferFlow key={sheet.to.userId} to={sheet.to} onClose={closeSheet} />;
+  if (sheet.name === "pushNotifications")
+    return (
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open) closeSheet();
+        }}
+      >
+        <DialogContent className="max-h-[calc(100dvh-var(--spacing)*8)] overflow-y-auto">
+          <PushPrompt />
+        </DialogContent>
+      </Dialog>
+    );
 
   return (
     <Sheet
       open
       onOpenChange={(open) => {
-        if (!open) closeSheet();
+        if (!open) {
+          if (sheet.name === "practiceOffer") useQuickPlay.setState({ offered: false });
+          closeSheet();
+        }
       }}
     >
       <SheetContent

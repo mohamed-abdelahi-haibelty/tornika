@@ -263,6 +263,7 @@ export const tableServerMessageSchema = z.discriminatedUnion("type", [
   /** The full projected state: sent on join, reconnect and `STALE` (≤ 2 KB). */
   z.strictObject({
     type: z.literal("snapshot"),
+    turnDeadline: z.int().nonnegative().optional(),
     version: versionSchema,
     view: projectionSchema,
     /** Coins in escrow for the match (every seat's stake); 0 at a friendly table. */
@@ -288,7 +289,12 @@ export const tableServerMessageSchema = z.discriminatedUnion("type", [
     seats: z.array(occupantSchema.nullable()).min(2).max(4),
     spectators: z.int().min(0).max(LIMITS.spectators),
     host: nullableSeat,
-    settings: z.strictObject({ mode: modeSchema, stake: stakeSchema, spectatorChat: z.boolean() }),
+    settings: z.strictObject({
+      mode: modeSchema,
+      stake: stakeSchema,
+      spectatorChat: z.boolean(),
+      kind: z.enum(["quick", "practice"]).optional(),
+    }),
   }),
   z.strictObject({ type: z.literal("chat.message"), message: chatEntrySchema }),
   z.strictObject({

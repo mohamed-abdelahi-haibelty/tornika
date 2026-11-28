@@ -166,6 +166,11 @@ export async function saveProfile(change: {
 }
 
 export async function signOut(): Promise<void> {
+  const me = useAccount.getState().me;
+  if (me?.guest === false) {
+    const { disableDevicePush } = await import("@/features/push/subscription");
+    await disableDevicePush(me.userId);
+  }
   const client = await authClient();
   await client.signOut();
   useAccount.setState({ me: null });

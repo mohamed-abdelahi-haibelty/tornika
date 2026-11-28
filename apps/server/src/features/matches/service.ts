@@ -7,6 +7,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "../../lib/db";
 import { GuardFailedError, guarded, runGuardedBatch } from "../../lib/db/batch";
 import { match, matchPlayer, profile } from "../../lib/db/schema";
+import { quickPairs } from "../matchmaking/service";
 import { seatResults } from "./lib/results";
 
 export interface MatchStart {
@@ -21,36 +22,50 @@ export interface MatchStart {
 
 export async function recordMatchStart(db: Db, start: MatchStart): Promise<void> {
   const now = start.startedAt;
-  await db.batch([
-    db
-      .insert(match)
-      .values({
-        id: start.matchId,
-        tableCode: start.tableCode,
-        mode: start.mode,
-        kind: start.kind,
-        stake: start.stake,
-        status: "running",
-        startedAt: now,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .onConflictDoNothing(),
-    db
-      .insert(matchPlayer)
-      .values(
-        start.players.map((p) => ({
-          matchId: start.matchId,
-          seat: p.seat,
-          userId: p.userId,
-          isBot: p.isBot ? 1 : 0,
-          team: p.team,
-          createdAt: now,
-          updatedAt: now,
-        })),
-      )
-      .onConflictDoNothing(),
-  ]);
+  try {
+    await runGuardedBatch(db, [
+      guarded(
+        db
+          .insert(match)
+          .values({
+            id: start.matchId,
+            tableCode: start.tableCode,
+            mode: start.mode,
+            kind: start.kind,
+            stake: start.stake,
+            status: "running",
+            startedAt: now,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .onConflictDoNothing(),
+      ),
+      db
+        .insert(matchPlayer)
+        .values(
+          start.players.map((p) => ({
+            matchId: start.matchId,
+            seat: p.seat,
+            userId: p.userId,
+            isBot: p.isBot ? 1 : 0,
+            team: p.team,
+            createdAt: now,
+            updatedAt: now,
+          })),
+        )
+        .onConflictDoNothing(),
+      ...(start.kind === "quick"
+        ? quickPairs(
+            db,
+            start.players.flatMap((p) => (p.userId === null || p.isBot ? [] : [p.userId])),
+            now,
+          )
+        : []),
+    ]);
+  } catch (error) {
+    if (error instanceof GuardFailedError) return;
+    throw error;
+  }
 }
 
 export interface MatchEnd {
