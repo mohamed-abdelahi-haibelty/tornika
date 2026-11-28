@@ -324,7 +324,14 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
 - A completed seated session can survive a brief signaling disconnect. The table holds
   it for 15 seconds and reattaches it only after validating the seat token and a
   voice-specific resume key. Standing and leaving close the publication. Failed media
-  sessions can be rebuilt while the game socket stays open.
+  sessions can be rebuilt while the game socket stays open: the phone retries by
+  itself (at once, then after 1, 3, 10 and 30 seconds) and shows one "voice is
+  unavailable" notice per outage. The table logs each failed SFU call as
+  `table_voice_failed` with the provider's status and error code.
+- The microphone is requested by every way of taking a seat: Sit, creating a table, and
+  a seat that comes back without a tap (a reload or a seat change). In that last case it
+  starts by itself when the browser already allows it, and otherwise "Tap to resume
+  voice" asks for it.
 - Chat uses a table-local SQLite ring of 100 messages, a per-user token bucket and
   batches of four entries for history. The table chooses the channel and keeps
   spectator-only messages separate until the host merges new messages.

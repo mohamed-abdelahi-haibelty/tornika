@@ -33,7 +33,12 @@ const RECOVERABLE = {
 
 const transitions: Record<VoiceState, Partial<Record<VoiceEvent, VoiceState>>> = {
   idle: { request: "requesting" },
-  requesting: { granted: "connecting", denied: "noMic", interrupt: "interrupted" },
+  requesting: {
+    granted: "connecting",
+    denied: "noMic",
+    needsTap: "tapNeeded",
+    interrupt: "interrupted",
+  },
   connecting: RECOVERABLE,
   live: { ...RECOVERABLE, disconnected: "degraded" },
   degraded: { ...RECOVERABLE, graceExpired: "reconnecting" },

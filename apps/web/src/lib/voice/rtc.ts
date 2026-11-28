@@ -18,6 +18,17 @@ export async function iceGathered(pc: RTCPeerConnection): Promise<void> {
   });
 }
 
+/** True only when the browser will give the microphone without asking. */
+export async function microphoneGranted(): Promise<boolean> {
+  const browser: { permissions?: Permissions } = navigator;
+  try {
+    const status = await browser.permissions?.query({ name: "microphone" });
+    return status?.state === "granted";
+  } catch {
+    return false;
+  }
+}
+
 export async function captureMicrophone(): Promise<MediaStreamTrack | null> {
   const navigatorWithSession: Navigator & { audioSession?: { type: string } } = navigator;
   try {

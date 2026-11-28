@@ -5,7 +5,8 @@ import {
   type TableServerMessage,
 } from "@tornika/protocol";
 import { z } from "zod";
-import type { Sfu } from "./sfu-client";
+import { logError } from "../../lib/log";
+import { SfuError, type Sfu } from "./sfu-client";
 
 export type VoiceMessage = Exclude<
   Extract<TableClientMessage, { type: `voice.${string}` }>,
@@ -184,7 +185,11 @@ export class VoiceBroker {
 
   private enqueue(socket: WebSocket, work: () => Promise<void>): Promise<void> {
     const previous = this.queues.get(socket) ?? Promise.resolve();
-    const next = previous.then(work).catch(async () => {
+    const next = previous.then(work).catch(async (error: unknown) => {
+      logError("table_voice_failed", {
+        status: error instanceof SfuError ? error.status : 0,
+        code: error instanceof SfuError ? error.code : "THROWN",
+      });
       this.unavailable(socket);
       if (this.options.sfu !== null) await this.cleanup(socket, this.options.sfu);
     });

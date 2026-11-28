@@ -125,6 +125,9 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
     useTable.setState({ error: null });
     if (error.code === "CHAT_MUTED" && error.until !== undefined) {
       toast(t("chat.muted", { until: new Date(error.until) }));
+    } else if (error.code === "VOICE_UNAVAILABLE") {
+      // Voice retries by itself; one notice per outage, not one per retry.
+      toast(t("voice.unavailable"), { id: "voice-unavailable" });
     } else if (error.code !== "TABLE_FULL") presentError(error.code);
   }, [error, presentError, t]);
 
