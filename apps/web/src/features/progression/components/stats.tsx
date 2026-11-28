@@ -53,10 +53,8 @@ export function LevelChips({
         {t("account.profile.level", { level })}
       </span>
       <span aria-hidden className="h-4 w-px bg-line-2" />
-      <span
-        className="num flex items-center gap-1 rounded-full border border-line-2 px-2.5 py-0.5"
-        aria-label={t("progress.winsCount", { wins: format.number(wins) })}
-      >
+      <span className="num flex items-center gap-1 rounded-full border border-line-2 px-2.5 py-0.5">
+        <span className="sr-only">{t("progress.winsCount", { wins: format.number(wins) })}</span>
         <span aria-hidden className="text-copper">
           ✦
         </span>
