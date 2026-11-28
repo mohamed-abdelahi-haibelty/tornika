@@ -1044,6 +1044,7 @@ export class TableDO extends DurableObject<Env> {
     accepted();
     this.broadcastSnapshot(state, botDueAt);
     await this.scheduleAlarm();
+    if (meta.kind === "practice") return null;
     try {
       await recordMatchStart(getDb(this.env), {
         matchId,
@@ -1326,7 +1327,7 @@ export class TableDO extends DurableObject<Env> {
   /** The winner and each seat's result in D1, and the one summary log line. */
   private async finishMatch(meta: TableMeta, snapshot: Snapshot): Promise<void> {
     const winner = snapshot.state.winner;
-    if (winner === null || meta.matchId === null) return;
+    if (meta.kind === "practice" || winner === null || meta.matchId === null) return;
     const endedAt = Date.now();
     const seats = this.store.seats();
     const paid =

@@ -8,7 +8,7 @@
  * and one `actions` row.
  */
 import type { BotMemory, GameState, Mode, Seat } from "@tornika/engine";
-import { DEFAULT_AVATAR } from "@tornika/protocol/config";
+import { AVATARS, DEFAULT_AVATAR } from "@tornika/protocol/config";
 import { z } from "zod";
 import type { TableStatus } from "../features/table/lib/lobby";
 import { voiceStateSchema, type VoiceState } from "../features/voice/broker";
@@ -303,8 +303,8 @@ export class TableStorage {
             player?.userId ?? null,
             bot ? 1 : 0,
             seat % 2,
-            player?.name ?? "",
-            player?.avatar ?? DEFAULT_AVATAR,
+            player?.name ?? String(seat),
+            player?.avatar ?? AVATARS[seat] ?? DEFAULT_AVATAR,
             bot ? "bot" : "away",
             table.now,
           );

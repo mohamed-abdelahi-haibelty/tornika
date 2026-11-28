@@ -4,7 +4,11 @@ import { getBalance } from "../features/economy/service";
 import { quickLobby, quickProfile } from "../features/matchmaking/service";
 import { getDb } from "../lib/db";
 
-const queueSchema = quickSettingsSchema.extend({ ticket: z.string(), owner: z.string() });
+const queueSchema = quickSettingsSchema.extend({
+  ticket: z.string(),
+  owner: z.string(),
+  pending: z.boolean().optional(),
+});
 type Queue = z.infer<typeof queueSchema>;
 
 export class UserQuickQueue {
@@ -33,7 +37,7 @@ export class UserQuickQueue {
     if (command.type === "quick.join") {
       if (current !== null) return { type: "quick.error", code: "CONFLICT" };
       const { mode, stake } = command;
-      const queue = { owner, mode, stake, ticket: crypto.randomUUID() };
+      const queue = { owner, mode, stake, ticket: crypto.randomUUID(), pending: true };
       this.sql.exec("INSERT INTO quick_queue (id, entry) VALUES (1, ?)", JSON.stringify(queue));
       const db = getDb(this.env);
       try {
@@ -52,6 +56,11 @@ export class UserQuickQueue {
           { ...player, ticket: queue.ticket, joinedAt: Date.now() },
         );
         if (this.get()?.ticket !== queue.ticket) await lobby.leave(queue.ticket);
+        else
+          this.sql.exec(
+            "UPDATE quick_queue SET entry = ? WHERE id = 1",
+            JSON.stringify({ ...queue, pending: false }),
+          );
         return null;
       } catch (error) {
         this.clear(queue.ticket);
@@ -60,13 +69,16 @@ export class UserQuickQueue {
     }
     if (current?.owner !== owner) return { type: "quick.error", code: "CONFLICT" };
     if (command.type === "quick.cancel") {
-      if (await quickLobby(this.env, current).leave(current.ticket)) {
+      if (current.pending === true || (await quickLobby(this.env, current).leave(current.ticket))) {
         this.clear(current.ticket);
         return { type: "quick.cancelled" };
       }
       return null;
     }
-    return { type: "quick.error", code: "CONFLICT" };
+    const made = await quickLobby(this.env, current).practice(current.ticket);
+    return made || this.get()?.ticket !== current.ticket
+      ? null
+      : { type: "quick.error", code: "CONFLICT" };
   }
 
   async disconnect(owner: string): Promise<void> {

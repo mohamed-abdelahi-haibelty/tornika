@@ -40,20 +40,26 @@ export const hubClientMessageSchema = z.discriminatedUnion("type", [
 ]);
 export type HubClientMessage = z.infer<typeof hubClientMessageSchema>;
 
+export const quickMatchedSchema = z.strictObject({
+  type: z.literal("quick.matched"),
+  code: tableCodeSchema,
+  kind: z.enum(["quick", "practice"]),
+});
+export const quickErrorSchema = z.strictObject({
+  type: z.literal("quick.error"),
+  code: z.enum(ERROR_CODES),
+});
+
 export const quickServerMessages = [
   quickSettingsSchema.extend({
     type: z.literal("quick.searching"),
     joinedAt: z.int().nonnegative(),
     waiting: z.int().min(1).max(4),
   }),
-  z.strictObject({
-    type: z.literal("quick.matched"),
-    code: tableCodeSchema,
-    kind: z.enum(["quick", "practice"]),
-  }),
+  quickMatchedSchema,
   z.strictObject({ type: z.literal("quick.offer") }),
   z.strictObject({ type: z.literal("quick.cancelled") }),
-  z.strictObject({ type: z.literal("quick.error"), code: z.enum(ERROR_CODES) }),
+  quickErrorSchema,
 ] as const;
 export type QuickNotice = z.infer<(typeof quickServerMessages)[number]>;
 

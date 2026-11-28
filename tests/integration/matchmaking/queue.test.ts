@@ -88,3 +88,58 @@ it("matches two players on the same tier, reserves both seats and locks coins on
     second.socket.close(1000);
   }
 });
+
+it("removes the disconnected player and offers no-stake practice only after 20 seconds", async () => {
+  const [gone, alone] = await Promise.all([account(), account()]);
+  const lobby = env.LOBBY.get(env.LOBBY.idFromName("2v2:500"));
+  const count = () =>
+    runInDurableObject(
+      lobby,
+      (_instance, state) => state.storage.sql.exec("SELECT ticket FROM queue").toArray().length,
+    );
+  const first = await hub(gone.who.cookie);
+  const search = JSON.stringify({ type: "quick.join", mode: "2v2", stake: 500 });
+  first.socket.send(search);
+  await expect.poll(count).toBe(1);
+  first.socket.close(1000);
+  await expect.poll(count).toBe(0);
+
+  const second = await hub(alone.who.cookie);
+  const before = await getBalance(getDb(env), alone.id);
+  try {
+    second.socket.send(search);
+    await expect
+      .poll(() => second.messages.some((message) => message.type === "quick.searching"))
+      .toBe(true);
+    expect(second.messages.some((message) => message.type === "quick.offer")).toBe(false);
+    await runInDurableObject(lobby, async (_instance, state) => {
+      state.storage.sql.exec(
+        "UPDATE queue SET entry = json_set(entry, '$.joinedAt', ?)",
+        Date.now() - 20_001,
+      );
+      await state.storage.setAlarm(Date.now() + 10_000);
+    });
+    await runDurableObjectAlarm(lobby);
+    await expect
+      .poll(() => second.messages.some((message) => message.type === "quick.offer"))
+      .toBe(true);
+    second.socket.send(JSON.stringify({ type: "quick.practice" }));
+    const matched = () => second.messages.find((message) => message.type === "quick.matched");
+    await expect.poll(matched).toMatchObject({ kind: "practice" });
+    const code = matched()?.code ?? "";
+    const player = await join(code, randomIp(), alone.who);
+    expect(player.welcome).toMatchObject({ role: "player", seat: 0 });
+    const lobbyView = await player.client.next("lobby");
+    expect(lobbyView.settings).toMatchObject({ kind: "practice", stake: "friendly" });
+    expect(lobbyView.seats.filter((seat) => seat?.bot)).toHaveLength(3);
+    await expect.poll(() => player.client.latest?.pot).toBe(0);
+    expect(player.client.latest?.turnDeadline).toBeUndefined();
+    expect(await getBalance(getDb(env), alone.id)).toBe(before);
+    expect(
+      await env.DB.prepare('SELECT id FROM "match" WHERE table_code = ?').bind(code).first(),
+    ).toBeNull();
+    player.client.socket.close(1000);
+  } finally {
+    second.socket.close(1000);
+  }
+});
