@@ -1,10 +1,13 @@
 import { z } from "zod";
 import {
+  ACHIEVEMENT_KEYS,
   CHAT_HISTORY_BATCH,
   CHAT_REACTIONS,
   LIMITS,
+  MISSION_KEYS,
   NAMES,
   PRIVATE_STAKE,
+  PROGRESSION,
   STARTER_STICKERS,
 } from "./config";
 import { ERROR_CODES } from "./errors";
@@ -347,5 +350,31 @@ export const tableServerMessageSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({ type: z.literal("voice.away"), seat: seatSchema, away: z.boolean() }),
   z.strictObject({ type: z.literal("voice.silent"), seat: seatSchema, silent: z.boolean() }),
+  /**
+   * After a finished human match, to the seat's own sockets only: what the match did to
+   * the player's progress (P30–P32). Guests and practice games never receive it.
+   */
+  z.strictObject({
+    type: z.literal("progress"),
+    xpGained: z.int().min(0),
+    levelBefore: z.int().min(1),
+    level: z.int().min(1),
+    xpIntoLevel: z.int().min(0),
+    xpForNext: z.int().min(1),
+    missions: z
+      .array(
+        z.strictObject({
+          key: z.enum(MISSION_KEYS),
+          progress: z.int().min(0),
+          target: z.int().min(1),
+          /** Completed by this match: its reward was paid now. */
+          justCompleted: z.boolean(),
+        }),
+      )
+      .max(PROGRESSION.missionsPerDay),
+    reward: z.int().min(0),
+    achievements: z.array(z.enum(ACHIEVEMENT_KEYS)).max(ACHIEVEMENT_KEYS.length),
+    unlockedItems: z.array(z.string().min(1).max(32)).max(8),
+  }),
 ]);
 export type TableServerMessage = z.infer<typeof tableServerMessageSchema>;

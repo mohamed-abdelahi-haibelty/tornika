@@ -45,7 +45,11 @@ import { payouts } from "../features/economy/lib/payout";
 import { getBalance, lock, openEscrow, refundEscrow, settle } from "../features/economy/service";
 import { recordMatchEnd, recordMatchStart } from "../features/matches/service";
 import { emptyFacts, recordFacts } from "../features/progression/lib/match-facts";
-import { applyMatchProgress } from "../features/progression/service";
+import {
+  applyMatchProgress,
+  progressMessage,
+  type SeatProgress,
+} from "../features/progression/service";
 import {
   checkHostOnly,
   checkReady,
@@ -862,6 +866,17 @@ export class TableDO extends DurableObject<Env> {
     }
   }
 
+  /** What the match did to one player's progress, to that player's own sockets only. */
+  private sendProgress(player: SeatProgress): void {
+    const message = progressMessage(player);
+    for (const socket of this.ctx.getWebSockets()) {
+      const member = this.attachment(socket);
+      if (member.role === "player" && member.user?.userId === player.userId) {
+        this.send(socket, message);
+      }
+    }
+  }
+
   private currentMember(userId: string): Attachment | null {
     for (const socket of this.ctx.getWebSockets()) {
       const member = this.attachment(socket);
@@ -1403,12 +1418,13 @@ export class TableDO extends DurableObject<Env> {
       this.logUnexpected("match_end_record", "finish", error);
     }
     try {
-      await applyMatchProgress(
+      const progressed = await applyMatchProgress(
         getDb(this.env),
         meta.matchId,
         snapshot.stats.facts?.seats ?? [],
         endedAt,
       );
+      for (const player of progressed) this.sendProgress(player);
     } catch (error) {
       this.logUnexpected("match_progress", "finish", error);
     }

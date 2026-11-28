@@ -7,7 +7,7 @@
  * other (the loser of that race reads again). Practice and guests never count
  * (Interpretation 8, Invariant 9).
  */
-import { type Progress, progressSchema } from "@tornika/protocol";
+import { type Progress, progressSchema, type TableServerMessage } from "@tornika/protocol";
 import { PROGRESSION } from "@tornika/protocol/config";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Db } from "../../lib/db";
@@ -262,6 +262,30 @@ function writeSteps(
   );
   const badges = result.newAchievements.map((key) => unlockAchievement(db, ref.userId, key, now));
   return [marker, player, ...rewards, ...missions, ...items, ...badges];
+}
+
+/** The `progress` table message for one player (P30–P32). */
+export function progressMessage(
+  player: SeatProgress,
+): Extract<TableServerMessage, { type: "progress" }> {
+  const level = levelProgress(player.progress.xp);
+  return {
+    type: "progress",
+    xpGained: player.xpGained,
+    levelBefore: player.levelBefore,
+    level: level.level,
+    xpIntoLevel: level.xpIntoLevel,
+    xpForNext: level.xpForNext,
+    missions: player.progress.missions.map((m) => ({
+      key: m.key,
+      progress: m.progress,
+      target: m.target,
+      justCompleted: player.completedSlots.includes(m.slot),
+    })),
+    reward: PROGRESSION.missionReward,
+    achievements: player.newAchievements,
+    unlockedItems: player.unlockedItems,
+  };
 }
 
 /** `GET /api/progress`: level, XP to the next level, today's missions and achievements. */

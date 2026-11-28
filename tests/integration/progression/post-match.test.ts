@@ -290,3 +290,48 @@ describe("post-match progression (P30–P32)", () => {
     expect(view.achievements.map((x) => x.key)).toEqual(["first_win"]);
   });
 });
+
+describe("match counters backfill (migration 0010)", () => {
+  it("counts each account's finished human matches and wins; practice and solo-against-bots do not count", async () => {
+    const [a, b] = await Promise.all([player(), player()]);
+    const g = await guestPlayer();
+    await finished({
+      players: [
+        { userId: a, result: "won" },
+        { userId: b, result: "lost" },
+      ],
+    });
+    await finished({
+      players: [
+        { userId: a, result: "lost" },
+        { userId: b, result: "won" },
+      ],
+    });
+    await finished({
+      kind: "practice",
+      players: [
+        { userId: a, result: "won" },
+        { userId: b, result: "lost" },
+      ],
+    });
+    await finished({
+      players: [
+        { userId: a, result: "won" },
+        { userId: null, result: "lost", bot: true },
+      ],
+    });
+    await finished({
+      players: [
+        { userId: g, result: "won" },
+        { userId: b, result: "forfeited" },
+      ],
+    });
+    const migration = env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0010_"));
+    if (migration === undefined) throw new Error("migration 0010 missing");
+    for (const query of migration.queries) await env.DB.prepare(query).run();
+
+    expect(await profileOf(a)).toMatchObject({ matchesPlayed: 2, wins: 1 });
+    expect(await profileOf(b)).toMatchObject({ matchesPlayed: 2, wins: 1 });
+    expect(await profileOf(g)).toMatchObject({ matchesPlayed: 0, wins: 0 });
+  });
+});

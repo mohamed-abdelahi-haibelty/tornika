@@ -8,6 +8,7 @@ export type Projection = Of<"snapshot">["view"];
 export type ProjectedEvent = Of<"events">["events"][number];
 export type Role = Of<"welcome">["role"];
 export type Seat = NonNullable<Of<"welcome">["seat"]>;
+export type MatchProgress = Of<"progress">;
 
 /** What the phone knows about the table it is at; every field comes from the server. */
 export interface TableData {
@@ -36,6 +37,8 @@ export interface TableData {
   gone: boolean;
   /** The last refusal, for the screen to present. */
   error: { code: ErrorCode; actionId?: string; until?: number } | null;
+  /** What the finished match did to this player's progress; cleared by the next deal. */
+  progress: MatchProgress | null;
 }
 
 /** Cards of the discard pile kept for its fan. */
@@ -58,6 +61,7 @@ export const INITIAL_TABLE: TableData = {
   optimistic: null,
   gone: false,
   error: null,
+  progress: null,
 };
 
 /**
@@ -84,6 +88,7 @@ export function reduceTable(state: TableData, message: TableServerMessage): Tabl
         version: message.version,
         pot: message.pot,
         turnDeadline: message.turnDeadline ?? null,
+        progress: message.view.winner === null ? null : state.progress,
         // The server's state wins: whatever this phone moved ahead of time is settled.
         optimistic: null,
         discard: state.discard.at(-1) === top ? state.discard : [top],
@@ -111,6 +116,8 @@ export function reduceTable(state: TableData, message: TableServerMessage): Tabl
           ...(message.actionId === undefined ? {} : { actionId: message.actionId }),
         },
       };
+    case "progress":
+      return { ...state, progress: message };
     case "ack":
     case "chat.message":
     case "chat.history":

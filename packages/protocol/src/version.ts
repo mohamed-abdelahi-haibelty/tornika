@@ -2,7 +2,7 @@
  * The table and hub socket protocol's version (semver). A `hello` from a different major
  * is refused: messages may have changed shape. Minor and patch changes stay compatible.
  */
-export const PROTOCOL_VERSION = "4.1.0";
+export const PROTOCOL_VERSION = "4.2.0";
 
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/;
 

@@ -20,6 +20,8 @@ import {
   testSignIn,
   userIdOf,
 } from "../table/helpers";
+import { applyMatchProgress } from "../../../apps/server/src/features/progression/service";
+import { getDb } from "../../../apps/server/src/lib/db";
 import { createFinishedMatch } from "../factories";
 import { playToTheEnd, seededTable } from "../table/play";
 
@@ -212,7 +214,8 @@ it("searches public usernames by prefix without showing blocks, and returns the 
     account(`${prefix}one`),
     account(`${prefix}two`),
   ]);
-  await createFinishedMatch(env, [found.userId, hidden.userId]);
+  const matchId = await createFinishedMatch(env, [found.userId, hidden.userId]);
+  await applyMatchProgress(getDb(env), matchId, []);
   expect(
     (await call(hidden.cookie, "POST", "/friends/blocks", { userId: actor.userId })).status,
   ).toBe(200);
@@ -229,6 +232,9 @@ it("searches public usernames by prefix without showing blocks, and returns the 
     frame: null,
     level: 1,
     wins: 1,
+    winRate: 100,
+    biggestPot: 0,
+    badges: ["first_win"],
   });
   expect((await call(actor.cookie, "GET", `/users/${hidden.username}`)).status).toBe(404);
 });

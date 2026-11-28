@@ -115,6 +115,7 @@ export function followTableUpdate(
     case "voice.silent":
     case "voice.away":
     case "voice.muted":
+    case "progress":
       return;
   }
 }
