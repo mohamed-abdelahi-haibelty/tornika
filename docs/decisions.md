@@ -1077,3 +1077,11 @@ signed cookie, so showing the reason never restores account access. Audit rows
 survive account deletion, with the actor reference cleared if the admin deletes
 their own account. Negative corrections credit burn to keep issuance and removal
 separate in the ledger.
+
+## 2026-11-28 — Capacity estimates and admission
+
+Admission checks a shared table lease counter and UTC-day usage estimates.
+Sampling lets the hot path avoid a new storage write for every action. The
+Realtime estimate uses subscribed tracks at 57 kbps. Spectator audio cuts out
+earlier to preserve headroom for seated players. The account analytics report
+is the check against Cloudflare's measured billable usage.

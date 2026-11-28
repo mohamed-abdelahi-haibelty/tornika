@@ -105,6 +105,12 @@ Production is deployed only by Cloudflare Workers Builds on merge to `main`
 (`pnpm deploy:production` is its deploy command and refuses to run elsewhere). See
 [Deployment](docs/development.md#deployment).
 
+### Capacity
+
+Tornika stops admitting new tables as daily usage approaches the free quotas.
+It reduces spectator audio first and lets running matches finish.
+`pnpm cost:report` compares account usage with the provider limits.
+
 ### Moderation
 
 The owner can review reports, suspend or mute accounts, correct coins, and view
@@ -131,7 +137,7 @@ apps/
                 lab/ (the staging-only voice lab at /lab)
   server/       Cloudflare Worker: static assets, /api/* (health, version, telemetry,
                 tables), the table socket, security headers; durable/ (TableDO, one per
-                table, with its storage wrapper; RateLimitDO; the CapacityDO stub);
+                table, with its storage wrapper; RateLimitDO; the CapacityDO budget guard);
                 features/table (lobby and seat-state rules, routes), features/matches
                 (match results, D1 records); staging.ts + lab/ add the staging-only
                 voice lab (LabRoomDO and its SFU broker)

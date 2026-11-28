@@ -12,6 +12,7 @@ const ALLOWED = [
   "CLOUDFLARE_API_TOKEN",
   "E2E_BASE_URL",
   "E2E_WORKERS",
+  "STAGING_LOAD_SECRET",
   "WORKERS_CI",
   "WORKERS_CI_COMMIT_SHA",
 ];
@@ -32,6 +33,7 @@ describe("no check can be bypassed through the environment", () => {
       for (const match of text.matchAll(/process\.env(?:\.(\w+)|\[["'](\w+)["']\])/g)) {
         const key = match[1] ?? match[2] ?? "";
         if (key.startsWith("CLOUDFLARE_")) expect(file).toBe("scripts/cost-report.ts");
+        if (key === "STAGING_LOAD_SECRET") expect(file).toBe("scripts/load-staging.ts");
         read.add(key);
       }
     }

@@ -416,11 +416,17 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   the movement. Alerts list failed reconciliation runs and quick-play pairs that
   met more than five times in one UTC day.
 
+## Capacity
+
+CapacityDO records sampled Worker, Durable Object, and D1 usage, estimated
+Realtime egress and concurrent table leases. Private tables, quick play, and
+practice use the same admission check. The guard sheds spectator audio before
+refusing new tables. Counters roll over at midnight UTC and running tables can
+finish. The local cost report reads Cloudflare's account-wide analytics.
+
 ## Planned
 
 - **Tables**: wider device verification.
-- **Capacity**: counters for every free daily budget; at 80%, spectator audio goes off
-  first, then new tables are refused until midnight UTC. Running tables are never cut.
 - **Environments**: local (Miniflare), staging (`tornika-staging.maryass.workers.dev`,
   deployed from the laptop) and production (`tornika.maryass.workers.dev`,
   deployed from `main` by Cloudflare Workers Builds, D1 migrations first, verified by a

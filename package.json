@@ -31,6 +31,7 @@
     "test:coverage": "vitest run --project unit --coverage",
     "gate:stats": "node scripts/gate.ts stats",
     "auth:generate": "pnpm --filter @tornika/server auth:generate",
+    "load:staging": "nice -n 10 node scripts/load-staging.ts",
     "cost:report": "node scripts/cost-report.ts",
     "db:generate": "pnpm --filter @tornika/server db:generate",
     "db:migrate:local": "pnpm --filter @tornika/server db:migrate:local",

@@ -523,3 +523,31 @@ Set the `ADMIN_USER_IDS` Worker secret to the owner's account ID (or a comma-sep
 allowlist). Add a passkey from Settings, sign out, then sign in with that passkey
 and open `/admin` directly. The dashboard expires 15 minutes after the passkey
 sign-in. Use the environment's own passkey and secret in staging and production.
+
+## Capacity measurements
+
+Run `pnpm cost:report` with a Cloudflare token that has Account Analytics Read.
+It prints account-wide peaks from the latest seven UTC days. The current day is
+partial. The report shows provider usage alongside the app's daily allowances.
+Realtime adds SFU and TURN traffic as a conservative upper bound.
+
+To measure table costs, run `pnpm load:staging` with a temporary
+`STAGING_LOAD_SECRET` configured on staging and in the local environment. The
+runner opens 50 bot-only tables for ten minutes, checks their completion and
+saves the counts and measurement window in `.verify/staging-load.json`. Staging
+admits at most one exercise per 24 hours. Compare the measurement window with
+TableDO request and duration data in Cloudflare Analytics, then remove the
+temporary secret.
+
+### Phone traces
+
+1. Open staging on an iPhone 11-class device and on a mid-range Android phone.
+   Note the device, OS, browser, network and the tested build.
+2. Capture a cold launch over 4G and a repeat launch. Note when Home first
+   responds to a tap. Compare against 3 seconds cold and 1 second warm.
+3. Record one deal and several turns, including a card play and a Last card
+   call. In Safari Web Inspector or Chrome DevTools, check frame times, peak
+   heap and the tap-to-update delay. Targets are 60 fps, no gameplay frame over
+   50 ms, and a heap of at most 100 MB.
+4. Record a network change during a match. Note reconnect and action response
+   times, with screenshots or exported traces when available.

@@ -75,6 +75,12 @@ import { createSfu } from "../features/voice/sfu-client";
 import { logError, logInfo, logWarn } from "../lib/log";
 import { slidingWindow } from "../lib/ratelimit";
 import { randomHex, sha256Hex } from "../lib/tokens";
+import {
+  LOAD_ACTION_INTERVAL_MS,
+  LOAD_DURATION_MS,
+  LOAD_RUN_KEY,
+  STAGING_ORIGIN,
+} from "../lab/load-config";
 import { ChatStorage } from "./chat-storage";
 import { measureUsage, recordUsage } from "../features/capacity/meter";
 import { VOICE_BYTES_PER_MINUTE } from "../features/capacity/budgets";
@@ -288,6 +294,66 @@ export class TableDO extends DurableObject<Env> {
     });
   }
 
+  async startStagingRun(code: string, endsAt: number): Promise<boolean> {
+    const now = Date.now();
+    if (
+      this.env.BETTER_AUTH_URL !== STAGING_ORIGIN ||
+      endsAt <= now ||
+      endsAt - now > LOAD_DURATION_MS
+    )
+      return false;
+    return this.ctx.blockConcurrencyWhile(async () => {
+      if (this.store.exists() || !(await capacity(this.env).reserve(code))) return false;
+      this.store.create(
+        { code, now, mode: "2v2", stake: 0, hostUserId: LOAD_RUN_KEY, seed: null },
+        { id: LOAD_RUN_KEY, code, mode: "2v2", stake: 0, kind: "practice", players: [] },
+      );
+      await this.ctx.storage.put(LOAD_RUN_KEY, { endsAt, actions: 0, matches: 0 });
+      const meta = this.store.meta();
+      if (meta === null) throw new Error("missing staging table");
+      await this.deal(meta, null, () => undefined);
+      await this.ctx.storage.setAlarm(Math.min(endsAt, now + LOAD_ACTION_INTERVAL_MS));
+      return true;
+    });
+  }
+
+  async stagingRunResult(): Promise<{
+    endsAt: number;
+    actions: number;
+    matches: number;
+    done?: boolean;
+  } | null> {
+    if (this.env.BETTER_AUTH_URL !== STAGING_ORIGIN) return null;
+    return (
+      (await this.ctx.storage.get<{
+        endsAt: number;
+        actions: number;
+        matches: number;
+        done?: boolean;
+      }>(LOAD_RUN_KEY)) ?? null
+    );
+  }
+
+  private async advanceStagingRun(meta: TableMeta, now: number): Promise<void> {
+    const run = await this.stagingRunResult();
+    if (run === null || run.done === true) return;
+    if (now >= run.endsAt) {
+      // Delete only this synthetic table. Retain the small result for the report.
+      await this.closeForEveryone();
+      await this.ctx.storage.put(LOAD_RUN_KEY, { ...run, done: true });
+      return;
+    }
+    const snapshot = this.store.snapshot();
+    if (snapshot !== null && meta.status === "results") {
+      await this.deal(meta, snapshot.state, () => undefined);
+    } else if (await this.playBotTurn()) {
+      run.actions++;
+      if (this.store.meta()?.status === "results") run.matches++;
+      await this.ctx.storage.put(LOAD_RUN_KEY, run);
+    }
+    await this.ctx.storage.setAlarm(Math.min(run.endsAt, now + LOAD_ACTION_INTERVAL_MS));
+  }
+
   /** The host or a currently seated account can invite a friend into this table. */
   inviteDetails(userId: string): Pick<TableMeta, "mode" | "stake"> | null {
     const meta = this.store.meta();
@@ -446,6 +512,11 @@ export class TableDO extends DurableObject<Env> {
   private async onAlarm(): Promise<void> {
     if (!this.store.exists()) return;
     const now = Date.now();
+    const load = this.store.meta();
+    if (load?.hostUserId === LOAD_RUN_KEY && this.env.BETTER_AUTH_URL === STAGING_ORIGIN) {
+      await this.advanceStagingRun(load, now);
+      return;
+    }
     const expiredVoice = this.store.parkedVoice().filter((entry) => entry.until <= now);
     for (const entry of expiredVoice) {
       this.store.removeParkedVoice(entry.seat);
@@ -504,7 +575,7 @@ export class TableDO extends DurableObject<Env> {
     }
     const joined: Joined = { ...me, user: me.user };
     const meta = this.store.meta();
-    if (meta === null) {
+    if (meta === null || meta.hostUserId === LOAD_RUN_KEY) {
       this.tableGone(ws);
       return;
     }

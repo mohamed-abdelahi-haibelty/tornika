@@ -1,3 +1,4 @@
+import { STAGING_ORIGIN, LOAD_TABLES } from "../lab/load-config";
 import { DurableObject } from "cloudflare:workers";
 import { BUDGET, SPECTATOR_SHARE, STOP_SHARE, type Usage } from "../features/capacity/budgets";
 
@@ -80,6 +81,28 @@ export class CapacityDO extends DurableObject<Env> {
       now + LEASE_MS,
     );
     return true;
+  }
+
+  async beginStagingRun(codes: string[], startedAt: number): Promise<boolean> {
+    if (this.env.BETTER_AUTH_URL !== STAGING_ORIGIN || codes.length !== LOAD_TABLES) return false;
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const previous = await this.stagingRun();
+      if (
+        (previous !== null && startedAt - previous.startedAt < DAY_MS) ||
+        this.snapshot(startedAt).tables + codes.length > BUDGET.tables * STOP_SHARE ||
+        !this.canOpenTable(startedAt)
+      )
+        return false;
+      await this.ctx.storage.put("stagingRun", { codes, startedAt });
+      return true;
+    });
+  }
+
+  async stagingRun(): Promise<{ codes: string[]; startedAt: number } | null> {
+    if (this.env.BETTER_AUTH_URL !== STAGING_ORIGIN) return null;
+    return (
+      (await this.ctx.storage.get<{ codes: string[]; startedAt: number }>("stagingRun")) ?? null
+    );
   }
 
   release(code: string): void {
