@@ -162,6 +162,8 @@ export function payout(input: {
   );
 }
 
+export const transferKey = (clientTransferId: string): string => `transfer:${clientTransferId}`;
+
 /** Coins from one player to a friend (key `transfer:<clientTransferId>`). */
 export function transfer(input: {
   clientTransferId: string;
@@ -175,7 +177,7 @@ export function transfer(input: {
     throw new RangeError("transfer to the same account");
   return draft(
     "transfer",
-    `transfer:${input.clientTransferId}`,
+    transferKey(input.clientTransferId),
     [
       { accountId: input.fromAccountId, amount: -a },
       { accountId: input.toAccountId, amount: a },

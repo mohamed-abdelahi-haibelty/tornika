@@ -11,3 +11,4 @@ export * from "./hub";
 export * from "./voice";
 export * from "./moderation";
 export * from "./social";
+export * from "./transfer";

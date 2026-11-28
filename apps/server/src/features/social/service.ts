@@ -29,11 +29,15 @@ export function blockedBetween(a: string, b: string | SQLWrapper) {
   )`;
 }
 
+export function acceptedBetween(a: string, b: string) {
+  return sql`EXISTS (
+    SELECT 1 FROM ${friendship} WHERE ${pairCondition(a, b)} AND ${friendship.status} = 'accepted'
+  )`;
+}
+
 export async function relationshipRefusal(db: Db, a: string, b: string) {
   const row = await db.get<{ blocked: number; accepted: number }>(sql`
-    SELECT ${blockedBetween(a, b)} AS blocked, EXISTS (
-      SELECT 1 FROM ${friendship} WHERE ${pairCondition(a, b)} AND ${friendship.status} = 'accepted'
-    ) AS accepted
+    SELECT ${blockedBetween(a, b)} AS blocked, ${acceptedBetween(a, b)} AS accepted
   `);
   return row.blocked === 1 ? "BLOCKED" : row.accepted === 1 ? null : "NOT_FRIENDS";
 }

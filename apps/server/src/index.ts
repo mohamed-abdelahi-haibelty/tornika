@@ -10,7 +10,13 @@ import {
   testSignInRoute,
 } from "./features/auth/routes";
 import { getBlocks, postBlock, postReport } from "./features/chat/routes";
-import { getWallet, getWalletHistory, postClaim } from "./features/economy/routes";
+import {
+  getTransferStatus,
+  getWallet,
+  getWalletHistory,
+  postClaim,
+  postTransfer,
+} from "./features/economy/routes";
 import { reconcile } from "./features/economy/service";
 import { handleHubSocket, socialRoute } from "./features/social/routes";
 import { createTable, handleTableSocket } from "./features/table/routes";
@@ -91,6 +97,11 @@ async function routeApi(request: Request, env: Env, ref: string): Promise<Respon
 
   if (pathname === "/api/wallet" && method === "GET") {
     return getWallet(request, env);
+  }
+
+  if (pathname === "/api/wallet/transfers") {
+    if (method === "POST") return postTransfer(request, env);
+    if (method === "GET") return getTransferStatus(request, env);
   }
 
   if (pathname === "/api/wallet/history" && method === "GET") {

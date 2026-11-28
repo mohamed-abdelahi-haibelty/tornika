@@ -3,7 +3,7 @@
  * only code that writes `coin_account.balance`: `post` writes a balanced transaction and
  * its balance updates in one D1 batch, or nothing at all.
  */
-import { and, desc, eq, lt, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { COINS } from "@tornika/protocol/config";
 import type { WalletSummary } from "@tornika/protocol";
 import { z } from "zod";
@@ -47,31 +47,48 @@ export type PostResult = { ok: true; txnId: string } | { ok: false; code: "INSUF
  * Options: `emptied` names an account that must be at exactly 0 afterwards (a settled
  * escrow); `txnId` fixes the new transaction's ID, so a caller can tell its own post
  * (`result.txnId === txnId`) from a repeat; `before` and `after` are extra statements
- * in the same batch (a failing guard among them also writes nothing, and reads as
- * `INSUFFICIENT_COINS` unless the key exists).
+ * in the same batch. `condition` guards the transaction insert against feature rules
+ * inside the batch. A guard failure returns the existing key or `INSUFFICIENT_COINS`.
  */
 export async function post(
   db: Db,
   draft: TxnDraft,
   now = Date.now(),
-  options: { emptied?: string; txnId?: string; before?: BatchStep[]; after?: BatchStep[] } = {},
+  options: {
+    emptied?: string;
+    txnId?: string;
+    before?: BatchStep[];
+    after?: BatchStep[];
+    condition?: SQL;
+  } = {},
 ): Promise<PostResult> {
   const error = draftError(draft);
   if (error !== null) throw new Error(`refused ledger transaction ${draft.key}: ${error}`);
 
-  const { emptied, txnId = crypto.randomUUID(), before = [], after = [] } = options;
-  const insertTxn = db
-    .insert(ledgerTxn)
-    .values({
-      id: txnId,
-      kind: draft.kind,
-      idempotencyKey: draft.key,
-      actorUserId: draft.actorUserId,
-      matchId: draft.matchId,
-      memo: draft.memo,
-      createdAt: now,
-    })
-    .onConflictDoNothing({ target: ledgerTxn.idempotencyKey });
+  const { emptied, txnId = crypto.randomUUID(), before = [], after = [], condition } = options;
+  const insertTxn =
+    condition === undefined
+      ? db
+          .insert(ledgerTxn)
+          .values({
+            id: txnId,
+            kind: draft.kind,
+            idempotencyKey: draft.key,
+            actorUserId: draft.actorUserId,
+            matchId: draft.matchId,
+            memo: draft.memo,
+            createdAt: now,
+          })
+          .onConflictDoNothing({ target: ledgerTxn.idempotencyKey })
+      : db
+          .insert(ledgerTxn)
+          .select(
+            sql`
+        SELECT ${txnId}, ${draft.kind}, ${draft.key}, ${draft.actorUserId}, ${draft.matchId}, ${draft.memo}, ${now}
+        WHERE ${condition}
+      `,
+          )
+          .onConflictDoNothing({ target: ledgerTxn.idempotencyKey });
   const insertEntries = db.insert(ledgerEntry).values(
     draft.entries.map((e) => ({
       id: crypto.randomUUID(),
