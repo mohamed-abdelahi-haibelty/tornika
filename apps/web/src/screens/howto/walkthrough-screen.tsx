@@ -2,11 +2,12 @@
 
 import { legalMoves, project } from "@tornika/engine";
 import { ChevronRight, Crown, Layers, Play, TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { Wordmark } from "@/components/wordmark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { TapHint } from "@/features/howto/components/tap-hint";
 import { markHowtoOffered } from "@/features/howto/flag";
 import { PRACTICE_SEATS, WALKTHROUGH, type WalkStep } from "@/features/howto/walkthrough";
 import { Card } from "@/features/table/components/card";
@@ -117,10 +118,17 @@ function CoachCard({
         <Button variant="ghost" size="sm" onClick={finish} className="ms-auto">
           {t("coach.skip")}
         </Button>
-        <Button size="sm" disabled={!canNext} onClick={onNext}>
-          {t("coach.next")}
-          <ChevronRight aria-hidden className="rtl:-scale-x-100" />
-        </Button>
+        {canNext ? (
+          <Button size="sm" onClick={onNext}>
+            {t("coach.next")}
+            <ChevronRight aria-hidden className="rtl:-scale-x-100" />
+          </Button>
+        ) : (
+          // A gesture step moves on by itself once the player does it on the table.
+          <span className="rounded-full border border-copper/70 px-3 py-1.5 text-small font-bold text-copper-text">
+            {t("coach.tryIt")}
+          </span>
+        )}
       </div>
     </section>
   );
@@ -151,6 +159,7 @@ export function WalkthroughScreen({ start = 0 }: { start?: number }) {
   const [index, setIndex] = useState(start);
   const [lifted, setLifted] = useState<number | null>(null);
   const [stageRef, stage] = useStageScale();
+  const tableRef = useRef<HTMLDivElement>(null);
   const step = WALKTHROUGH[index] ?? WALKTHROUGH[0];
   if (step === undefined) return null;
   const view = project(step.state, 0);
@@ -177,10 +186,34 @@ export function WalkthroughScreen({ start = 0 }: { start?: number }) {
   const asleep = step.kind === "sleep" ? 1 : null;
   const attacked = view.pendingAttack;
   const ready = step.kind === "ready";
+  const legalCards = legalMoves(step.state, 0).flatMap((move) =>
+    move.type === "PlayCard" ? [move.card] : [],
+  );
+  // The finger shows what a step wants touched: a legal card, then the lifted one again;
+  // a suit in the picker; the Last card button.
+  const tapHint = (() => {
+    if (step.kind === "lift") {
+      if (lifted !== null && legalCards.includes(lifted)) {
+        return { target: `[data-card="${String(lifted)}"]`, label: t("howto.hint.tapAgain") };
+      }
+      const first = hand.find((c) => legalCards.includes(c));
+      return first === undefined
+        ? null
+        : { target: `[data-card="${String(first)}"]`, label: t("howto.hint.tapCard") };
+    }
+    if (step.kind === "valet") {
+      return { target: '[data-hint="picker"] button', label: t("howto.hint.pickSuit") };
+    }
+    if (step.kind === "lastCard") {
+      return { target: '[data-hint="last-card"]', label: t("howto.hint.tapLastCard") };
+    }
+    return null;
+  })();
 
   return (
     <main ref={stageRef} className="relative min-h-0 flex-1 touch-none overflow-hidden select-none">
       <div
+        ref={tableRef}
         dir="ltr"
         data-table=""
         data-step={index + 1}
@@ -250,12 +283,12 @@ export function WalkthroughScreen({ start = 0 }: { start?: number }) {
         <TurnRing
           order={seatsOf(mode).map((seat) => seatPosition(seat, 0, mode))}
           active={seatPosition(view.turnSeat, 0, mode)}
-          className="absolute top-71 left-26.75 size-44"
+          className="absolute top-67 left-23.75 size-50"
         />
 
         <div
           className={cn(
-            "absolute top-80.5 left-29.75 h-25 w-38",
+            "absolute top-75 left-25.75 h-34 w-46",
             (step.spotlight === "pile" || step.spotlight === "drawPile") && SPOT,
           )}
         >
@@ -271,7 +304,7 @@ export function WalkthroughScreen({ start = 0 }: { start?: number }) {
         {step.kind === "sleep" && (
           <p
             role="status"
-            className="absolute top-107 left-1/2 -translate-x-1/2 rounded-full border border-line-2 bg-background/95 px-3 py-0.5 text-small whitespace-nowrap"
+            className="absolute top-110 left-1/2 -translate-x-1/2 rounded-full border border-line-2 bg-background/95 px-3 py-0.5 text-small whitespace-nowrap"
           >
             {t("table.sleeps", { name: nameOf(1) })}
           </p>
@@ -303,20 +336,22 @@ export function WalkthroughScreen({ start = 0 }: { start?: number }) {
         )}
 
         {step.kind === "valet" && (
-          <SuitPicker
-            title={t("table.chooseSuit")}
-            names={
-              [0, 1, 2, 3].map((suit) => t(`cards.suits.${SUIT_KEYS[suit] ?? "0"}`)) as [
-                string,
-                string,
-                string,
-                string,
-              ]
-            }
-            keep={null}
-            onChoose={next}
-            className={cn("absolute top-67 left-22.5 size-56", SPOT, "rounded-full")}
-          />
+          <div data-hint="picker">
+            <SuitPicker
+              title={t("table.chooseSuit")}
+              names={
+                [0, 1, 2, 3].map((suit) => t(`cards.suits.${SUIT_KEYS[suit] ?? "0"}`)) as [
+                  string,
+                  string,
+                  string,
+                  string,
+                ]
+              }
+              keep={null}
+              onChoose={next}
+              className={cn("absolute top-67 left-22.5 size-56", SPOT, "rounded-full")}
+            />
+          </div>
         )}
 
         <PlayableHand
@@ -343,6 +378,7 @@ export function WalkthroughScreen({ start = 0 }: { start?: number }) {
           </span>
           {step.kind === "lastCard" && (
             <Button
+              data-hint="last-card"
               variant="secondary"
               size="sm"
               onClick={next}
@@ -386,6 +422,17 @@ export function WalkthroughScreen({ start = 0 }: { start?: number }) {
 
         {step.spotlight !== null && (
           <div aria-hidden className="absolute inset-0 z-30 bg-background/60" />
+        )}
+
+        {tapHint !== null && (
+          <TapHint
+            key={`${String(index)}-${tapHint.target}`}
+            root={tableRef}
+            target={tapHint.target}
+            label={tapHint.label}
+            scale={stage.scale}
+            dir={directionOf(locale)}
+          />
         )}
 
         {ready ? (

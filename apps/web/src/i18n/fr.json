@@ -670,7 +670,8 @@
       "tutorial": "Tutoriel",
       "yes": "Permis",
       "no": "Interdit",
-      "or": "ou"
+      "or": "ou",
+      "tryIt": "À toi : essaie sur la table"
     },
     "steps": {
       "1": {
@@ -713,6 +714,12 @@
       "intro": "Un jeu de cartes rapide pour 2 ou 4 joueurs, entre amis et à la voix. Voici tout ce qu’il faut savoir — l’appli fait l’arbitre.",
       "open": "Ouvrir {product}",
       "languages": "Langue"
+    },
+    "hint": {
+      "tapCard": "Touche une carte",
+      "tapAgain": "Touche-la encore pour la jouer",
+      "pickSuit": "Choisis une couleur",
+      "tapLastCard": "Touche Dernière carte"
     }
   },
   "about": {

@@ -82,6 +82,30 @@ describe("AnimationQueue", () => {
     expect(queue.active(DURATION.play)).toEqual([]);
   });
 
+  it("plays moves during the deal at once and keeps the deal running", () => {
+    const queue = new AnimationQueue();
+    queue.push([{ kind: "deal" }], 0);
+    queue.push(jobsFor([{ type: "CardPlayed", seat: 1, card: 7 }]), 100);
+    const play = queue.jobs.find((job) => job.kind === "play");
+    expect(play?.start).toBe(100);
+    expect(queue.active(100).map((job) => job.kind)).toEqual(["deal", "play"]);
+  });
+
+  it("never drops the deal when the backlog snaps forward", () => {
+    const queue = new AnimationQueue();
+    queue.push([{ kind: "deal" }], 0);
+    queue.push(
+      jobsFor([
+        { type: "PlayerSlept", seat: 1 },
+        { type: "AttackStarted", by: 0, target: 1 },
+        { type: "MatchWon", team: 0, seat: 0 },
+      ]),
+      0,
+    );
+    queue.push(jobsFor([{ type: "TurnChanged", seat: 1 }]), 50);
+    expect(queue.jobs.map((job) => job.kind)).toEqual(["deal", "turn"]);
+  });
+
   it("skip removes one kind only (tap to skip the deal)", () => {
     const queue = new AnimationQueue();
     queue.push([{ kind: "deal" }], 0);

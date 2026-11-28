@@ -1,3 +1,4 @@
+import { DEAL_TOTAL_MS } from "./deal-timeline";
 import type { ProjectedEvent } from "./store";
 
 /** The table moments that animate (game-ux "Motion"). */
@@ -6,7 +7,7 @@ export type AnimationKind =
 
 /** Durations in ms, from the motion table and the `--duration-*` tokens. */
 export const DURATION: Record<AnimationKind, number> = {
-  deal: 1500,
+  deal: DEAL_TOTAL_MS,
   play: 250,
   draw: 300,
   misplay: 300,
@@ -80,7 +81,9 @@ export function jobsFor(events: readonly ProjectedEvent[]): JobSpec[] {
  * The table's animation timeline. It never holds game state: the store applies every
  * update at once and the queue only decides what moves on screen and when. Jobs of one
  * update run one after another, behind whatever is still running, unless the queue would
- * fall more than `MAX_LAG_MS` behind; then it snaps forward to the newest update.
+ * fall more than `MAX_LAG_MS` behind; then it snaps forward to the newest update. The
+ * deal runs beside the rest: it starts at once, never holds back a move made while it
+ * plays, and is never dropped by the snap (only a tap or a resync ends it early).
  */
 export class AnimationQueue {
   jobs: AnimationJob[] = [];
@@ -88,20 +91,21 @@ export class AnimationQueue {
 
   push(specs: readonly JobSpec[], now: number): AnimationJob[] {
     this.prune(now);
-    let start = Math.max(now, this.jobs.at(-1)?.end ?? now);
+    let start = Math.max(now, this.jobs.filter((job) => job.kind !== "deal").at(-1)?.end ?? now);
     if (start - now > MAX_LAG_MS) {
-      this.jobs = [];
+      this.jobs = this.jobs.filter((job) => job.kind === "deal");
       start = now;
     }
     const added = specs.map((spec) => {
+      const at = spec.kind === "deal" ? now : start;
       const job = {
         ...spec,
         id: this.nextId++,
-        start,
-        end: start + DURATION[spec.kind],
-        delay: start - now,
+        start: at,
+        end: at + DURATION[spec.kind],
+        delay: at - now,
       };
-      start = job.end;
+      if (spec.kind !== "deal") start = job.end;
       return job;
     });
     this.jobs.push(...added);

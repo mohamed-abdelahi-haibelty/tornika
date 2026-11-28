@@ -58,21 +58,27 @@ describe("walkthrough", () => {
 
   it("step 2 waits for lift-then-play of a legal card", () => {
     renderAt(1);
-    expect(next()).toHaveProperty("disabled", true);
+    // No Next: the coach says to try it on the table, and a finger points at a legal card.
+    expect(screen.queryByRole("button", { name: en.howto.coach.next })).toBeNull();
+    expect(screen.getByText(en.howto.coach.tryIt)).toBeTruthy();
     // A wrong card (9 of Pique on the 5 of Carreau) drops back; the step stays.
     tap(handCard("9S"));
     tap(handCard("9S"));
     expect(stepTitle()).toBe(en.howto.steps["2"].title);
-    // A single tap only lifts.
+    expect(screen.getByText(en.howto.hint.tapCard)).toBeTruthy();
+    // A single tap only lifts; the finger then asks for the second tap.
     tap(handCard("2D"));
     expect(stepTitle()).toBe(en.howto.steps["2"].title);
+    expect(screen.getByText(en.howto.hint.tapAgain)).toBeTruthy();
     tap(handCard("2D"));
     expect(stepTitle()).toBe(en.howto.steps["3"].title);
   });
 
   it("step 7 waits for the Last card tap", () => {
     renderAt(6);
-    expect(next()).toHaveProperty("disabled", true);
+    expect(screen.queryByRole("button", { name: en.howto.coach.next })).toBeNull();
+    expect(screen.getByText(en.howto.coach.tryIt)).toBeTruthy();
+    expect(screen.getByText(en.howto.hint.tapLastCard)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(en.table.lastCard) }));
     expect(screen.getByRole("heading", { name: en.howto.ready.title })).toBeTruthy();
   });
