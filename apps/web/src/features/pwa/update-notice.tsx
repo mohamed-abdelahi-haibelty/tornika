@@ -1,6 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
+import { Backdrop } from "@/components/backdrop";
 import { Button } from "@/components/ui/button";
 import { goHome } from "@/screens/start";
 import { useAppUpdate } from "./use-app-update";
@@ -15,8 +16,11 @@ export function UpdateNotice({ atTable }: { atTable: boolean }) {
   if (!available) return null;
   if (expanded) {
     return (
-      <section className="absolute inset-0 z-40 grid place-content-center gap-3 bg-background px-6 text-center">
-        <RefreshCw aria-hidden className="mx-auto mb-2 size-10 text-copper-text" />
+      <section className="absolute inset-0 z-40 isolate flex flex-col justify-center gap-3 bg-background px-4 text-center">
+        <Backdrop />
+        <span className="mx-auto mb-1 grid size-19 place-items-center rounded-full border border-line-2 text-copper-text">
+          <RefreshCw aria-hidden className="size-5" />
+        </span>
         <h1 className="font-display text-h1">{t("pwa.updateTitle")}</h1>
         <p className="text-body text-ink-2">{t("pwa.updateBody")}</p>
         {blocked && (

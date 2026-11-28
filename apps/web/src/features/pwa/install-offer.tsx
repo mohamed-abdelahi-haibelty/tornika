@@ -70,16 +70,24 @@ export function InstallOffer() {
   return null;
 }
 
+function InstallIcon({ className }: { className: string }) {
+  return <img src="/icons/icon-192.png" alt="" width={192} height={192} className={className} />;
+}
+
 export function AndroidInstallSheet() {
   const t = useTranslations("pwa");
   const closeSheet = useNavigator((state) => state.closeSheet);
   return (
     <>
-      <Download aria-hidden className="size-8 text-copper-text" />
-      <SheetTitle>{t("androidTitle", { product: PRODUCT_NAME })}</SheetTitle>
-      <SheetDescription>{t("androidBody")}</SheetDescription>
+      <div className="flex items-center gap-3">
+        <InstallIcon className="size-14 rounded-xl border border-line-2" />
+        <div className="grid gap-0.5">
+          <SheetTitle>{t("androidTitle", { product: PRODUCT_NAME })}</SheetTitle>
+          <SheetDescription>{t("androidBody")}</SheetDescription>
+        </div>
+      </div>
       <div className="mt-2 grid grid-cols-2 gap-2.5">
-        <Button variant="secondary" onClick={closeSheet}>
+        <Button variant="ghost" onClick={closeSheet}>
           {t("later")}
         </Button>
         <Button
@@ -90,6 +98,7 @@ export function AndroidInstallSheet() {
             closeSheet();
           }}
         >
+          <Download aria-hidden />
           {t("install")}
         </Button>
       </div>
@@ -107,20 +116,26 @@ export function IosInstallSheet() {
   ] as const;
   return (
     <>
-      <SheetTitle>{t("iosTitle", { product: PRODUCT_NAME })}</SheetTitle>
-      <SheetDescription>{t("iosBody")}</SheetDescription>
-      <ol className="flex flex-col gap-2">
-        {steps.map(({ key, Icon }) => (
-          <li
-            key={key}
-            className="flex min-h-11 items-center gap-3 rounded-lg border border-line bg-surface px-3 text-body"
-          >
+      <InstallIcon className="mx-auto size-21 rounded-xl border border-line-2" />
+      <SheetTitle className="text-center">{t("iosTitle", { product: PRODUCT_NAME })}</SheetTitle>
+      <SheetDescription className="text-center">{t("iosBody")}</SheetDescription>
+      <ol className="divide-y divide-line rounded-xl border border-line bg-surface">
+        {steps.map(({ key, Icon }, index) => (
+          <li key={key} className="flex min-h-14 items-center gap-3 px-3 text-body">
+            <span
+              aria-hidden
+              className="num grid size-7 shrink-0 place-items-center rounded-full bg-copper/15 text-copper-text"
+            >
+              {index + 1}
+            </span>
             <Icon aria-hidden className="size-5 shrink-0 text-copper-text" />
             {t(key, { product: PRODUCT_NAME })}
           </li>
         ))}
       </ol>
-      <Button onClick={closeSheet}>{t("gotIt")}</Button>
+      <Button variant="secondary" onClick={closeSheet}>
+        {t("gotIt")}
+      </Button>
     </>
   );
 }

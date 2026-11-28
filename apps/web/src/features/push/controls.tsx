@@ -1,9 +1,9 @@
-import { Bell, Coins, Mail, UserRoundPlus } from "lucide-react";
+import { Bell, Check, Coins, Mail, SquarePlus, UserRoundPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 import { ListRow } from "@/components/list-row";
 import { Button } from "@/components/ui/button";
-import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { DialogDescription, DialogIcon, DialogTitle } from "@/components/ui/dialog";
 import { useAccount } from "@/features/account/store";
 import { flags, PRODUCT_NAME } from "@/lib/config";
 import { useNavigator } from "@/screens/navigator";
@@ -52,7 +52,7 @@ export function PushControl({ settings = false }: { settings?: boolean }) {
   );
 }
 
-export function PushSheet() {
+export function PushPrompt() {
   const t = useTranslations("push");
   const close = useNavigator((state) => state.closeSheet);
   const userId = useAccount((state) => state.me?.userId);
@@ -77,14 +77,18 @@ export function PushSheet() {
   if (install) {
     return (
       <>
-        <Bell aria-hidden className="size-8 text-copper-text" />
-        <SheetTitle>{t("installTitle")}</SheetTitle>
-        <SheetDescription>{t("installBody", { product: PRODUCT_NAME })}</SheetDescription>
+        <DialogIcon>
+          <Bell />
+        </DialogIcon>
+        <DialogTitle>{t("installTitle")}</DialogTitle>
+        <DialogDescription>{t("installBody", { product: PRODUCT_NAME })}</DialogDescription>
         <Button
+          className="w-full"
           onClick={() => {
             useNavigator.getState().replaceSheet({ name: "installIos" });
           }}
         >
+          <SquarePlus aria-hidden />
           {t("install")}
         </Button>
         <Button variant="ghost" onClick={close}>
@@ -95,25 +99,30 @@ export function PushSheet() {
   }
   return (
     <>
-      <Bell aria-hidden className="size-8 text-copper-text" />
-      <SheetTitle>
+      <DialogIcon>
+        <Bell />
+      </DialogIcon>
+      <DialogTitle>
         {enabled ? t("notifications") : t("title", { product: PRODUCT_NAME })}
-      </SheetTitle>
+      </DialogTitle>
       {!enabled && (
         <>
-          <SheetDescription>{t("types")}</SheetDescription>
-          <ul className="grid gap-2">
-            <li className="flex min-h-11 items-center gap-3 rounded-lg border border-line px-3">
+          <DialogDescription>{t("types")}</DialogDescription>
+          <ul className="w-full divide-y divide-line rounded-xl border border-line text-start">
+            <li className="flex min-h-11 items-center gap-3 px-3">
               <Mail aria-hidden className="size-5 text-copper-text" />
               {t("invites")}
+              <Check aria-hidden className="size-4 text-muted" />
             </li>
-            <li className="flex min-h-11 items-center gap-3 rounded-lg border border-line px-3">
+            <li className="flex min-h-11 items-center gap-3 px-3">
               <UserRoundPlus aria-hidden className="size-5 text-copper-text" />
               {t("requests")}
+              <Check aria-hidden className="size-4 text-muted" />
             </li>
-            <li className="flex min-h-11 items-center gap-3 rounded-lg border border-line px-3">
+            <li className="flex min-h-11 items-center gap-3 px-3">
               <Coins aria-hidden className="size-5 text-copper-text" />
               {t("coins")}
+              <Check aria-hidden className="size-4 text-muted" />
             </li>
           </ul>
         </>
@@ -124,6 +133,7 @@ export function PushSheet() {
         </p>
       )}
       <Button
+        className="w-full"
         disabled={busy || userId === undefined || (!enabled && options == null)}
         onClick={() => {
           if (userId === undefined) return;
