@@ -1,10 +1,10 @@
 import { tableCodeSchema } from "@tornika/protocol";
 import { loadAccount, resumeGoogleSignIn } from "@/features/account/store";
-import { readHeldSeat } from "@/features/table/session";
+import { readHeldSeat } from "@/features/table/held-seat";
 import { currentGuest } from "@/lib/guest";
 import { useI18n } from "@/lib/i18n-store";
 import { DEFAULT_LOCALE, readStoredLocale } from "@/lib/locale";
-import { browserOnline } from "@/lib/use-online";
+import { isOfflineShell } from "@/lib/use-online";
 import { type Screen, useNavigator } from "./navigator";
 
 /** The table an invite link points at: `/r/<CODE>`, with `?watch` to watch. */
@@ -79,7 +79,7 @@ export async function startApp(): Promise<void> {
   const stored = readStoredLocale();
   await useI18n.getState().setLocale(stored ?? DEFAULT_LOCALE);
   if (stored !== null) useI18n.setState({ confirmed: true });
-  if (!browserOnline()) {
+  if (isOfflineShell()) {
     useNavigator.getState().reset({ name: "home", tab: "play" });
     window.addEventListener(
       "online",

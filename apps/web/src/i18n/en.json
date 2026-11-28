@@ -49,6 +49,17 @@
     }
   },
   "pwa": {
+    "androidTitle": "Install {product}",
+    "androidBody": "Opens like an app, straight to your tables.",
+    "later": "Not now",
+    "install": "Install",
+    "iosTitle": "Add {product} to your Home Screen",
+    "iosBody": "Install for invite notifications. Use the Safari tab when playing with voice.",
+    "iosShare": "Tap Share in Safari",
+    "iosAdd": "Choose “Add to Home Screen”",
+    "iosOpen": "Open {product} from its icon",
+    "iosRow": "Add to Home Screen",
+    "gotIt": "Got it",
     "updateTitle": "A new version is ready",
     "updateBody": "Restart to keep playing with your friends.",
     "updateToast": "Updated — tap to restart",

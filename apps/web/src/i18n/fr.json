@@ -49,6 +49,17 @@
     }
   },
   "pwa": {
+    "androidTitle": "Installer {product}",
+    "androidBody": "S’ouvre comme une appli, direct sur tes tables.",
+    "later": "Pas maintenant",
+    "install": "Installer",
+    "iosTitle": "Ajoute {product} à l’écran d’accueil",
+    "iosBody": "Installe l’appli pour les notifications d’invitation. Joue dans l’onglet Safari pour utiliser la voix.",
+    "iosShare": "Touche Partager dans Safari",
+    "iosAdd": "Choisis « Sur l’écran d’accueil »",
+    "iosOpen": "Ouvre {product} depuis son icône",
+    "iosRow": "Ajouter à l’écran d’accueil",
+    "gotIt": "Compris",
     "updateTitle": "Une nouvelle version est prête",
     "updateBody": "Relance pour continuer à jouer avec tes amis.",
     "updateToast": "Mis à jour — touche pour relancer",

@@ -1,12 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Direction } from "radix-ui";
 import { useEffect } from "react";
 import { IntlProvider } from "use-intl";
 import { AppFrame } from "@/components/app-frame";
 import { useAccount } from "@/features/account/store";
+import { InstallOffer } from "@/features/pwa/install-offer";
 import { UpdateNotice } from "@/features/pwa/update-notice";
-import { connectFriends } from "@/features/friends/store";
 import { Toaster } from "@/components/ui/sonner";
 import { intlLocale } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n-store";
@@ -14,22 +15,44 @@ import { directionOf } from "@/lib/locale";
 import { reportTelemetry } from "@/lib/telemetry";
 import { bindAndroidBack } from "./android-back";
 import { CharacterScreen } from "./character-screen";
-import { FriendProfileScreen } from "./friends/player-profile";
-import { AddFriendScreen } from "./friends/add-friend-screen";
-import { HomeScreen } from "./home/home-screen";
 import { LanguageScreen } from "./language-screen";
 import { type Screen, topEntry, useNavigator } from "./navigator";
 import { ScreenErrorBoundary } from "./screen-error-boundary";
-import { SheetOutlet } from "./sheet-outlet";
 import { goHome, startApp } from "./start";
-import { TableScreen } from "./table/table-screen";
-import { AboutScreen } from "./howto/about-screen";
-import { RulesScreen } from "./howto/rules-screen";
-import { WalkthroughScreen } from "./howto/walkthrough-screen";
-import { SettingsScreen } from "./settings-screen";
-import { CreateAccountScreen } from "./account/create-account-screen";
-import { EditProfileScreen } from "./account/edit-profile-screen";
-import { PrivacyScreen } from "./account/privacy-screen";
+
+// Load only the screens the player opens. The first launch starts on the language screen.
+const TableScreen = dynamic(() =>
+  import("./table/table-screen").then((module) => module.TableScreen),
+);
+const SheetOutlet = dynamic(() => import("./sheet-outlet").then((module) => module.SheetOutlet));
+const FriendProfileScreen = dynamic(() =>
+  import("./friends/player-profile").then((module) => module.FriendProfileScreen),
+);
+const AddFriendScreen = dynamic(() =>
+  import("./friends/add-friend-screen").then((module) => module.AddFriendScreen),
+);
+const HomeScreen = dynamic(() => import("./home/home-screen").then((module) => module.HomeScreen));
+const AboutScreen = dynamic(() =>
+  import("./howto/about-screen").then((module) => module.AboutScreen),
+);
+const RulesScreen = dynamic(() =>
+  import("./howto/rules-screen").then((module) => module.RulesScreen),
+);
+const WalkthroughScreen = dynamic(() =>
+  import("./howto/walkthrough-screen").then((module) => module.WalkthroughScreen),
+);
+const SettingsScreen = dynamic(() =>
+  import("./settings-screen").then((module) => module.SettingsScreen),
+);
+const CreateAccountScreen = dynamic(() =>
+  import("./account/create-account-screen").then((module) => module.CreateAccountScreen),
+);
+const EditProfileScreen = dynamic(() =>
+  import("./account/edit-profile-screen").then((module) => module.EditProfileScreen),
+);
+const PrivacyScreen = dynamic(() =>
+  import("./account/privacy-screen").then((module) => module.PrivacyScreen),
+);
 
 function renderScreen(screen: Screen) {
   switch (screen.name) {
@@ -75,12 +98,24 @@ export function App() {
   const locale = useI18n((state) => state.locale);
   const messages = useI18n((state) => state.messages);
   const entry = useNavigator((state) => topEntry(state.stack));
+  const hasSheet = useNavigator((state) => state.sheets.length > 0);
   const ready = messages !== null && entry !== undefined;
 
   const socialId = useAccount((state) => (state.me?.guest === false ? state.me.userId : null));
 
   useEffect(() => bindAndroidBack(), []);
-  useEffect(() => (socialId === null ? undefined : connectFriends(socialId)), [socialId]);
+  useEffect(() => {
+    if (socialId === null) return;
+    let disposed = false;
+    let disconnect: (() => void) | undefined;
+    void import("@/features/friends/store").then(({ connectFriends }) => {
+      if (!disposed) disconnect = connectFriends(socialId);
+    });
+    return () => {
+      disposed = true;
+      disconnect?.();
+    };
+  }, [socialId]);
 
   useEffect(() => {
     if (launched) return;
@@ -111,7 +146,8 @@ export function App() {
           </ScreenErrorBoundary>
           <UpdateNotice atTable={entry.screen.name === "table"} />
         </AppFrame>
-        <SheetOutlet />
+        <InstallOffer />
+        {hasSheet && <SheetOutlet />}
         <Toaster position="bottom-center" />
       </Direction.Provider>
     </IntlProvider>

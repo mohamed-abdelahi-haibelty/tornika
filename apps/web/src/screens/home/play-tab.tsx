@@ -4,7 +4,7 @@ import { CircleHelp, KeyRound, Plus } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
-import { readHeldSeat } from "@/features/table/session";
+import { readHeldSeat } from "@/features/table/held-seat";
 import { avatarSrc } from "@/lib/characters";
 import { useAccount } from "@/features/account/store";
 import { currentGuest } from "@/lib/guest";

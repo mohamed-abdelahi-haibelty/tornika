@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { INSTALL_CAPTURE_SCRIPT } from "@/features/pwa/install-capture";
 import { PRODUCT_NAME } from "@/lib/config";
 import { LOCALE_BOOT_SCRIPT } from "@/lib/locale";
 import "../globals.css";
@@ -21,7 +22,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // The boot script may change `lang` and `dir` before React hydrates.
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: LOCALE_BOOT_SCRIPT }} />
+        <script
+          dangerouslySetInnerHTML={{ __html: `${LOCALE_BOOT_SCRIPT};${INSTALL_CAPTURE_SCRIPT}` }}
+        />
       </head>
       <body>{children}</body>
     </html>

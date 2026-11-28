@@ -3,6 +3,7 @@
 import {
   BookOpen,
   CircleHelp,
+  Download,
   Fingerprint,
   Globe,
   Layers,
@@ -15,6 +16,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { CreditLink } from "@/components/credit-link";
+import { useIosInstall } from "@/features/pwa/platform";
 import { ListGroup, ListRow } from "@/components/list-row";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -38,8 +40,9 @@ const LANGUAGE_NAMES = { ar: "العربية", fr: "Français", en: "English" } 
  */
 export function SettingsScreen() {
   const t = useTranslations();
+  const iosInstall = useIosInstall();
   const locale = useI18n((state) => state.locale);
-  const push = useNavigator((state) => state.push);
+  const { push, openSheet } = useNavigator.getState();
   const settings = useSettings();
   const me = useAccount((state) => state.me);
   const isAccount = me !== null && !me.guest;
@@ -87,6 +90,16 @@ export function SettingsScreen() {
             className="min-w-0 grow"
           />
         </div>
+        {iosInstall && (
+          <ListRow
+            icon={<Download aria-hidden />}
+            title={t("pwa.iosRow")}
+            chevron
+            onClick={() => {
+              openSheet({ name: "installIos" });
+            }}
+          />
+        )}
         {isAccount && (
           <ListRow
             icon={<Fingerprint aria-hidden />}

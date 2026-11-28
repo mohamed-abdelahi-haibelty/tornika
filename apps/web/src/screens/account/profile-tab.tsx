@@ -1,7 +1,8 @@
 "use client";
 
-import { BookOpen, Pencil, Play, Settings } from "lucide-react";
+import { BookOpen, Download, Pencil, Play, Settings } from "lucide-react";
 import { useTranslations } from "use-intl";
+import { useIosInstall } from "@/features/pwa/platform";
 import { ListGroup, ListRow } from "@/components/list-row";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { AvatarRing } from "./avatar-ring";
  */
 export function ProfileTab() {
   const t = useTranslations();
+  const iosInstall = useIosInstall();
   const me = useAccount((state) => state.me);
   const { push, openSheet } = useNavigator.getState();
   const guest = currentGuest();
@@ -88,6 +90,16 @@ export function ProfileTab() {
         </Panel>
       )}
       <ListGroup>
+        {iosInstall && (
+          <ListRow
+            icon={<Download aria-hidden />}
+            title={t("pwa.iosRow")}
+            chevron
+            onClick={() => {
+              openSheet({ name: "installIos" });
+            }}
+          />
+        )}
         <ListRow
           icon={<BookOpen aria-hidden />}
           title={t("about.howToPlay")}

@@ -9,11 +9,15 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
-export function browserOnline(): boolean {
-  return navigator.onLine && document.documentElement.dataset["offlineShell"] !== "true";
+export function isOfflineShell(): boolean {
+  return document.documentElement.dataset["offlineShell"] === "true";
 }
 
 /** Whether the phone reports a network connection; updates live. */
 export function useOnline(): boolean {
-  return useSyncExternalStore(subscribe, browserOnline, () => true);
+  return useSyncExternalStore(
+    subscribe,
+    () => navigator.onLine && !isOfflineShell(),
+    () => true,
+  );
 }
