@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { messages } from "./catalogues.ts";
-import { newPlayer, open } from "./players.ts";
+import { createTable, newPlayer, open } from "./players.ts";
 import { seatPlayers, signInAs } from "./table-driver.ts";
 
 const en = messages.en;
@@ -61,6 +61,39 @@ test.describe("accounts", () => {
     await field.fill(uniqueName("free"));
     await expect(page.getByText(en.account.create.available)).toBeVisible();
     await expect(submit).toBeEnabled();
+  });
+
+  test("the username field keeps focus while the live check answers", async ({ browser }) => {
+    const page = await newPlayer(browser, "en");
+    await open(page, "/");
+    await page.getByRole("button", { name: en.account.signIn.button }).click();
+    await page.getByRole("dialog").getByRole("button", { name: en.account.signIn.create }).click();
+    const field = page.getByLabel(en.account.create.username);
+    const name = uniqueName("typing");
+    await field.click();
+    await page.keyboard.type(name);
+    // The green check appearing used to rebuild the field, dropping focus (and the keyboard).
+    await expect(page.getByText(en.account.create.available)).toBeVisible();
+    await expect(field).toBeFocused();
+    await page.keyboard.type("x");
+    await expect(field).toHaveValue(`${name}x`);
+    await expect(field).toBeFocused();
+  });
+
+  test("an account opening an invite link joins as the account, not as a guest", async ({
+    browser,
+  }) => {
+    const host = await newPlayer(browser, "en");
+    await open(host, "/");
+    const code = await createTable(host, "1v1");
+
+    const friend = await newPlayer(browser, "en");
+    await open(friend, "/");
+    await signInAs(friend, uniqueName("friend"));
+    await open(friend, `/r/${code}`);
+    await expect(friend.getByRole("button", { name: en.lobby.sit })).toBeVisible();
+    await expect(friend.getByText(en.guest.invited)).toBeHidden();
+    await expect(friend.getByText(/Playing as a guest/)).toBeHidden();
   });
 
   test("a guest seated at a table signs up and stays in the same seat with the same user", async ({

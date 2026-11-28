@@ -943,3 +943,27 @@ touch the card. Gesture steps now hide Next and say "Try it on the table". An an
 finger taps on the real element, measured on screen so it follows the fan and every
 language. It points at a legal card, then at the lifted card, then at a suit or Last
 card.
+
+## 2026-11-28 — A table opened by link waits to know who you are
+
+An account opening an invite link was asked for a guest name, because the table
+opened before the app knew the device was signed in. The table screen now waits for
+that answer (a moment, shown as an empty screen) before choosing between the name step
+and the table.
+
+## 2026-11-28 — Text fields keep focus when their status changes
+
+A field showing the green check was built inside an extra wrapper, so turning valid
+rebuilt the input and closed the phone keyboard after each letter. Every field now
+always has the wrapper, and only the check is added or removed.
+
+## 2026-11-28 — Lobby controls follow the game screen
+
+Chat and silent mode moved to the lobby's top bar, as in a match, with the table name
+on its own line below. The bottom holds three full-width buttons: Voice, I'm ready,
+Start.
+
+## 2026-11-28 — Formatting works in a linked worktree
+
+The format scripts find git's local exclude file with `git rev-parse`, since a linked
+worktree has no `.git/info/exclude` of its own.

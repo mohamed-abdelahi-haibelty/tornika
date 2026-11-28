@@ -51,7 +51,12 @@ function join(code: string, watch: boolean): void {
  */
 export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
   const t = useTranslations();
-  const [askName, setAskName] = useState(() => needsName(code));
+  // Who this device is signed in as is known only once `me` answers; until then an
+  // account opening an invite link would look like a guest and be asked a guest name.
+  const accountLoaded = useAccount((state) => state.loaded);
+  const nameNeeded = useMemo(() => (accountLoaded ? needsName(code) : null), [accountLoaded, code]);
+  const [named, setNamed] = useState(false);
+  const askName = nameNeeded === null ? null : nameNeeded && !named;
   const gone = useTable((state) => state.gone);
   const lobby = useTable((state) => state.lobby);
   const role = useTable((state) => state.role);
@@ -84,7 +89,7 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
   }, [permissionDenied, role, t]);
 
   useEffect(() => {
-    if (!askName) join(code, watch);
+    if (askName === false) join(code, watch);
   }, [askName, code, watch]);
 
   // Signing in here (a guest asked to sign in for a staked seat) changes who the socket
@@ -131,12 +136,13 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
     } else if (error.code !== "TABLE_FULL") presentError(error.code);
   }, [error, presentError, t]);
 
+  if (askName === null) return <div className="flex min-h-0 flex-1 flex-col" />;
   if (askName) {
     return (
       <GuestNameView
         code={code}
         onDone={() => {
-          setAskName(false);
+          setNamed(true);
         }}
       />
     );
