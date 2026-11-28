@@ -43,3 +43,26 @@ it("rejects a failed track in an otherwise successful HTTP response", async () =
     sfu?.publish("publishing", { type: "offer", sdp: "v=0" }, [{ mid: "0", trackName: "mic" }]),
   ).rejects.toMatchObject({ code: "invalid_params" });
 });
+
+it("reports a remote track the SFU no longer has instead of failing the subscription", async () => {
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+    Response.json({
+      sessionDescription: { type: "offer", sdp: "v=0" },
+      tracks: [
+        { trackName: "gone", errorCode: "not_found_track_error" },
+        { trackName: "live", mid: "3" },
+      ],
+    }),
+  );
+  const sfu = createSfu(TEST_CREDENTIALS, fetcher);
+  await expect(
+    sfu?.subscribe("receiving", [
+      { sessionId: "a", trackName: "gone" },
+      { sessionId: "b", trackName: "live" },
+    ]),
+  ).resolves.toEqual({
+    offer: { type: "offer", sdp: "v=0" },
+    tracks: [{ trackName: "live", mid: "3" }],
+    missing: ["gone"],
+  });
+});

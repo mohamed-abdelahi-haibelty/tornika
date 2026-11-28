@@ -247,3 +247,67 @@ it("reattaches live media after a socket drop only with the seat token and voice
   returning.socket.close();
   peer.socket.close();
 });
+
+it("skips a stale track the SFU no longer has and still subscribes to the others", async () => {
+  const listener = new WebSocketPair()[1];
+  const states = new Map<WebSocket, unknown>();
+  const sent: unknown[] = [];
+  const parked = (seat: 0 | 1, trackName: string) => ({
+    seat,
+    until: Date.now() + 60_000,
+    state: {
+      resume: crypto.randomUUID(),
+      publish: `publish-${trackName}`,
+      receive: null,
+      publication: { mid: "0", trackName, announced: true },
+      subscriptions: [],
+      pendingAnswer: null,
+      muted: false,
+      away: false,
+    },
+  });
+  const subscribe = vi
+    .fn()
+    .mockResolvedValueOnce({
+      offer: null,
+      tracks: [{ trackName: "live", mid: "4" }],
+      missing: ["gone"],
+    })
+    .mockResolvedValueOnce({
+      offer: { type: "offer", sdp: SDP },
+      tracks: [{ trackName: "live", mid: "5" }],
+      missing: [],
+    });
+  const closeTracks = vi.fn().mockResolvedValue(undefined);
+  const broker = new VoiceBroker({
+    sockets: () => [listener],
+    role: () => ({ type: "player", seat: 2 }),
+    read: (socket) => (states.get(socket) ?? null) as never,
+    save: (socket, state) => {
+      states.set(socket, state);
+    },
+    send: (_socket, message) => {
+      sent.push(message);
+    },
+    waitUntil: vi.fn(),
+    sfu: {
+      newSession: vi.fn().mockResolvedValue("listener-session"),
+      publish: vi.fn(),
+      subscribe,
+      renegotiate: vi.fn(),
+      closeTracks,
+    },
+    spectatorAudio: true,
+    parked: () => [parked(0, "gone"), parked(1, "live")],
+    report: vi.fn(),
+  });
+  await broker.handle(listener, { type: "voice.join" });
+  expect(subscribe).toHaveBeenCalledTimes(2);
+  expect(subscribe).toHaveBeenLastCalledWith("listener-session", [
+    { seat: 1, sessionId: "publish-live", trackName: "live" },
+  ]);
+  expect(closeTracks).toHaveBeenCalledWith("listener-session", ["4"]);
+  expect(sent).toContainEqual({ type: "voice.subscriptions", tracks: [{ seat: 1, mid: "5" }] });
+  expect(sent).toContainEqual(expect.objectContaining({ type: "voice.offer", session: "receive" }));
+  expect(sent).not.toContainEqual(expect.objectContaining({ code: "VOICE_UNAVAILABLE" }));
+});

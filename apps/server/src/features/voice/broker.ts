@@ -6,7 +6,7 @@ import {
 } from "@tornika/protocol";
 import { z } from "zod";
 import { logError, logWarn } from "../../lib/log";
-import { SfuError, type Sfu } from "./sfu-client";
+import { SfuError, TRACK_NOT_FOUND, type Sfu } from "./sfu-client";
 
 export type VoiceMessage = Exclude<
   Extract<TableClientMessage, { type: `voice.${string}` }>,
@@ -395,8 +395,12 @@ export class VoiceBroker {
       return;
     }
 
-    const result = await sfu.subscribe(state.receive, missing);
-    const added = missing.map(({ seat, trackName }) => {
+    const result = await this.subscribeAvailable(state.receive, sfu, missing);
+    if (result === null) {
+      if (removed.length > 0) this.sendTracks(socket, active);
+      return;
+    }
+    const added = result.wanted.map(({ seat, trackName }) => {
       const track = result.tracks.find((candidate) => candidate.trackName === trackName);
       if (track === undefined) throw new Error("SFU did not return a requested track");
       return { seat, trackName, mid: track.mid };
@@ -411,6 +415,42 @@ export class VoiceBroker {
       sdp: result.offer.sdp,
       exchange: pendingAnswer,
     });
+  }
+
+  /**
+   * Subscribes to every track the SFU still has. A publisher whose session ended (a phone
+   * that dropped) leaves a track the SFU no longer knows; it is skipped, so one stale
+   * track never silences the others, and it is tried again on the next refresh. Returns
+   * `null` when none of the tracks exists any more.
+   */
+  private async subscribeAvailable<Track extends { sessionId: string; trackName: string }>(
+    receive: string,
+    sfu: Sfu,
+    tracks: Track[],
+  ) {
+    let wanted = tracks;
+    let result = await sfu.subscribe(receive, wanted);
+    if (result.missing.length > 0) {
+      logWarn("table_voice_track_missing", { count: result.missing.length });
+      const gone = new Set(result.missing);
+      wanted = wanted.filter((track) => !gone.has(track.trackName));
+      if (result.offer === null) {
+        // No offer came back: release whatever was allocated and ask for the rest only.
+        if (result.tracks.length > 0) {
+          await sfu
+            .closeTracks(
+              receive,
+              result.tracks.map((track) => track.mid),
+            )
+            .catch(() => undefined);
+        }
+        if (wanted.length === 0) return null;
+        result = await sfu.subscribe(receive, wanted);
+        if (result.missing.length > 0) throw new SfuError(200, TRACK_NOT_FOUND);
+      }
+    }
+    if (result.offer === null) throw new SfuError(200, "NO_OFFER");
+    return { wanted, tracks: result.tracks, offer: result.offer };
   }
 
   private sendTracks(socket: WebSocket, subscriptions: Subscription[]): void {

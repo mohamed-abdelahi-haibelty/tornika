@@ -203,6 +203,7 @@ export class LabRoomDO extends DurableObject<Cloudflare.StagingEnv> {
               sessionId,
               targets.map((t) => ({ sessionId: t.sessionId, trackName: t.peerId })),
             );
+            if (result.offer === null) throw new SfuError(200, "NO_OFFER");
             this.send(ws, {
               type: "subscribed",
               requestId: message.requestId,
