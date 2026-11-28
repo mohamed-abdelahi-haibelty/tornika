@@ -40,7 +40,9 @@ export function HomeScreen({ tab }: { tab: Tab }) {
             </Button>
           </>
         )}
-        {online && banner !== null && <Alert>{t(banner, { product: PRODUCT_NAME })}</Alert>}
+        {online && banner !== null && (tab !== "play" || banner !== "errors.full") && (
+          <Alert>{t(banner, { product: PRODUCT_NAME })}</Alert>
+        )}
         {online &&
           (tab === "play" ? (
             <PlayTab />

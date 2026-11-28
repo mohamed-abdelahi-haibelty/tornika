@@ -119,6 +119,10 @@
     "home": "Accueil",
     "back": "Retour"
   },
+  "capacity": {
+    "title": "Tornika est complet aujourd’hui",
+    "retry": "Réessaie après minuit UTC."
+  },
   "suspension": {
     "title": "Ton compte est suspendu",
     "body": "Suite à des signalements d’autres joueurs, tu ne peux plus rejoindre de tables ni discuter pour le moment.",

@@ -31,6 +31,7 @@ export const ERROR_CODES = [
   "ITEM_LOCKED",
   "CHAT_MUTED",
   "CAPACITY_REACHED",
+  "CAPACITY_FULL",
   "VOICE_UNAVAILABLE",
   "INTERNAL",
 ] as const;

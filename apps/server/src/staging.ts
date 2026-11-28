@@ -14,7 +14,7 @@ export default {
     await runDailyJobs(env);
   },
 
-  async fetch(request, env): Promise<Response> {
-    return (await handleLabRequest(request, env)) ?? worker.fetch(request, env);
+  async fetch(request, env, ctx): Promise<Response> {
+    return (await handleLabRequest(request, env)) ?? worker.fetch(request, env, ctx);
   },
 } satisfies ExportedHandler<Cloudflare.StagingEnv>;

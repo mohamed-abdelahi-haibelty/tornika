@@ -32,6 +32,7 @@ const CATALOGUE: Record<ErrorCode, string | null> = {
   ITEM_LOCKED: "shop.locked",
   CHAT_MUTED: "chat.muted",
   CAPACITY_REACHED: "errors.full",
+  CAPACITY_FULL: "errors.full",
   VOICE_UNAVAILABLE: "voice.unavailable",
   INTERNAL: "errors.generic",
 };

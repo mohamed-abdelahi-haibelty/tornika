@@ -119,6 +119,10 @@
     "home": "Home",
     "back": "Back"
   },
+  "capacity": {
+    "title": "Tornika is full today",
+    "retry": "Try again after midnight UTC."
+  },
   "suspension": {
     "title": "Your account is suspended",
     "body": "After reports from other players, you can’t join tables or chat for now.",

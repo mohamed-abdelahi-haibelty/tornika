@@ -45,6 +45,7 @@ interface BrokerOptions {
   waitUntil(work: Promise<void>): void;
   sfu: Sfu | null;
   spectatorAudio: boolean;
+  allowSpectatorAudio?(): Promise<boolean>;
   parked(): { seat: Seat; state: VoiceState }[];
   report(metrics: Omit<Extract<VoiceMessage, { type: "voice.telemetry" }>, "type">): void;
 }
@@ -124,6 +125,15 @@ export class VoiceBroker {
         return;
       }
       const state = this.options.read(socket);
+      if (
+        message.type === "voice.telemetry" &&
+        role.type === "spectator" &&
+        state?.receive != null &&
+        !(await this.canListenAsSpectator())
+      ) {
+        await this.cleanup(socket, sfu);
+        return;
+      }
       if (message.type === "voice.join" || message.type === "voice.restart") {
         if (state !== null && message.type === "voice.restart") await this.cleanup(socket, sfu);
         await this.join(socket, sfu, role);
@@ -250,11 +260,15 @@ export class VoiceBroker {
     this.unavailable(socket);
   }
 
+  private async canListenAsSpectator(): Promise<boolean> {
+    return this.options.spectatorAudio && ((await this.options.allowSpectatorAudio?.()) ?? true);
+  }
+
   private async join(socket: WebSocket, sfu: Sfu, role: Role): Promise<void> {
     let state = this.options.read(socket);
     if (state === null) {
       const publish = role.type === "player" ? await sfu.newSession() : null;
-      const canReceive = role.type === "player" || this.options.spectatorAudio;
+      const canReceive = role.type === "player" || (await this.canListenAsSpectator());
       const receive = canReceive ? await sfu.newSession() : null;
       const current = this.options.role(socket);
       if (

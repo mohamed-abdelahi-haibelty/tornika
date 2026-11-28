@@ -27,6 +27,12 @@
     "scripts/csp-headers.ts",
     "scripts/lib/csp.ts"
   ],
+  "tests/e2e/capacity.spec.ts": [
+    "apps/web/src/screens/home",
+    "apps/web/src/i18n",
+    "apps/server/src/features/capacity",
+    "apps/server/src/durable/capacity-do.ts"
+  ],
   "tests/e2e/chat.spec.ts": [
     "apps/web/src/features/chat",
     "apps/web/src/screens/table",

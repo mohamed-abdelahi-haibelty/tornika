@@ -10,6 +10,7 @@ import {
   signOutOthers,
   testSignInRoute,
 } from "./features/auth/routes";
+import { measureUsage } from "./features/capacity/meter";
 import { getBlocks, postBlock, postReport } from "./features/chat/routes";
 import {
   getTransferStatus,
@@ -31,6 +32,7 @@ import { createTable, handleTableSocket } from "./features/table/routes";
 import { postTelemetry } from "./features/telemetry/routes";
 import { getDb } from "./lib/db";
 import { suspendedSession } from "./lib/db/schema";
+import { capacity } from "./features/capacity/binding";
 import { authorize } from "./lib/authz";
 import { jsonError } from "./lib/http";
 import { logError } from "./lib/log";
@@ -218,6 +220,7 @@ async function handleSocket(request: Request, env: Env): Promise<Response | null
 export async function runDailyJobs(env: Env): Promise<void> {
   try {
     const db = getDb(env);
+    await capacity(env).snapshot();
     await reconcile(db);
     await db.delete(suspendedSession).where(lt(suspendedSession.expiresAt, new Date()));
     await pruneQuickPairs(db, Date.now());
@@ -233,11 +236,21 @@ export default {
     await runDailyJobs(env);
   },
 
-  async fetch(request, env): Promise<Response> {
+  async fetch(request, env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/api/")) {
-      return (await handleSocket(request, env)) ?? handleApi(request, env);
+      const operation = async () => (await handleSocket(request, env)) ?? handleApi(request, env);
+      return ctx === undefined
+        ? operation()
+        : measureUsage(
+            env,
+            (work) => {
+              ctx.waitUntil(work);
+            },
+            { workerRequests: 1 },
+            operation,
+          );
     }
 
     if (/^\/admin(?:[/.]|$)/.test(url.pathname)) {

@@ -49,11 +49,11 @@ describe("presenting an expected error", () => {
   it("shows a banner on Home", () => {
     renderShell();
     act(() => {
-      present("CAPACITY_REACHED");
+      present("CAPACITY_FULL");
     });
-    expect(screen.getByRole("alert").textContent).toBe(
-      "Tornika is full today — try again after midnight UTC",
-    );
+    const banner = screen.getByRole("status");
+    expect(banner.textContent).toContain(en.capacity.title);
+    expect(banner.textContent).toContain(en.capacity.retry);
   });
 
   it("opens a sheet when the table is gone", () => {

@@ -49,6 +49,9 @@ export function NewTableSheet() {
       setBusy(false);
       if (!result.ok) {
         presentError(result.code);
+        if (result.code === "CAPACITY_FULL" || result.code === "CAPACITY_REACHED") {
+          useNavigator.getState().closeSheet();
+        }
         return;
       }
       openTable(result.code);
