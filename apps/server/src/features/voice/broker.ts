@@ -315,8 +315,8 @@ export class VoiceBroker {
               !isAudioOffer(message.sdp, message.mid)
             ? "badOffer"
             : null;
-    if (refusal !== null) {
-      this.refuse(socket, message.type, refusal);
+    if (refusal !== null || state.publish === null || message.mid === undefined) {
+      this.refuse(socket, message.type, refusal ?? "badOffer");
       return;
     }
     const trackName = crypto.randomUUID();
