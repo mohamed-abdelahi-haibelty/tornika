@@ -358,3 +358,19 @@ export const pushSubscription = sqliteTable(
   },
   (t) => [index("push_subscription_user_idx").on(t.userId)],
 );
+
+export const quickPairLog = sqliteTable(
+  "quick_pair_log",
+  {
+    userLow: text("user_low").notNull(),
+    userHigh: text("user_high").notNull(),
+    utcDay: text("utc_day").notNull(),
+    count: integer("count").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userLow, t.userHigh, t.utcDay] }),
+    index("quick_pair_log_day_idx").on(t.utcDay),
+    check("quick_pair_log_order", sql`${t.userLow} < ${t.userHigh}`),
+    check("quick_pair_log_positive", sql`${t.count} > 0`),
+  ],
+);
