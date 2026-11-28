@@ -51,7 +51,12 @@ Read so far: `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` an
 environment's own address, set in `wrangler.jsonc`; locally `http://localhost:8787`),
 `ADMIN_USER_IDS`, `ALLOWED_ORIGINS` and `E2E`. Put `SFU_APP_ID` and
 `SFU_APP_SECRET` in each environment's Worker secrets for table voice. Staging's lab
-uses the same staging SFU app. The Google OAuth client (Web application)
+uses the same staging SFU app. Set separate `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`
+pairs for staging and production. The public key is the base64url form of the
+uncompressed 65-byte P-256 point. The private key is the base64url form of the 32-byte
+scalar. The subscription API returns the public key to signed-in players. Keep each
+environment's signing key stable so its existing browser subscriptions stay valid.
+The Google OAuth client (Web application)
 lists the production, staging and `localhost:8787` origins and their
 `/api/auth/callback/google` redirect URIs. Tests never read `.dev.vars`: integration runs
 take test-only values from `vitest.config.ts`, e2e runs from `scripts/lib/e2e.ts`. `ALLOWED_ORIGINS` (comma-separated)
@@ -179,7 +184,19 @@ The Worker reaches its database through the `DB` binding. Code uses it only thro
 Drizzle: `getDb(env)` in `apps/server/src/lib/db.ts` returns the typed client, and the
 tables are declared in `apps/server/src/lib/db/schema.ts`. Friendship pairs and the
 last-seen timestamp are installed by the friends migration. UserHubDO uses its own
-SQLite storage and the `USER_HUB` binding in both Worker environments.
+SQLite storage and the `USER_HUB` binding in both Worker environments. Device
+subscriptions and daily pair counts live in D1. The `LOBBY` binding stores queues and
+pending assignments. The daily job prunes counts older than 30 UTC days.
+
+### Checking the installed app
+
+Serve `pnpm build` with `pnpm dev:worker` to exercise install, offline reload and
+updates. The export creates `sw.js` and the revisioned public asset list after Next.js
+builds. A successful online installation of the worker is required for an offline
+reload. The push subscription UI reads its configuration from the Worker. Integration
+tests inject signing keys and intercept delivery to the browser provider. Playwright
+tests the installation offer, iPhone guide and notification permission tap. Installed
+iPhone and Android apps provide the native system UI.
 
 ### Changing the schema
 

@@ -2,9 +2,11 @@
 
 import { CircleHelp, KeyRound, Plus } from "lucide-react";
 import { useTranslations } from "use-intl";
+import { ConnectionBanner } from "@/components/connection-banner";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { readHeldSeat } from "@/features/table/held-seat";
+import { flags } from "@/lib/config";
 import { avatarSrc } from "@/lib/characters";
 import { useAccount } from "@/features/account/store";
 import { currentGuest } from "@/lib/guest";
@@ -117,6 +119,9 @@ export function PlayTab({ offline = false }: { offline?: boolean }) {
         </header>
       )}
 
+      {offline && (
+        <ConnectionBanner title={t("connection.offlineTitle")} body={t("connection.offlineBody")} />
+      )}
       {isAccount && <IncomingInvite />}
       {isAccount && <TransferReceived />}
       {isAccount && <FriendRequests firstOnly />}
@@ -177,8 +182,15 @@ export function PlayTab({ offline = false }: { offline?: boolean }) {
           </span>
           <span className="text-small text-muted">{t("home.quickPlayHint")}</span>
         </span>
-        <Button disabled variant="secondary">
-          {offline ? t("pwa.offline") : t("home.comingSoon")}
+        <Button
+          disabled={offline || !flags.quickPlay}
+          variant="secondary"
+          onClick={() => {
+            if (isAccount) push({ name: "quickPlay" });
+            else openSheet({ name: "signIn" });
+          }}
+        >
+          {offline ? t("pwa.offline") : flags.quickPlay ? t("quick.find") : t("home.comingSoon")}
         </Button>
       </Panel>
     </>

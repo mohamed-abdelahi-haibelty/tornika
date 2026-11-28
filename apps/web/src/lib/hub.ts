@@ -3,6 +3,7 @@ import {
   hubServerMessageSchema,
   PROTOCOL_VERSION,
   type HubServerMessage,
+  type QuickCommand,
 } from "@tornika/protocol";
 import { backoffDelay, type SocketStatus } from "./ws";
 
@@ -10,13 +11,14 @@ import { backoffDelay, type SocketStatus } from "./ws";
 export function openHub(
   receive: (message: HubServerMessage) => void,
   status: (status: SocketStatus) => void,
-): () => void {
+): { close: () => void; send: (message: QuickCommand) => boolean } {
   const url = new URL("/api/hub/ws", location.href);
   url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
   let socket: WebSocket | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let attempt = 0;
   let stopped = false;
+  let welcomed = false;
 
   const connect = () => {
     const current = new WebSocket(url);
@@ -30,11 +32,13 @@ export function openHub(
       if (!frame.ok) return;
       if (frame.message.type === "welcome") {
         attempt = 0;
+        welcomed = true;
         status("open");
       }
       receive(frame.message);
     };
     current.onclose = (event) => {
+      welcomed = false;
       if (stopped) return;
       if (event.code === 1008) {
         status("closed");
@@ -47,9 +51,16 @@ export function openHub(
   status("connecting");
   connect();
 
-  return () => {
-    stopped = true;
-    clearTimeout(timer);
-    socket?.close(1000);
+  return {
+    send: (message) => {
+      if (!welcomed || socket?.readyState !== WebSocket.OPEN) return false;
+      socket.send(JSON.stringify(message));
+      return true;
+    },
+    close: () => {
+      stopped = true;
+      clearTimeout(timer);
+      socket?.close(1000);
+    },
   };
 }

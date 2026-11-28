@@ -31,7 +31,7 @@ grows past one card; after an empty-hand draw the player must call Last card aga
 Friendly tables are playable on phones. On first launch the player picks a language and
 a character (15, all free). Home's Play tab offers New table (1v1 or 2v2, Friendly; coins
 come with accounts), Join with code, a "Back to your table" card while a seat is held,
-and Quick play marked "coming soon". Creating a table seats the host and opens the
+and Quick play for signed-in players. Creating a table seats the host and opens the
 invite panel: the 6-character code, a QR code, and Share (or Copy). A friend who opens the
 link types a name once per device, sees who is at the table, and taps Sit at the table;
 that same tap unlocks sound and keeps the screen awake. In the lobby players tap seats to
@@ -114,6 +114,21 @@ needs an account at least three days old and ten finished matches with other pla
 The daily sending limit is 10,000 coins and resets at UTC midnight. The receiver sees a
 live receipt and both players can see the transfer in their wallet history.
 
+Tornika installs as a standalone app. Android offers installation after the first
+finished match. The iPhone guide in Profile and Settings shows how to add Tornika to
+the Home Screen. The installed app supports notifications. The Safari tab is recommended
+for playing with voice. Home can open offline with online actions disabled. A waiting
+version offers a restart between matches.
+
+Signed-in players can enable notifications from Profile or Friends and manage them in
+Settings. Table invitations open their table. Friend requests and coin receipts open
+Friends. The live account connection handles these events when the app is open.
+
+Quick play groups signed-in players who choose the same mode and stake. In 2v2,
+friends can be partners. The server plays a timed-out turn after 30 seconds. After
+20 seconds of searching, the player can keep waiting or play a free match against
+labelled bots. Practice leaves coins and progression intact.
+
 ## Planned
 
 - **The game**: the full Tornika rules enforced by the server, in 1v1 and 2v2; every
@@ -124,14 +139,8 @@ live receipt and both players can see the transfer in their wallet history.
 - **Accounts**: play at once as a guest, or sign in with Google or a passkey (no password: it cannot be hashed safely within the free plan's CPU limit), and pick a username as a public handle;
   upgrade a guest without losing anything; recovery through the linked Google account
   or passkey, no email.
-- **Notifications**: opt-in push for invites, friend requests and transfers while the
-  app is offline.
-- **Quick play**: matched with strangers by stake tier; a practice game against bots
-  when nobody is waiting.
 - **Progression**: XP and levels, daily missions, achievements, weekly and all-time
   leaderboards, and a shop of avatars, frames, card backs, table themes and stickers.
-- **App**: installable on Android and iPhone, an offline shell, updates only between
-  matches.
 - **Care**: moderation tools for the owner, account deletion, and a privacy page.
 - **Languages and access**: Arabic, French and English complete at launch; WCAG 2.2 AA;
   suits by shape and colour, an optional four-colour deck, reduced motion.

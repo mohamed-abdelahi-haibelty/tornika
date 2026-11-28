@@ -74,6 +74,23 @@
     "unavailable": "Les notifications sont indisponibles sur cet appareil.",
     "error": "Impossible de modifier les notifications. Réessaie."
   },
+  "quick": {
+    "find": "Trouver une partie",
+    "stakeTier": "Niveau de mise",
+    "win": "Gagne +{amount}",
+    "rules": "30 secondes par tour. Des amis ne sont jamais adversaires.",
+    "searching": "Recherche de joueurs…",
+    "waiting": "{count} sur {total} assis",
+    "offerTitle": "Pas encore de partie",
+    "offerBody": "Entraîne-toi contre des robots en attendant ? Pas de mise, pas d’XP. Les robots sont signalés comme tels.",
+    "offerPlay": "Jouer contre des robots",
+    "keepWaiting": "Continuer à attendre",
+    "practice": "Entraînement",
+    "botName": "Robot {number}",
+    "turnTimer": "Temps restant",
+    "reconnecting": "Connexion à la partie rapide…",
+    "waitingForTable": "En attente des joueurs…"
+  },
   "pwa": {
     "androidTitle": "Installer {product}",
     "androidBody": "S’ouvre comme une appli, direct sur tes tables.",

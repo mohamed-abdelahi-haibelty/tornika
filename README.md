@@ -34,12 +34,16 @@ Arabic (right-to-left), French and English.
 > game sounds and opens chat. Signed-in players can add and block friends, see who is
 > online or in a match, and send live table invites. Eligible players can send coins
 > to accepted friends within a daily limit, with a receipt and an entry in both wallets.
+> Tornika can be installed on Android and iPhone. Home opens offline and offers restarts
+> between matches. Players can opt into notifications for table invites, friend requests
+> and received coins. Quick play matches accounts by mode and stake tier, with 30-second
+> turns and a free bot practice offer after 20 seconds.
 > See [Product](docs/product.md) for the roadmap.
 
 ## Stack
 
 - Next.js 16 (static export), React 19, TypeScript, Tailwind CSS v4, shadcn/ui, Motion
-- Cloudflare Workers with Durable Objects (one per table and one hub per account), D1 with Drizzle ORM
+- Cloudflare Workers with Durable Objects (one per table, one hub per account and one lobby per mode and stake tier), D1 with Drizzle ORM
 - Better Auth (guest, Google, passkey; no password sign-in)
 - Cloudflare Realtime SFU for voice, Web Push with VAPID, Serwist service worker
 - Vitest, fast-check, Playwright, Lighthouse CI

@@ -55,9 +55,22 @@
   `replace`, `reset`, bottom sheets) and never change the URL; on Android each open sheet
   adds one same-URL history entry so the back gesture closes it. The first launch shows
   the language picker, then the character picker; afterwards Home opens with its tab
-  bar (Play and Profile are built; Friends, Leaderboard and Shop are empty placeholders). Every screen sits in
+  bar (Play, Friends and Profile are built; Leaderboard and Shop show their planned states). Every screen sits in
   an error boundary that shows the friendly error screen with a reference ID and posts
   the reference to telemetry. On large screens the phone layout is centred in a frame.
+- **App installation and offline Home**. The build bundles a Serwist service worker
+  and precaches the public shell, hashed chunks, fonts and card art from the static
+  export. Offline navigation falls back to a marked copy of Home. API requests,
+  upgraded connections and other private traffic bypass it. A waiting worker checks
+  the open app tabs before it activates. The requesting tab reloads on approval.
+- **Notifications and matchmaking**. UserHubDO delivers live notices over its account
+  socket. If the socket is absent, it uses Web Push for invitations, friend requests
+  and received coins. The Worker sends an encrypted message with VAPID to the browser
+  provider. A LobbyDO for each mode and stake uses the account socket for commands and
+  results. It saves the allocation and reserves seats for authenticated users. TableDO
+  deals once the reserved players connect and locks stakes through the ledger. Its alarm
+  plays a timed-out turn through the normal action path. Practice bypasses match-record
+  and coin writes. Quick pairs are counted in the D1 batch that records the match start.
 - **Languages** (`apps/web/src/i18n`, `src/lib/i18n.ts`): `use-intl` with one ICU
   catalogue per language, each loaded as its own chunk. The choice is kept in
   `localStorage` (`app.locale`); an inline `<head>` script applies it to `<html lang

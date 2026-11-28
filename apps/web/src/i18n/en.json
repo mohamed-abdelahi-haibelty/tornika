@@ -74,6 +74,23 @@
     "unavailable": "Notifications are unavailable on this device.",
     "error": "Could not change notifications. Try again."
   },
+  "quick": {
+    "find": "Find a match",
+    "stakeTier": "Stake tier",
+    "win": "Win +{amount}",
+    "rules": "30 seconds per turn. Friends are never seated as opponents.",
+    "searching": "Finding players…",
+    "waiting": "{count} of {total} seated",
+    "offerTitle": "No match yet",
+    "offerBody": "Practise against bots while you wait? No stake, no XP. Bots are labelled as bots.",
+    "offerPlay": "Practise against bots",
+    "keepWaiting": "Keep waiting",
+    "practice": "Practice",
+    "botName": "Bot {number}",
+    "turnTimer": "Turn timer",
+    "reconnecting": "Connecting to quick play…",
+    "waitingForTable": "Waiting for matched players…"
+  },
   "pwa": {
     "androidTitle": "Install {product}",
     "androidBody": "Opens like an app, straight to your tables.",

@@ -23,13 +23,16 @@ export type Screen =
   | { name: "friendProfile"; username: string; userId: string }
   /** `create`: username and a passkey; `choose`: the username after a Google sign-up. */
   | { name: "createAccount"; mode: "create" | "choose" }
-  | { name: "privacy" };
+  | { name: "privacy" }
+  | { name: "quickPlay" };
 
 /** A bottom sheet over the current screen. */
 export type Sheet =
   | { name: "error"; code: ErrorCode }
   | { name: "newTable" }
-  | { name: "installAndroid" | "installIos" | "pushNotifications" }
+  | { name: "practiceOffer" }
+  | { name: "installAndroid" | "installIos" }
+  | { name: "pushNotifications" }
   | { name: "join" }
   | { name: "invite" }
   | { name: "inviteFriends"; code: string }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "use-intl";
-import { ConnectionBanner } from "@/components/connection-banner";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { Panel } from "@/components/panel";
@@ -30,10 +29,6 @@ export function HomeScreen({ tab }: { tab: Tab }) {
       <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-[max(env(safe-area-inset-top),--spacing(13))] pb-4">
         {!online && (
           <>
-            <ConnectionBanner
-              title={t("connection.offlineTitle")}
-              body={t("connection.offlineBody")}
-            />
             <PlayTab offline />
             <Button
               variant="secondary"

@@ -1,4 +1,9 @@
-import { friendsListSchema, type FriendsList, type HubServerMessage } from "@tornika/protocol";
+import {
+  friendsListSchema,
+  type FriendsList,
+  type HubServerMessage,
+  type QuickCommand,
+} from "@tornika/protocol";
 import { create } from "zustand";
 import { receiveQuickNotice, resetQuickPlay } from "@/features/quick-play/store";
 import { loadWallet } from "@/features/wallet/store";
@@ -120,15 +125,23 @@ function receive(message: HubServerMessage): void {
   }
 }
 
+let hub: ReturnType<typeof openHub> | null = null;
+
+export function sendQuickCommand(command: QuickCommand): boolean {
+  return hub?.send(command) ?? false;
+}
+
 export function connectFriends(accountId: string): () => void {
   useFriends.setState({ ...useFriends.getInitialState(), accountId });
   void refreshFriends();
-  const close = openHub(receive, (connection) => {
+  const client = openHub(receive, (connection) => {
     useFriends.setState({ connection });
     if (connection !== "open") resetQuickPlay();
   });
+  hub = client;
   return () => {
-    close();
+    client.close();
+    if (hub === client) hub = null;
     resetQuickPlay();
     revision++;
     presenceDuringRefresh = null;

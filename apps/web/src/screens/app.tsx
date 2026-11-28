@@ -54,6 +54,10 @@ const PrivacyScreen = dynamic(() =>
   import("./account/privacy-screen").then((module) => module.PrivacyScreen),
 );
 
+const QuickPlayScreen = dynamic(() =>
+  import("./quick-play-screen").then((module) => module.QuickPlayScreen),
+);
+
 function renderScreen(screen: Screen) {
   switch (screen.name) {
     case "language":
@@ -82,6 +86,8 @@ function renderScreen(screen: Screen) {
       return <CreateAccountScreen mode={screen.mode} />;
     case "privacy":
       return <PrivacyScreen />;
+    case "quickPlay":
+      return <QuickPlayScreen />;
   }
 }
 
