@@ -20,6 +20,7 @@ import {
   recordSignup,
   signupAllowed,
 } from "../features/auth/service";
+import { activeBan } from "../features/moderation/bans";
 import { authPlugins, passkeySessionFields } from "./auth-plugins";
 import { getDb } from "./db";
 import * as authTables from "./db/auth-schema";
@@ -112,12 +113,15 @@ function createAuth(env: Env) {
       },
       session: {
         create: {
-          before: (_session, ctx) =>
-            Promise.resolve(
-              ctx?.path === "/passkey/verify-authentication"
-                ? { data: { passkeyAuthenticatedAt: Date.now() } }
-                : undefined,
-            ),
+          before: async (session, ctx) => {
+            if ((await activeBan(db, session.userId)) !== null) {
+              throw new APIError("FORBIDDEN", { message: "BLOCKED" });
+            }
+            if (ctx?.path === "/passkey/verify-authentication") {
+              return { data: { passkeyAuthenticatedAt: Date.now() } };
+            }
+            return undefined;
+          },
           // Every sign-in makes sure the starting grant exists (once per account, by key),
           // so an interrupted sign-up or upgrade is completed by the next sign-in.
           after: async (session) => {

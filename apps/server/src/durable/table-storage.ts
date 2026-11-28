@@ -439,6 +439,15 @@ export class TableStorage {
     this.sql.exec("DELETE FROM seats WHERE seat = ?", seat);
   }
 
+  /** Moderation cuts access without recording a voluntary forfeit. */
+  revokeSeat(seat: Seat, now: number): void {
+    this.sql.exec(
+      "UPDATE seats SET state = 'left', token_hash = NULL, last_seen = ? WHERE seat = ?",
+      now,
+      seat,
+    );
+  }
+
   setReady(seat: Seat, ready: boolean): void {
     this.sql.exec("UPDATE seats SET ready = ? WHERE seat = ?", ready ? 1 : 0, seat);
   }

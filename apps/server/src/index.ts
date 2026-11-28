@@ -18,6 +18,7 @@ import {
   postTransfer,
 } from "./features/economy/routes";
 import { reconcile } from "./features/economy/service";
+import { adminRoute } from "./features/moderation/routes";
 import { pruneQuickPairs } from "./features/matchmaking/service";
 import { getLeaderboard } from "./features/leaderboard/routes";
 import { getShop, patchEquipped, postPurchase } from "./features/shop/routes";
@@ -41,7 +42,7 @@ async function routeApi(request: Request, env: Env, ref: string): Promise<Respon
   if (pathname === "/api/admin" || pathname.startsWith("/api/admin/")) {
     const admin = await authorize(request, env, "admin");
     if (!admin.ok) return admin.response;
-    return jsonError("NOT_FOUND", 404);
+    return adminRoute(request, env, admin.caller.userId);
   }
 
   if (pathname === "/api/health" && method === "GET") {

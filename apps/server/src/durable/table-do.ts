@@ -76,6 +76,7 @@ import { slidingWindow } from "../lib/ratelimit";
 import { randomHex, sha256Hex } from "../lib/tokens";
 import { ChatStorage } from "./chat-storage";
 import { activeChatMute } from "../features/chat/service";
+import { activeBan } from "../features/moderation/bans";
 import { userHub } from "../features/social/hub";
 import {
   TableStorage,
@@ -268,10 +269,10 @@ export class TableDO extends DurableObject<Env> {
     seated: boolean,
   ): void {
     const { userId, guest } = player;
-    if (guest || userId === null) return;
+    if (userId === null) return;
     this.ctx.waitUntil(
       userHub(this.env, userId)
-        .setSeated(userId, code, seated)
+        .setSeated(userId, code, seated, guest)
         .catch((error: unknown) => {
           this.logUnexpected("hub_seat", "presence", error);
         }),
@@ -280,6 +281,49 @@ export class TableDO extends DurableObject<Env> {
 
   private clearHubSeats(code: string): void {
     for (const seat of this.store.seats()) this.updateHubSeat(code, seat, false);
+  }
+
+  async suspendPlayer(userId: string): Promise<void> {
+    const meta = this.store.meta();
+    if (meta === null) return;
+    const row = this.store.seats().find((seat) => seat.userId === userId);
+    const now = Date.now();
+    if (row !== undefined) {
+      this.store.transaction(() => {
+        if (meta.status === "lobby") this.store.removeSeat(row.seat);
+        else this.store.revokeSeat(row.seat, now);
+        if (meta.status === "running") this.refreshBotDue(now);
+      });
+      this.updateHubSeat(meta.code, row, false);
+      const parked = this.store.parkedVoice().find((entry) => entry.seat === row.seat);
+      if (parked !== undefined) {
+        this.store.removeParkedVoice(row.seat);
+        this.ctx.waitUntil(this.voice.expire(parked.state));
+      }
+    }
+    for (const ws of this.ctx.getWebSockets()) {
+      const member = this.attachment(ws);
+      if ((member.user?.userId ?? member.upgrade?.userId) !== userId) continue;
+      this.clearSilent(member);
+      this.attach(ws, { ...NEW_SOCKET, voice: member.voice });
+      this.ctx.waitUntil(this.voice.drop(ws));
+      this.send(ws, { type: "error", code: "BLOCKED" });
+      ws.close(CLOSE.policy, "account suspended");
+    }
+    await userHub(this.env, userId).setTableConnected(meta.code, false);
+    if (meta.status === "lobby" && meta.kind !== "private" && row !== undefined) {
+      await this.closeForEveryone();
+      return;
+    }
+    if (
+      meta.status === "running" &&
+      allHumansGoneAt(this.store.seats(), TIMERS.allAwayPlayoutMs) === 0
+    ) {
+      await this.playOutAndClose();
+      return;
+    }
+    this.sendLobby(meta);
+    await this.scheduleAlarm();
   }
 
   /**
@@ -529,6 +573,17 @@ export class TableDO extends DurableObject<Env> {
     if (user === null) {
       this.fail(ws, "UNAUTHENTICATED", hello);
       return;
+    }
+    const code = this.store.meta()?.code;
+    if (code !== undefined) {
+      const hub = userHub(this.env, user.userId);
+      await hub.setTableConnected(code, true);
+      if ((await activeBan(getDb(this.env), user.userId)) !== null) {
+        await hub.setTableConnected(code, false);
+        this.fail(ws, "BLOCKED", hello);
+        ws.close(CLOSE.policy, "account suspended");
+        return;
+      }
     }
     const meta = this.store.meta();
     if (meta === null) {
@@ -1058,6 +1113,22 @@ export class TableDO extends DurableObject<Env> {
     const others = this.ctx.getWebSockets().filter((socket) => socket !== ws);
     const meta = this.store.meta();
     if (meta === null) return;
+    const leavingUserId = me.user?.userId ?? me.upgrade?.userId;
+    if (
+      leavingUserId !== undefined &&
+      !others.some((socket) => {
+        const member = this.attachment(socket);
+        return (member.user?.userId ?? member.upgrade?.userId) === leavingUserId;
+      })
+    ) {
+      this.ctx.waitUntil(
+        userHub(this.env, leavingUserId)
+          .setTableConnected(meta.code, false)
+          .catch((error: unknown) => {
+            this.logUnexpected("hub_table", "disconnect", error);
+          }),
+      );
+    }
     const row = this.store.seats().find((s) => s.seat === me.seat);
     this.store.transaction(() => {
       if (me.role === "player" && row !== undefined) {
@@ -1536,7 +1607,24 @@ export class TableDO extends DurableObject<Env> {
 
   private async closeForEveryone(): Promise<void> {
     const meta = this.store.meta();
-    if (meta !== null) this.clearHubSeats(meta.code);
+    if (meta !== null) {
+      this.clearHubSeats(meta.code);
+      const members = new Set(
+        this.ctx.getWebSockets().flatMap((socket) => {
+          const userId = this.attachment(socket).user?.userId;
+          return userId === undefined ? [] : [userId];
+        }),
+      );
+      for (const userId of members) {
+        this.ctx.waitUntil(
+          userHub(this.env, userId)
+            .setTableConnected(meta.code, false)
+            .catch((error: unknown) => {
+              this.logUnexpected("hub_table", "close", error);
+            }),
+        );
+      }
+    }
     if (this.stakeWorkPending()) {
       // Coins are still owed: the storage stays until the alarm has paid them.
       for (const socket of this.ctx.getWebSockets()) this.tableGone(socket);
