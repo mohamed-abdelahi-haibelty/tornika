@@ -158,7 +158,7 @@ describe("ledger transaction builders", () => {
       actorUserId: "ad",
       memo: "m",
       entries: [
-        { accountId: MINT, amount: 5 },
+        { accountId: BURN, amount: 5 },
         { accountId: "a1", amount: -5 },
       ],
     });

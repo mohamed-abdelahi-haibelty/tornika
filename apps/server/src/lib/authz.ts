@@ -31,7 +31,7 @@ export interface Caller {
 const userFlagsSchema = z.object({ isAnonymous: z.boolean().nullish() });
 
 const FOR_ACCOUNTS: ReadonlySet<Capability> = new Set(["table.staked", "coins", "social"]);
-const ADMIN_SESSION_MS = 15 * 60_000;
+export const ADMIN_SESSION_MS = 15 * 60_000;
 
 /** Admins are the account IDs listed in `ADMIN_USER_IDS` (Interpretation 22). */
 export function isAdmin(userId: string, adminUserIds: string | undefined): boolean {
@@ -79,7 +79,9 @@ export async function getCaller(
   };
 }
 
-export type Authorized = { ok: true; caller: Caller } | { ok: false; response: Response };
+export type Authorized =
+  | { ok: true; caller: NonNullable<Awaited<ReturnType<typeof getCaller>>> }
+  | { ok: false; response: Response };
 
 /** Resolves the caller and checks `capability`; a refusal is a reply, ready to return. */
 export async function authorize(

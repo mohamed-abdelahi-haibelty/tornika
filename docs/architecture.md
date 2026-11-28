@@ -399,6 +399,23 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   frame and card back in a `looks` table and sends them in the lobby seat state
   (protocol 4.3.0).
 
+## Moderation
+
+- The Worker checks the owner allowlist and the time of the current session's
+  verified passkey sign-in on every admin route. Static dashboard responses and
+  the admin API use `no-store`. Reports expose message evidence only to the owner.
+- Three distinct reporters in a rolling 24-hour period produce a 24-hour chat
+  mute in the report batch. Report review, manual mutes, bans, lifts, and coin
+  corrections each record an audit entry in their action's D1 batch.
+- A suspension revokes every session and detaches the account from tables and
+  voice. Bots finish any running seats, with normal stake settlement. A signed
+  notice cookie allows the device to see the reason and end date after sign-out.
+  Expired notice records are pruned daily.
+- Corrections use the coin ledger. Positive amounts draw from mint and negative
+  amounts go to burn. A request key lets the dashboard retry without repeating
+  the movement. Alerts list failed reconciliation runs and quick-play pairs that
+  met more than five times in one UTC day.
+
 ## Planned
 
 - **Tables**: wider device verification.

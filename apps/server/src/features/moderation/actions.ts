@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Db } from "../../lib/db";
 import { session } from "../../lib/db/auth-schema";
 import { GuardFailedError, guarded, runGuardedBatch, type BatchStep } from "../../lib/db/batch";
-import { adminAction, profile, report } from "../../lib/db/schema";
+import { adminAction, profile, report, suspendedSession } from "../../lib/db/schema";
 
 const id = z.string().min(1).max(64);
 const reason = z.string().trim().min(1).max(200);
@@ -102,6 +102,16 @@ export async function applyAdminAction(db: Db, adminId: string, action: Action, 
               updatedAt: now,
             })
             .where(targetProfile),
+        ),
+        db.insert(suspendedSession).select(
+          db
+            .select({
+              token: session.token,
+              userId: session.userId,
+              expiresAt: session.expiresAt,
+            })
+            .from(session)
+            .where(eq(session.userId, targetId)),
         ),
         db.delete(session).where(eq(session.userId, targetId)),
       );

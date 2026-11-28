@@ -5,6 +5,7 @@ import {
   type QuickCommand,
 } from "@tornika/protocol";
 import { create } from "zustand";
+import { loadAccount } from "@/features/account/store";
 import { receiveQuickNotice, resetQuickPlay } from "@/features/quick-play/store";
 import { loadWallet } from "@/features/wallet/store";
 import { openHub } from "@/lib/hub";
@@ -92,6 +93,7 @@ function receive(message: HubServerMessage): void {
       void loadWallet();
       break;
     case "error":
+      if (message.code === "BLOCKED") void loadAccount();
       break;
     case "welcome":
     case "friend.request":

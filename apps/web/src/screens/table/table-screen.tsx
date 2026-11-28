@@ -15,7 +15,7 @@ import {
 } from "@/features/table/session";
 import { useTable } from "@/features/table/store";
 import { loadPlayerBlocks } from "@/features/chat/moderation";
-import { useAccount } from "@/features/account/store";
+import { loadAccount, useAccount } from "@/features/account/store";
 import { useTableVoice } from "@/lib/voice/table-voice";
 import { TableSocialNotice } from "../friends/invites";
 import { goHome } from "../start";
@@ -133,6 +133,8 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
     } else if (error.code === "VOICE_UNAVAILABLE") {
       // Voice retries by itself; one notice per outage, not one per retry.
       toast(t("voice.unavailable"), { id: "voice-unavailable" });
+    } else if (error.code === "BLOCKED") {
+      void loadAccount();
     } else if (error.code !== "TABLE_FULL") presentError(error.code);
   }, [error, presentError, t]);
 

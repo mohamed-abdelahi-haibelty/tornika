@@ -119,6 +119,18 @@
     "home": "Accueil",
     "back": "Retour"
   },
+  "suspension": {
+    "title": "Ton compte est suspendu",
+    "body": "Suite à des signalements d’autres joueurs, tu ne peux plus rejoindre de tables ni discuter pour le moment.",
+    "reason": "Motif",
+    "ends": "Fin",
+    "permanent": "Suspension définitive",
+    "restricted": "Compte suspendu",
+    "utc": "{date} UTC",
+    "retained": "Tes pièces et tes amis sont conservés. Tu peux toujours lire les règles.",
+    "rules": "Comment jouer",
+    "privacy": "Confidentialité"
+  },
   "errors": {
     "screen": {
       "title": "Un problème est survenu",

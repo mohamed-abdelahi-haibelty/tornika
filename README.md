@@ -105,13 +105,20 @@ Production is deployed only by Cloudflare Workers Builds on merge to `main`
 (`pnpm deploy:production` is its deploy command and refuses to run elsewhere). See
 [Deployment](docs/development.md#deployment).
 
+### Moderation
+
+The owner can review reports, suspend or mute accounts, correct coins, and view
+ledger and matchmaking alerts at `/admin`. Access requires an allowlisted account
+and a passkey sign-in within the last 15 minutes. Suspended players can still read
+the rules and privacy information.
+
 ## Structure
 
 ```
 apps/
   web/          Next.js static export: entry routes / and /r/[code] (route group
                 (app)) and the public /how-to-play[/fr|/en] page (its own root
-                layout per language), screens (the
+                layout per language), the protected /admin dashboard, screens (the
                 in-memory screen stack, splash, language picker, sign-in or guest choice, character picker, Home
                 with its Play tab and sheets, the table screen: guest name, sit, lobby,
                 game, results, closed; rules, walkthrough, settings, about), i18n

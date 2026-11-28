@@ -1068,3 +1068,12 @@ launch. The splash now leaves layout (`display: none`) once faded, a body lock l
 closed sheet is removed, and a tap that lands on the splash or the bare page clears both
 at once and logs one `blockedTap` report naming what caught it, so the cause can be
 confirmed from the logs.
+=======
+## 2026-11-28 — Moderation sessions and coin corrections
+
+The admin freshness check is tied to the verified passkey sign-in recorded on
+the session. A revoked session can retrieve only a suspension notice, through a
+signed cookie, so showing the reason never restores account access. Audit rows
+survive account deletion, with the actor reference cleared if the admin deletes
+their own account. Negative corrections credit burn to keep issuance and removal
+separate in the ledger.

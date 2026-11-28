@@ -516,3 +516,10 @@ publishing track. Deploy the branch to staging first; the gate does not run thes
 Branch per change, Conventional Commits, squash-merge PRs. `main` deploys to production
 through Cloudflare Workers Builds; `pnpm smoke:production` checks the deployed version
 and rolls back on failure. `pnpm deploy:staging` deploys staging from the laptop.
+
+## Owner moderation
+
+Set the `ADMIN_USER_IDS` Worker secret to the owner's account ID (or a comma-separated
+allowlist). Add a passkey from Settings, sign out, then sign in with that passkey
+and open `/admin` directly. The dashboard expires 15 minutes after the passkey
+sign-in. Use the environment's own passkey and secret in staging and production.

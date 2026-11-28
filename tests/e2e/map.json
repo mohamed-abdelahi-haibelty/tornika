@@ -10,6 +10,13 @@
     "apps/server/src",
     "packages/protocol/src"
   ],
+  "tests/e2e/admin.spec.ts": [
+    "apps/web/src/features/admin",
+    "apps/web/src/app/admin",
+    "apps/web/src/features/account",
+    "apps/server/src/features/moderation",
+    "apps/server/src/features/chat"
+  ],
   "tests/e2e/app-shell.spec.ts": [
     "apps/web/src/screens",
     "apps/web/src/i18n",

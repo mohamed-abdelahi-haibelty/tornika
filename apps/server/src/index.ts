@@ -1,3 +1,4 @@
+import { lt } from "drizzle-orm";
 import { newRef } from "@tornika/protocol";
 import {
   checkUsernameRoute,
@@ -29,6 +30,7 @@ import { handleHubSocket, socialRoute } from "./features/social/routes";
 import { createTable, handleTableSocket } from "./features/table/routes";
 import { postTelemetry } from "./features/telemetry/routes";
 import { getDb } from "./lib/db";
+import { suspendedSession } from "./lib/db/schema";
 import { authorize } from "./lib/authz";
 import { jsonError } from "./lib/http";
 import { logError } from "./lib/log";
@@ -42,7 +44,7 @@ async function routeApi(request: Request, env: Env, ref: string): Promise<Respon
   if (pathname === "/api/admin" || pathname.startsWith("/api/admin/")) {
     const admin = await authorize(request, env, "admin");
     if (!admin.ok) return admin.response;
-    return adminRoute(request, env, admin.caller.userId);
+    return adminRoute(request, env, admin.caller);
   }
 
   if (pathname === "/api/health" && method === "GET") {
@@ -217,6 +219,7 @@ export async function runDailyJobs(env: Env): Promise<void> {
   try {
     const db = getDb(env);
     await reconcile(db);
+    await db.delete(suspendedSession).where(lt(suspendedSession.expiresAt, new Date()));
     await pruneQuickPairs(db, Date.now());
     await pruneWeeklyScores(db, Date.now());
   } catch (error) {

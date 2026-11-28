@@ -149,10 +149,20 @@ it("audits report review and blocks sign-in until expiry or an explicit unblock"
   expect((details?.end ?? 0) - (details?.start ?? 0)).toBe(7 * 24 * 60 * 60_000);
   expect((await testSignIn(player.name, randomIp())).status).toBe(403);
   const signedOut = await worker.fetch(
+    new Request(`${ORIGIN}/api/auth/get-session`, { headers: { Cookie: player.cookie } }),
+    env,
+  );
+  expect(await signedOut.json()).toBeNull();
+  const suspension = await worker.fetch(
     new Request(`${ORIGIN}/api/account/me`, { headers: { Cookie: player.cookie } }),
     env,
   );
-  expect(signedOut.status).toBe(401);
+  expect(suspension.status).toBe(403);
+  expect(await suspension.json()).toEqual({
+    code: "BLOCKED",
+    reason: "Repeated harassment",
+    until: details?.end,
+  });
   await env.DB.prepare("UPDATE profile SET blocked_until = ? WHERE user_id = ?")
     .bind(Date.now() - 1, player.id)
     .run();
@@ -173,4 +183,44 @@ it("audits report review and blocks sign-in until expiry or an explicit unblock"
     "block_account",
     "unblock_account",
   ]);
+});
+
+it("posts corrections once and records their balanced entries with the audit row", async () => {
+  const [admin, player] = await Promise.all([account(), account()]);
+  await env.DB.prepare("UPDATE session SET passkey_authenticated_at = ? WHERE user_id = ?")
+    .bind(Date.now(), admin.id)
+    .run();
+  const requestId = crypto.randomUUID();
+  const apply = () =>
+    worker.fetch(
+      new Request(`${ORIGIN}/api/admin/corrections`, {
+        method: "POST",
+        headers: {
+          Cookie: admin.cookie,
+          Origin: ORIGIN,
+          "Content-Type": "application/json",
+          "Idempotency-Key": requestId,
+        },
+        body: JSON.stringify({ userId: player.id, amount: -5, reason: "Reverse duplicate grant" }),
+      }),
+      { ...env, ADMIN_USER_IDS: admin.id },
+    );
+  expect((await apply()).status).toBe(200);
+  expect((await apply()).status).toBe(200);
+  const actions = await env.DB.prepare(
+    "SELECT ledger_txn_id AS id, admin_id AS actor FROM admin_action WHERE target_user_id = ?",
+  )
+    .bind(player.id)
+    .all<{ id: string; actor: string }>();
+  expect(actions.results).toHaveLength(1);
+  const action = actions.results[0];
+  if (action === undefined) throw new Error("correction audit is missing");
+  expect(action.actor).toBe(admin.id);
+  const entries = await env.DB.prepare(
+    "SELECT account_id AS account, amount FROM ledger_entry WHERE txn_id = ? ORDER BY amount",
+  )
+    .bind(action.id)
+    .all<{ account: string; amount: number }>();
+  expect(entries.results.map(({ amount }) => amount)).toEqual([-5, 5]);
+  expect(entries.results[1]?.account).toBe("burn");
 });

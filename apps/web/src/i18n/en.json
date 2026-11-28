@@ -119,6 +119,18 @@
     "home": "Home",
     "back": "Back"
   },
+  "suspension": {
+    "title": "Your account is suspended",
+    "body": "After reports from other players, you can’t join tables or chat for now.",
+    "reason": "Reason",
+    "ends": "Ends",
+    "permanent": "Permanent",
+    "restricted": "Account suspended",
+    "utc": "{date} UTC",
+    "retained": "Your coins and friends are kept. You can still read the rules.",
+    "rules": "How to play",
+    "privacy": "Privacy"
+  },
   "errors": {
     "screen": {
       "title": "Something went wrong",
