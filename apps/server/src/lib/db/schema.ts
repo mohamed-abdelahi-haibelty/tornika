@@ -373,6 +373,19 @@ export const adminAction = sqliteTable(
   ],
 );
 
+/** Revoked tokens can only retrieve the suspension reason through a signed cookie. */
+export const suspendedSession = sqliteTable(
+  "suspended_session",
+  {
+    token: text("token").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+  },
+  (t) => [index("suspended_session_expiry_idx").on(t.expiresAt)],
+);
+
 export const pushSubscription = sqliteTable(
   "push_subscription",
   {
