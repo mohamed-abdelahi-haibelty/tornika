@@ -12,6 +12,16 @@ import { testSignIn } from "../features/auth/test-sign-in";
 /** The name Better Auth stores for a guest; the table shows the guest's chosen name. */
 const GUEST_USER_NAME = "Guest";
 
+/** Only the session creation hook can mark a verified passkey sign-in. */
+export const passkeySessionFields = {
+  passkeyAuthenticatedAt: {
+    type: "number",
+    fieldName: "passkey_authenticated_at",
+    required: false,
+    input: false,
+  },
+} as const;
+
 /**
  * The plugins; the passkey belongs to the environment's own host (workers.dev per
  * environment). The test sign-in exists only in local test runs.
