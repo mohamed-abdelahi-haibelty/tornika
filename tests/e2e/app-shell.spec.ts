@@ -63,8 +63,10 @@ test.describe("app shell", { tag: "@smoke" }, () => {
       await expect(
         page.getByRole("heading", { level: 1, name: fr.screens[tab].title }),
       ).toBeVisible();
-      // Play and Profile are built; the other tabs still show their empty state.
-      if (tab !== "play" && tab !== "profile") {
+      if (tab === "friends") {
+        await expect(page.getByText(fr.friends.signIn)).toBeVisible();
+        await expect(page.getByRole("button", { name: fr.account.signIn.button })).toBeVisible();
+      } else if (tab === "leaderboard" || tab === "shop") {
         await expect(page.getByText(fr.screens[tab].emptyTitle)).toBeVisible();
       }
       expect(page.url()).toBe(url);
