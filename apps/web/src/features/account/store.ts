@@ -54,7 +54,8 @@ export async function loadAccount(): Promise<AccountMe | null> {
       me = parsed.success ? parsed.data : null;
     }
   } catch {
-    // Offline: keep what is known.
+    // Offline: keep what is known; screens waiting for the answer go on with it.
+    useAccount.setState({ loaded: true });
     return useAccount.getState().me;
   }
   useAccount.setState({ me, loaded: true });
