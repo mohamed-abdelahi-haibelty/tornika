@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useAccount } from "@/features/account/store";
 import { loadProgress } from "@/features/progression/store";
+import { equipItem } from "@/features/shop/store";
 import type { MatchProgress } from "@/features/table/store";
 import { loadWallet } from "@/features/wallet/store";
 import { useMotion } from "@/lib/use-motion";
@@ -75,6 +76,7 @@ export function MissionsDone({ progress }: { progress: MatchProgress }) {
  */
 export function ProgressMoments({ progress }: { progress: MatchProgress }) {
   const t = useTranslations("progress");
+  const ts = useTranslations("shop");
   const motion = useMotion();
   const avatar = useAccount((state) => state.me?.avatar ?? "");
   const shownFor = useRef<MatchProgress | null>(null);
@@ -134,9 +136,26 @@ export function ProgressMoments({ progress }: { progress: MatchProgress }) {
             <p className="text-body text-ink-2">{t("unlockedBody")}</p>
           </>
         )}
-        <Button className="mt-2 w-full" onClick={close}>
-          {t("continue")}
-        </Button>
+        {item === undefined ? (
+          <Button className="mt-2 w-full" onClick={close}>
+            {t("continue")}
+          </Button>
+        ) : (
+          <>
+            <Button
+              className="mt-2 w-full"
+              onClick={() => {
+                void equipItem(item.startsWith("frame-") ? "frame" : "cardBack", item);
+                close();
+              }}
+            >
+              {ts("equipNow")}
+            </Button>
+            <Button variant="ghost" className="w-full" onClick={close}>
+              {t("later")}
+            </Button>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

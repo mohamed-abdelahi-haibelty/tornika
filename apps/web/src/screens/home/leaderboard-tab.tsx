@@ -59,6 +59,7 @@ function BoardRow({ row }: { row: Row }) {
  */
 export function LeaderboardTab() {
   const t = useTranslations("leaderboard");
+  const ts = useTranslations("screens.leaderboard");
   const me = useAccount((state) => state.me);
   const { query, board } = useLeaderboard();
   const isAccount = me !== null && !me.guest;
@@ -77,7 +78,7 @@ export function LeaderboardTab() {
 
   return (
     <>
-      <h1 className="font-display text-h1 leading-[1.1] font-bold">{t("title")}</h1>
+      <h1 className="font-display text-h1 leading-[1.1] font-bold">{ts("title")}</h1>
       <div role="tablist" className="grid grid-cols-2 gap-1 rounded-2xl border border-line p-1">
         {(["weekly", "alltime"] as const).map((name) => (
           <button
@@ -124,8 +125,8 @@ export function LeaderboardTab() {
       {shown && entries.length === 0 ? (
         <Panel className="flex flex-col items-center gap-2 px-6 py-10 text-center">
           <TabIcon tab="leaderboard" className="size-8 text-copper-text" />
-          <p className="text-title font-semibold">{t("emptyTitle")}</p>
-          <p className="text-body text-muted">{t("emptyBody")}</p>
+          <p className="text-title font-semibold">{ts("emptyTitle")}</p>
+          <p className="text-body text-muted">{ts("emptyBody")}</p>
         </Panel>
       ) : (
         <Panel className="p-0">

@@ -57,7 +57,7 @@ export function ProfileTab() {
         </Button>
       </header>
       <section className="flex items-center gap-4">
-        <AvatarRing character={character} className="size-21" />
+        <AvatarRing character={character} frame={stats?.frame} className="size-21" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span dir="auto" className="truncate font-display text-h2 leading-tight font-bold">
             {name}

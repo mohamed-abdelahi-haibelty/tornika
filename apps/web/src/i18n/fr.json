@@ -40,9 +40,7 @@
       "emptyBody": "Les parties terminées rempliront le classement de la semaine."
     },
     "shop": {
-      "title": "Boutique",
-      "emptyTitle": "Rien à vendre pour l’instant",
-      "emptyBody": "Les dos de cartes et les cadres apparaîtront ici."
+      "title": "Boutique"
     },
     "profile": {
       "title": "Profil"
@@ -282,7 +280,6 @@
       "save": "Enregistrer",
       "character": "Personnage",
       "frame": "Cadre",
-      "defaultFrame": "Cadre cuivre",
       "language": "Langue",
       "saved": "Profil enregistré."
     },
@@ -340,7 +337,41 @@
   },
   "shop": {
     "owned": "Tu possèdes déjà cet objet.",
-    "locked": "Cet objet est verrouillé."
+    "locked": "Cet objet est verrouillé.",
+    "categories": {
+      "cardBack": "Dos de cartes",
+      "frame": "Cadres",
+      "tables": "Tables",
+      "stickers": "Stickers"
+    },
+    "equipped": "Équipé",
+    "equip": "Équiper",
+    "level": "Niveau {level}",
+    "buyNamed": "Acheter {item} pour {price}",
+    "items": {
+      "back-classic": "Tornika classique",
+      "back-midnight": "Minuit",
+      "back-sage": "Sauge",
+      "back-ember": "Braise",
+      "frame-copper": "Cuivre",
+      "frame-sage": "Sauge",
+      "frame-night": "Nuit",
+      "frame-gold": "Or"
+    },
+    "titleBack": "Dos de carte : {item}",
+    "titleFrame": "Cadre : {item}",
+    "price": "Prix",
+    "balanceAfter": "Solde après",
+    "needMore": "Il te manque {amount} pièces.",
+    "buyFor": "Acheter pour {price}",
+    "toWallet": "Aller au portefeuille",
+    "close": "Fermer",
+    "bought": "{item} est à toi.",
+    "equipNow": "Équiper maintenant",
+    "soonTitle": "Bientôt",
+    "soonBody": "Les nouvelles tables et les packs de stickers arrivent avec leurs illustrations.",
+    "signInTitle": "Connecte-toi pour acheter",
+    "signInBody": "Les dos de cartes et les cadres s’achètent avec tes pièces."
   },
   "chat": {
     "muted": "Tu es en sourdine jusqu’à {until, time, short}.",
@@ -791,10 +822,10 @@
       "back-midnight": "Dos Minuit",
       "frame-night": "Cadre nuit",
       "frame-gold": "Cadre or"
-    }
+    },
+    "later": "Plus tard"
   },
   "leaderboard": {
-    "title": "Classement",
     "weekly": "Cette semaine",
     "alltime": "Victoires au total",
     "global": "Mondial",
@@ -803,8 +834,6 @@
     "alltimeHint": "Victoires en parties terminées",
     "you": "Toi",
     "yourRank": "Ton rang",
-    "emptyTitle": "Le classement est vide",
-    "emptyBody": "Les parties terminées rempliront ce classement.",
     "hiddenNote": "Tu es masqué des classements. Modifie-le dans les Réglages.",
     "showMe": "M’afficher dans les classements"
   }

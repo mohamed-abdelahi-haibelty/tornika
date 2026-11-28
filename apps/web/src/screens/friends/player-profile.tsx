@@ -120,7 +120,11 @@ export function FriendProfileScreen({ username, userId }: { username: string; us
     <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-[max(env(safe-area-inset-top),--spacing(10))] pb-8">
       <ScreenHeader title={t("friends.profile")} />
       <header className="grid justify-items-center gap-2 py-1">
-        <AvatarRing character={profile?.avatar ?? friend?.avatar ?? ""} className="size-26" />
+        <AvatarRing
+          character={profile?.avatar ?? friend?.avatar ?? ""}
+          frame={profile?.frame}
+          className="size-26"
+        />
         <h2 dir="auto" className="font-display text-h1 font-bold">
           {username}
         </h2>

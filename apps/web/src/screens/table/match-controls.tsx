@@ -26,7 +26,7 @@ import { useMotion } from "@/lib/use-motion";
 import { cn } from "@/lib/utils";
 import { goHome } from "../start";
 import { MissionsDone, ProgressMoments, XpResult } from "./match-progress";
-import { CardBacks, seated } from "./seat-parts";
+import { CardBacks, seatBack, seated } from "./seat-parts";
 
 /** P16: Leave on purpose. The seat goes to the bot; this device forgets it; then Home. */
 async function leaveTable(): Promise<void> {
@@ -241,7 +241,11 @@ export function ResultsPanel({
             <span dir="auto" className="flex-1 text-body">
               {nameOf(seat)}
             </span>
-            <CardBacks count={view.handCounts[seat] ?? 0} size="seat-top" />
+            <CardBacks
+              back={seatBack(lobby, seat)}
+              count={view.handCounts[seat] ?? 0}
+              size="seat-top"
+            />
           </li>
         ))}
       </ul>

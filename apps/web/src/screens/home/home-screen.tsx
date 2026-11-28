@@ -3,7 +3,6 @@
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
-import { Panel } from "@/components/panel";
 import { PRODUCT_NAME } from "@/lib/config";
 import { useNotices } from "@/lib/notices-store";
 import { useOnline } from "@/lib/use-online";
@@ -12,12 +11,12 @@ import { FriendsTab } from "../friends/friends-tab";
 import { ProfileTab } from "../account/profile-tab";
 import { LeaderboardTab } from "./leaderboard-tab";
 import { PlayTab } from "./play-tab";
+import { ShopTab } from "./shop-tab";
 import { TabBar } from "./tab-bar";
-import { TabIcon } from "./tab-icons";
 
 /**
- * The Home shell: the active tab's screen above the tab bar. Play, Friends, Leaderboard and
- * Profile are built; the Shop tab shows its empty state until its screen is.
+ * The Home shell: the active tab's screen above the tab bar (Play, Friends, Leaderboard,
+ * Shop, Profile).
  */
 export function HomeScreen({ tab }: { tab: Tab }) {
   const t = useTranslations();
@@ -52,16 +51,7 @@ export function HomeScreen({ tab }: { tab: Tab }) {
           ) : tab === "leaderboard" ? (
             <LeaderboardTab />
           ) : (
-            <>
-              <h1 className="font-display text-h1 leading-[1.1] font-bold">
-                {t(`screens.${tab}.title`)}
-              </h1>
-              <Panel className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-                <TabIcon tab={tab} className="size-8 text-copper-text" />
-                <p className="text-title font-semibold">{t(`screens.${tab}.emptyTitle`)}</p>
-                <p className="text-body text-muted">{t(`screens.${tab}.emptyBody`)}</p>
-              </Panel>
-            </>
+            <ShopTab />
           ))}
       </main>
       <TabBar

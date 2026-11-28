@@ -3,7 +3,7 @@ import { getAuth } from "../../lib/auth";
 import { getCaller } from "../../lib/authz";
 import { updateProfileRequestSchema, usernameRequestSchema } from "@tornika/protocol";
 import { isAllowedOrigin, jsonError, readJsonBody } from "../../lib/http";
-import { seedTransferEligibility } from "./transfer-test-fixture";
+import { seedExtraCoins, seedTransferEligibility } from "./transfer-test-fixture";
 import { checkUsername } from "./lib/username";
 import { accountMe, deleteAccount, setUsername, updateProfile, usernameAvailable } from "./service";
 
@@ -29,17 +29,28 @@ export async function signOutOthers(request: Request, env: Env): Promise<Respons
   return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }
 
-/** `POST /api/test/sign-in?as=<name>`: 404 unless this is a local test run (`E2E=1`). */
+/**
+ * `POST /api/test/sign-in?as=<name>[&transferReady=1][&extraCoins=<n>]`: 404 unless this is
+ * a local test run (`E2E=1`).
+ */
 export async function testSignInRoute(request: Request, env: Env): Promise<Response> {
   if (env.E2E !== "1") return jsonError("NOT_FOUND", 404);
   const url = new URL(request.url);
   url.pathname = "/api/auth/test/sign-in";
   const transferReady = url.searchParams.get("transferReady") === "1";
+  const extraCoins = z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(1_000_000)
+    .safeParse(url.searchParams.get("extraCoins") ?? undefined);
   url.searchParams.delete("transferReady");
+  url.searchParams.delete("extraCoins");
   const response = await handleAuth(new Request(url, request), env);
-  if (transferReady && response.ok) {
+  if ((transferReady || extraCoins.success) && response.ok) {
     const { userId } = z.object({ userId: z.string() }).parse(await response.clone().json());
-    await seedTransferEligibility(env, userId);
+    if (transferReady) await seedTransferEligibility(env, userId);
+    if (extraCoins.success) await seedExtraCoins(env, userId, extraCoins.data);
   }
   return response;
 }

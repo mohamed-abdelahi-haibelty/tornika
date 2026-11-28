@@ -1,5 +1,7 @@
 import { COINS } from "@tornika/protocol/config";
 import { eq } from "drizzle-orm";
+import { adminCorrection } from "../economy/lib/ledger";
+import { ensureUserAccount, post } from "../economy/service";
 import { recordMatchEnd, recordMatchStart } from "../matches/service";
 import { getDb } from "../../lib/db";
 import { user } from "../../lib/db/auth-schema";
@@ -38,6 +40,26 @@ export async function seedTransferEligibility(env: Env, userId: string): Promise
           { seat: 1, team: 1, leftAt: null },
         ],
       });
+    }),
+  );
+}
+
+/**
+ * Local test runs only: extra coins for a test account, posted through the ledger as a
+ * correction (balanced and keyed like any other), so a spec can afford a shop item.
+ */
+export async function seedExtraCoins(env: Env, userId: string, amount: number): Promise<void> {
+  const db = getDb(env);
+  const account = await ensureUserAccount(db, userId);
+  if (!account.ok) throw new Error(account.code);
+  await post(
+    db,
+    adminCorrection({
+      id: crypto.randomUUID(),
+      adminUserId: userId,
+      accountId: account.accountId,
+      amount,
+      memo: "e2e seed",
     }),
   );
 }

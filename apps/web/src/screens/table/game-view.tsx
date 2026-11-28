@@ -33,7 +33,7 @@ import { type SeatPosition, sameTeam, seatPosition, seatsOf } from "@/features/t
 import { playCard, sendGameAction } from "@/features/table/session";
 import { type Lobby, type Projection, type Seat, useTable } from "@/features/table/store";
 import { LeaveButton, ResultsPanel, SeatStatus, SpectatorBar } from "./match-controls";
-import { CardBacks, seated } from "./seat-parts";
+import { CardBacks, seatBack, seated } from "./seat-parts";
 import { useCardLabel } from "@/features/table/use-card-label";
 import { useSeatExpressions } from "@/features/table/use-seat-expressions";
 import { AnimationLayer, landFrom } from "./animation-layer";
@@ -455,6 +455,7 @@ export function GameView({
                     </span>
                   )}
                   <CardBacks
+                    back={seatBack(lobby, seat)}
                     count={count}
                     size={position === "top" ? "seat-top" : "seat-side"}
                     revealDelays={revealOf(seat)}
@@ -628,7 +629,12 @@ export function GameView({
             <span dir="auto" className="text-body-lg font-bold">
               {seated(lobby, 0).name}
             </span>
-            <CardBacks count={view.handCounts[0] ?? 0} size="seat-top" revealDelays={revealOf(0)} />
+            <CardBacks
+              back={seatBack(lobby, 0)}
+              count={view.handCounts[0] ?? 0}
+              size="seat-top"
+              revealDelays={revealOf(0)}
+            />
           </div>
         )}
 

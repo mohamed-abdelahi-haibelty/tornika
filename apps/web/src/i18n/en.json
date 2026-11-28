@@ -40,9 +40,7 @@
       "emptyBody": "Finished matches will fill this week’s board."
     },
     "shop": {
-      "title": "Shop",
-      "emptyTitle": "Nothing for sale yet",
-      "emptyBody": "Card backs and frames will appear here."
+      "title": "Shop"
     },
     "profile": {
       "title": "Profile"
@@ -282,7 +280,6 @@
       "save": "Save",
       "character": "Character",
       "frame": "Frame",
-      "defaultFrame": "Copper frame",
       "language": "Language",
       "saved": "Profile saved."
     },
@@ -340,7 +337,41 @@
   },
   "shop": {
     "owned": "You already own this.",
-    "locked": "This item is locked."
+    "locked": "This item is locked.",
+    "categories": {
+      "cardBack": "Card backs",
+      "frame": "Frames",
+      "tables": "Tables",
+      "stickers": "Stickers"
+    },
+    "equipped": "Equipped",
+    "equip": "Equip",
+    "level": "Level {level}",
+    "buyNamed": "Buy {item} for {price}",
+    "items": {
+      "back-classic": "Tornika classic",
+      "back-midnight": "Midnight",
+      "back-sage": "Sage",
+      "back-ember": "Ember",
+      "frame-copper": "Copper",
+      "frame-sage": "Sage",
+      "frame-night": "Night",
+      "frame-gold": "Gold"
+    },
+    "titleBack": "Card back: {item}",
+    "titleFrame": "Frame: {item}",
+    "price": "Price",
+    "balanceAfter": "Balance after",
+    "needMore": "You need {amount} more coins.",
+    "buyFor": "Buy for {price}",
+    "toWallet": "Go to wallet",
+    "close": "Close",
+    "bought": "{item} is yours.",
+    "equipNow": "Equip now",
+    "soonTitle": "Coming soon",
+    "soonBody": "New tables and sticker packs arrive with their art.",
+    "signInTitle": "Sign in to shop",
+    "signInBody": "Card backs and frames are bought with your coins."
   },
   "chat": {
     "muted": "You’re muted until {until, time, short}.",
@@ -791,10 +822,10 @@
       "back-midnight": "Midnight card back",
       "frame-night": "Night frame",
       "frame-gold": "Gold frame"
-    }
+    },
+    "later": "Later"
   },
   "leaderboard": {
-    "title": "Leaderboard",
     "weekly": "This week",
     "alltime": "All-time wins",
     "global": "Global",
@@ -803,8 +834,6 @@
     "alltimeHint": "Wins in finished matches",
     "you": "You",
     "yourRank": "Your rank",
-    "emptyTitle": "The board is empty",
-    "emptyBody": "Finished matches will fill this board.",
     "hiddenNote": "You are hidden from the leaderboards. Change it in Settings.",
     "showMe": "Show me on leaderboards"
   }

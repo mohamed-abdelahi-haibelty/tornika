@@ -79,7 +79,11 @@ export function PlayerCard({ target }: { target: ModerationTarget }) {
   return (
     <div className="grid max-h-[70dvh] gap-3 overflow-y-auto pb-1">
       <header className="flex flex-wrap items-center gap-3">
-        <AvatarRing character={profile?.avatar ?? avatar} className="size-18" />
+        <AvatarRing
+          character={profile?.avatar ?? avatar}
+          frame={profile?.frame}
+          className="size-18"
+        />
         <div className="min-w-0 grow">
           <SheetTitle dir="auto" className="truncate">
             {target.name}
