@@ -19,9 +19,9 @@ const DRAW_BACKS = [
   { left: 4, top: 8 },
 ] as const;
 const DISCARD = [
-  { left: 70, top: 18, rotate: -14, size: "pile-under" },
-  { left: 82, top: 12, rotate: -5, size: "pile-under" },
-  { left: 96, top: 6, rotate: 6, size: "pile" },
+  { left: 62, top: 18, rotate: -14, size: "pile-under" },
+  { left: 74, top: 12, rotate: -5, size: "pile-under" },
+  { left: 88, top: 6, rotate: 6, size: "pile" },
 ] as const;
 
 interface PileProps {

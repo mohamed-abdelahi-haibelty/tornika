@@ -512,7 +512,7 @@ export function GameView({
                 onClick={() => {
                   sendGameAction({ type: "Draw" });
                 }}
-                className="absolute top-1.5 left-0.5 h-26 w-20 rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-copper"
+                className="absolute top-1.5 left-0.5 h-26 w-17.5 rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-copper"
               />
               <button
                 type="button"
@@ -520,7 +520,7 @@ export function GameView({
                 onClick={() => {
                   if (lifted !== null) requestPlay(lifted);
                 }}
-                className="absolute top-0 left-16.5 h-34 w-29.5 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-copper"
+                className="absolute top-0 left-18 h-34 w-28 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-copper"
               />
             </>
           )}

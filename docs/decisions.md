@@ -920,3 +920,26 @@ grants it, and otherwise shows "Tap to resume voice", because reading the permis
 state never prompts. Restarts back off (immediately, then 1, 3, 10 and 30 seconds) to
 avoid hammering the provider's free allowance. "Re-test mic" starts again after the
 last retry.
+
+## 2026-11-28 — A visible shuffle and a slower deal beside the other animations
+
+Players opened a match and missed the deal: it lasted 1.5 s and started while the
+table was still appearing. The deal now waits 0.3 s, shows the deck riffling in the
+middle for 1.3 s, then deals over 2 s, and each hand fills as its cards land. The deal
+runs alongside other animations instead of ahead of them, so a quick first move still
+animates at once and is never held back. The backlog drop never removes the deal.
+Tapping the table still skips it.
+
+## 2026-11-28 — Bigger piles in the middle of the table
+
+The draw and discard cards were small for the space they had. The pile cards are now
+about 1.35 times the design size, and the pile area fills the inner board between
+the side seats. The turn ring grows to match, and its side arrows stay visible.
+
+## 2026-11-28 — The walkthrough points at each gesture
+
+A tester pressed Next on the "Lift, then play" step without realising she had to
+touch the card. Gesture steps now hide Next and say "Try it on the table". An animated
+finger taps on the real element, measured on screen so it follows the fan and every
+language. It points at a legal card, then at the lifted card, then at a suit or Last
+card.

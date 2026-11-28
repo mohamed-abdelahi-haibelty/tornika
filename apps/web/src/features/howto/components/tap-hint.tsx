@@ -5,6 +5,9 @@ import { type RefObject, useLayoutEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /** How long a lifted card's rise takes to settle before the finger is measured again (ms). */
+/** The label stays this far (stage px) from the stage's sides: labels are under ~190 px. */
+const LABEL_HALF = 100;
+const STAGE_WIDTH = 390;
 const SETTLE_MS = 260;
 
 /**
@@ -54,6 +57,7 @@ export function TapHint({
   }, [root, target, scale]);
 
   if (at === null) return null;
+  const labelShift = Math.min(Math.max(at.x, LABEL_HALF), STAGE_WIDTH - LABEL_HALF) - at.x;
   return (
     <div
       aria-hidden
@@ -63,7 +67,8 @@ export function TapHint({
     >
       <span
         dir={dir}
-        className="absolute bottom-7 left-1/2 -translate-x-1/2 rounded-full bg-copper px-3 py-1 text-small font-bold whitespace-nowrap text-background shadow-glow-copper"
+        style={{ left: `${String(Math.round(labelShift))}px` }}
+        className="absolute bottom-7 -translate-x-1/2 rounded-full bg-copper px-3 py-1 text-small font-bold whitespace-nowrap text-background shadow-glow-copper"
       >
         {label}
       </span>

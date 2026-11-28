@@ -16,7 +16,7 @@ interface Point {
 }
 export const STAGE_POINT = {
   drawPile: { x: 140, y: 356 },
-  pileTop: { x: 241, y: 367 },
+  pileTop: { x: 233, y: 367 },
   centre: { x: 195, y: 368 },
 } as const;
 /** Each seat's avatar centre. */

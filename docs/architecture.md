@@ -235,7 +235,11 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   into animation jobs. Jobs of one update run in order behind any still running; a
   backlog over 1 s is dropped; a snapshot whose version differs from the last events
   batch (a resync) cancels everything; a fresh deal after the lobby or a win queues the
-  deal. Elements mount at once with a fixed delay and only `transform`/`opacity`
+  deal. The deal (`features/table/deal-timeline.ts`: a short pause, a riffle of the deck
+  in the middle, then five rounds from left of the dealer, 3.6 s in all, tap to skip)
+  runs beside the other jobs: it never delays a move made meanwhile and the backlog drop
+  never removes it. While it plays, hand cards and seat backs fade in as their flying
+  backs land; they are in the DOM and playable throughout. Elements mount at once with a fixed delay and only `transform`/`opacity`
   animate; the overlay never takes taps. `data-motion` on the table (from
   `lib/use-motion.ts`: setting or `prefers-reduced-motion`) swaps every keyframe for a
   fade, stops moving transitions, and shows captions. Sounds are synthesised in
@@ -249,7 +253,10 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   per language (`[[...lang]]`, static params `[]`, `fr`, `en`), so its HTML carries the
   right `lang`/`dir`, canonical and hreflang links; the app moved into the `(app)` route
   group. The walkthrough's eight positions are built with the engine's `scenario` (and
-  one real `apply`), rendered locally. `tornika.howto.v1` marks the first-launch prompt
+  one real `apply`), rendered locally. Steps that wait for a gesture show no Next button
+  but "Try it on the table", and `TapHint` draws a tapping finger on the element to touch
+  (a legal card, then the lifted card; a suit; Last card), measured from the real
+  element. `tornika.howto.v1` marks the first-launch prompt
   as answered. `CREDIT_URL` and `CREDIT_NAME` live in `lib/config.ts`.
 
 - **Accounts** (`apps/server/src/lib/auth.ts`, `lib/auth-plugins.ts`,
