@@ -61,6 +61,8 @@ export const matchPlayer = sqliteTable(
     result: text("result", { enum: ["won", "lost", "forfeited"] }),
     /** Payout minus stake; 0 at friendly tables. */
     netCoins: integer("net_coins").notNull().default(0),
+    /** When this seat's XP, missions and achievements were applied; set once per match. */
+    progressedAt: integer("progressed_at"),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },
@@ -372,5 +374,65 @@ export const quickPairLog = sqliteTable(
     index("quick_pair_log_day_idx").on(t.utcDay),
     check("quick_pair_log_order", sql`${t.userLow} < ${t.userHigh}`),
     check("quick_pair_log_positive", sql`${t.count} > 0`),
+  ],
+);
+
+/** Today's three missions per player (story P31); a reward is paid once per slot. */
+export const missionAssignment = sqliteTable(
+  "mission_assignment",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    utcDay: text("utc_day").notNull(),
+    slot: integer("slot").notNull(),
+    missionKey: text("mission_key").notNull(),
+    progress: integer("progress").notNull().default(0),
+    target: integer("target").notNull(),
+    completedAt: integer("completed_at"),
+    rewardTxnId: text("reward_txn_id").references(() => ledgerTxn.id),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.utcDay, t.slot] }),
+    uniqueIndex("mission_assignment_key_unique").on(t.userId, t.utcDay, t.missionKey),
+    index("mission_assignment_day_idx").on(t.utcDay),
+    index("mission_assignment_reward_idx").on(t.rewardTxnId),
+    check("mission_assignment_slot_check", sql`${t.slot} BETWEEN 0 AND 2`),
+    check(
+      "mission_assignment_progress_check",
+      sql`${t.target} >= 1 AND ${t.progress} BETWEEN 0 AND ${t.target}`,
+    ),
+  ],
+);
+
+/** Achievements (story P32): each unlocks once per player. */
+export const achievementUnlock = sqliteTable(
+  "achievement_unlock",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    achievementKey: text("achievement_key").notNull(),
+    unlockedAt: integer("unlocked_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.achievementKey] })],
+);
+
+/** Cosmetics a player owns (data model: `owned_item`); the catalogue lives in code. */
+export const ownedItem = sqliteTable(
+  "owned_item",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    itemId: text("item_id").notNull(),
+    source: text("source", { enum: ["free", "level", "shop", "achievement"] }).notNull(),
+    acquiredAt: integer("acquired_at").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.itemId] }),
+    check("owned_item_source_check", sql`${t.source} IN ('free', 'level', 'shop', 'achievement')`),
   ],
 );
