@@ -150,7 +150,16 @@
     "wins": "Victoires",
     "remove": "Retirer cet ami",
     "block": "Bloquer",
-    "removeDone": "Ami retiré."
+    "removeDone": "Ami retiré.",
+    "inviteFriends": "Inviter des amis",
+    "inviteNamed": "Inviter {name}",
+    "invitedNamed": "{name} a été invité",
+    "invited": "Invité",
+    "invites": "Invitations à une table",
+    "inviteTitle": "{name} t’invite",
+    "requestTitle": "{name} veut devenir ton ami",
+    "coinStake": "pièces de mise",
+    "heldSeat": "Quitte ta table actuelle avant de rejoindre."
   },
   "account": {
     "usernameTaken": "Ce nom d’utilisateur est déjà pris.",

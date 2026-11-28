@@ -21,7 +21,10 @@ checkSamples("hub server messages", hubServerMessageSchema, {
     message: { type: "presence", userId: "u_123", online: true, inMatch: false, lastSeenAt: 1 },
     optional: ["inMatch", "lastSeenAt"],
   },
-  invite: { message: { type: "invite", inviteId: id, from: user, code: "K7PQ2M", mode: "2v2" } },
+  invite: {
+    message: { type: "invite", inviteId: id, from: user, code: "K7PQ2M", mode: "2v2", stake: 100 },
+    optional: ["stake"],
+  },
   "transfer.received": {
     message: { type: "transfer.received", transferId: id, from: user, amount: 2_500 },
   },

@@ -67,8 +67,8 @@ export async function socialRoute(request: Request, env: Env, path: string): Pro
     const refusal = await relationshipRefusal(db, actor, userId);
     if (refusal !== null) return socialError(refusal);
     const table = env.TABLE.get(env.TABLE.idFromName(tableCode));
-    const mode = await table.inviteMode(actor);
-    if (mode === null) return socialError("TABLE_NOT_FOUND");
+    const details = await table.inviteDetails(actor);
+    if (details === null) return socialError("TABLE_NOT_FOUND");
     const from = (await findUser(db, eq(user.id, actor)))?.card;
     if (from == null) return socialError("NOT_FOUND");
     await notifyHub(env, userId, {
@@ -76,7 +76,7 @@ export async function socialRoute(request: Request, env: Env, path: string): Pro
       inviteId: crypto.randomUUID(),
       from,
       code: tableCode,
-      mode,
+      ...details,
     });
     return Response.json({ ok: true }, { headers });
   }

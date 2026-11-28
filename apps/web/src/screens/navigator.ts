@@ -31,6 +31,7 @@ export type Sheet =
   | { name: "newTable" }
   | { name: "join" }
   | { name: "invite" }
+  | { name: "inviteFriends"; code: string }
   | { name: "tableSettings" }
   | { name: "voice" }
   | { name: "playerCard" | "report" | "reported"; target: ModerationTarget }

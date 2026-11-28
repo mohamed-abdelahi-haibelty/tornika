@@ -198,14 +198,14 @@ export class TableDO extends DurableObject<Env> {
   }
 
   /** The host or a currently seated account can invite a friend into this table. */
-  inviteMode(userId: string): TableMeta["mode"] | null {
+  inviteDetails(userId: string): Pick<TableMeta, "mode" | "stake"> | null {
     const meta = this.store.meta();
     if (meta === null) return null;
     return meta.hostUserId === userId ||
       this.store
         .seats()
         .some((seat) => seat.userId === userId && seat.state === "taken" && !seat.guest)
-      ? meta.mode
+      ? { mode: meta.mode, stake: meta.stake }
       : null;
   }
 

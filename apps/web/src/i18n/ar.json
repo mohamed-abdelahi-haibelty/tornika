@@ -150,7 +150,16 @@
     "wins": "الانتصارات",
     "remove": "إزالة صديق",
     "block": "حظر",
-    "removeDone": "تمت إزالة الصديق."
+    "removeDone": "تمت إزالة الصديق.",
+    "inviteFriends": "ادعُ الأصدقاء",
+    "inviteNamed": "ادعُ {name}",
+    "invitedNamed": "تمت دعوة {name}",
+    "invited": "تمت الدعوة",
+    "invites": "دعوات الطاولات",
+    "inviteTitle": "{name} يدعوك",
+    "requestTitle": "{name} يريد إضافتك صديقًا",
+    "coinStake": "عملة رهان",
+    "heldSeat": "غادر طاولتك الحالية قبل الانضمام."
   },
   "account": {
     "usernameTaken": "اسم المستخدم هذا مأخوذ.",

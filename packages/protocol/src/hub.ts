@@ -53,6 +53,7 @@ export const hubServerMessageSchema = z.discriminatedUnion("type", [
     from: publicUserSchema,
     code: tableCodeSchema,
     mode: modeSchema,
+    stake: z.int().nonnegative().optional(),
   }),
   z.strictObject({
     type: z.literal("transfer.received"),

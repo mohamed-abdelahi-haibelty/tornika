@@ -37,6 +37,15 @@
     "apps/server/src/index.ts"
   ],
   "tests/e2e/entry.spec.ts": ["apps/web/src/app", "apps/web/src/screens", "apps/server/src"],
+  "tests/e2e/friends.spec.ts": [
+    "apps/web/src/screens/friends",
+    "apps/web/src/screens/table",
+    "apps/web/src/features/friends",
+    "apps/web/src/lib/hub.ts",
+    "apps/server/src/features/social",
+    "apps/server/src/durable",
+    "packages/protocol/src"
+  ],
   "tests/e2e/howto.spec.ts": [
     "apps/web/src/screens",
     "apps/web/src/features/howto",

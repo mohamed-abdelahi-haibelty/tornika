@@ -11,6 +11,7 @@ import { refreshFriends, useFriends } from "@/features/friends/store";
 import { AvatarRing } from "../account/avatar-ring";
 import { useNavigator } from "../navigator";
 import { FriendPresence } from "./friend-presence";
+import { IncomingInvite } from "./invites";
 import { FriendRequests } from "./request-card";
 
 export function FriendsTab() {
@@ -57,6 +58,7 @@ export function FriendsTab() {
           {(connection === "reconnecting" || unavailable) && (
             <ConnectionBanner title={t("friends.reconnecting")} />
           )}
+          <IncomingInvite />
           <FriendRequests />
           {list === null &&
             (unavailable ? (

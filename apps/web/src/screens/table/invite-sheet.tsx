@@ -1,12 +1,14 @@
 "use client";
 
-import { Copy, Share, X } from "lucide-react";
+import { Copy, Share, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { QrCode } from "@/components/qr-code";
 import { CodeBoxes } from "@/components/code-boxes";
 import { Button } from "@/components/ui/button";
 import { SheetClose, SheetTitle } from "@/components/ui/sheet";
+import { useAccount } from "@/features/account/store";
+import { useNavigator } from "../navigator";
 import { useTable } from "@/features/table/store";
 import { PRODUCT_NAME } from "@/lib/config";
 
@@ -14,6 +16,9 @@ import { PRODUCT_NAME } from "@/lib/config";
 export function InviteSheet() {
   const t = useTranslations("invite");
   const tCommon = useTranslations("common");
+  const friendText = useTranslations("friends");
+  const signedIn = useAccount((state) => state.me?.guest === false);
+  const open = useNavigator((state) => state.openSheet);
   const code = useTable((state) => state.code) ?? "";
   const link = `${location.origin}/r/${code}`;
 
@@ -57,6 +62,17 @@ export function InviteSheet() {
           {t("copy")}
         </Button>
       </div>
+      {signedIn && code !== "" && (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            open({ name: "inviteFriends", code });
+          }}
+        >
+          <Users aria-hidden />
+          {friendText("inviteFriends")}
+        </Button>
+      )}
     </>
   );
 }
