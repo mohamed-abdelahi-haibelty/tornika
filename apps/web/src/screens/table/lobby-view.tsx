@@ -122,9 +122,35 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
 
   return (
     <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-[max(env(safe-area-inset-top),--spacing(12))] pb-[max(env(safe-area-inset-bottom),--spacing(6))]">
-      <header className="flex items-center gap-2">
-        <BackButton isHost={isHost} seated={role === "player"} />
-        <div className="flex min-w-0 flex-1 flex-col">
+      {/* Icons on one row, the title under them, so a long name is not cut on a narrow phone. */}
+      <header className="flex flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <BackButton isHost={isHost} seated={role === "player"} />
+          <div className="flex-1" />
+          <Badge
+            variant="dark"
+            className="h-9 px-3"
+            role="img"
+            aria-label={t("spectators", { count: lobby.spectators })}
+          >
+            <Eye aria-hidden className="size-4" />
+            <span className="num">{lobby.spectators}</span>
+          </Badge>
+          {/* Silent mode and chat sit in the top bar, as on the game screen. */}
+          {role === "player" && <SilentButton />}
+          <ChatButton />
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t("invite")}
+            onClick={() => {
+              openSheet({ name: "invite" });
+            }}
+          >
+            <Share />
+          </Button>
+        </div>
+        <div className="flex min-w-0 flex-col px-1">
           <h1 dir="auto" className="truncate font-display text-h2 leading-tight font-bold">
             {title}
           </h1>
@@ -140,25 +166,6 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
             )}
           </p>
         </div>
-        <Badge
-          variant="dark"
-          className="h-9 px-3"
-          role="img"
-          aria-label={t("spectators", { count: lobby.spectators })}
-        >
-          <Eye aria-hidden className="size-4" />
-          <span className="num">{lobby.spectators}</span>
-        </Badge>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t("invite")}
-          onClick={() => {
-            openSheet({ name: "invite" });
-          }}
-        >
-          <Share />
-        </Button>
       </header>
 
       <SeatRing
@@ -242,11 +249,7 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
       <div className="mt-auto flex flex-col gap-2.5">
         {role === "player" ? (
           <>
-            <div className="flex items-center justify-center gap-2">
-              <SilentButton />
-              <ChatButton />
-              <VoiceSheetButton />
-            </div>
+            <VoiceSheetButton />
             <Button
               variant="secondary"
               aria-pressed={ready}
@@ -272,10 +275,7 @@ export function LobbyView({ code, lobby }: { code: string; lobby: Lobby }) {
             )}
           </>
         ) : (
-          <div className="flex items-center justify-center gap-2">
-            <ChatButton />
-            <p className="text-center text-body text-muted">{t("watching")}</p>
-          </div>
+          <p className="text-center text-body text-muted">{t("watching")}</p>
         )}
       </div>
     </main>
