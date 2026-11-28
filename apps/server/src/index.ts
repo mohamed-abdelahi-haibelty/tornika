@@ -28,6 +28,7 @@ import { handleHubSocket, socialRoute } from "./features/social/routes";
 import { createTable, handleTableSocket } from "./features/table/routes";
 import { postTelemetry } from "./features/telemetry/routes";
 import { getDb } from "./lib/db";
+import { authorize } from "./lib/authz";
 import { jsonError } from "./lib/http";
 import { logError } from "./lib/log";
 import { withSecurityHeaders } from "./lib/security-headers";
@@ -36,6 +37,12 @@ import { withSecurityHeaders } from "./lib/security-headers";
 async function routeApi(request: Request, env: Env, ref: string): Promise<Response> {
   const { pathname } = new URL(request.url);
   const method = request.method;
+
+  if (pathname === "/api/admin" || pathname.startsWith("/api/admin/")) {
+    const admin = await authorize(request, env, "admin");
+    if (!admin.ok) return admin.response;
+    return jsonError("NOT_FOUND", 404);
+  }
 
   if (pathname === "/api/health" && method === "GET") {
     return Response.json({ ok: true });
@@ -227,6 +234,25 @@ export default {
 
     if (url.pathname.startsWith("/api/")) {
       return (await handleSocket(request, env)) ?? handleApi(request, env);
+    }
+
+    if (/^\/admin(?:[/.]|$)/.test(url.pathname)) {
+      try {
+        const admin = await authorize(request, env, "admin");
+        if (!admin.ok) return withSecurityHeaders(admin.response);
+        const response = withSecurityHeaders(await env.ASSETS.fetch(request));
+        response.headers.set("Cache-Control", "private, no-store");
+        response.headers.set("X-Robots-Tag", "noindex");
+        return response;
+      } catch (error) {
+        const ref = newRef((bytes) => crypto.getRandomValues(bytes));
+        logError("unexpected", {
+          ref,
+          route: "/admin",
+          name: error instanceof Error ? error.name : typeof error,
+        });
+        return withSecurityHeaders(jsonError("INTERNAL", 500, ref));
+      }
     }
 
     // The component gallery is a test fixture: only local test runs (`E2E=1`) serve it.

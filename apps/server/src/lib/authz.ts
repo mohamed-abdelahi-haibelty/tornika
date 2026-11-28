@@ -31,12 +31,14 @@ export interface Caller {
 const userFlagsSchema = z.object({ isAnonymous: z.boolean().nullish() });
 
 const FOR_ACCOUNTS: ReadonlySet<Capability> = new Set(["table.staked", "coins", "social"]);
+const ADMIN_SESSION_MS = 15 * 60_000;
 
 /** Admins are the account IDs listed in `ADMIN_USER_IDS` (Interpretation 22). */
 export function isAdmin(userId: string, adminUserIds: string | undefined): boolean {
   return (adminUserIds ?? "")
     .split(",")
     .map((entry) => entry.trim())
+    .filter((entry) => entry !== "")
     .includes(userId);
 }
 
@@ -64,7 +66,7 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
 export async function getCaller(
   request: Request,
   env: Env,
-): Promise<(Caller & { sessionId: string }) | null> {
+): Promise<(Caller & { sessionId: string; passkeyAuthenticatedAt: number | null }) | null> {
   const session = await getAuth(env).api.getSession({ headers: request.headers });
   if (session === null) return null;
   // Plugin fields are typed loosely on the session user: read the flag through a schema.
@@ -72,6 +74,7 @@ export async function getCaller(
   return {
     userId: session.user.id,
     sessionId: session.session.id,
+    passkeyAuthenticatedAt: session.session.passkeyAuthenticatedAt ?? null,
     isAnonymous: flags.success && flags.data.isAnonymous === true,
   };
 }
@@ -89,6 +92,13 @@ export async function authorize(
   if (refusal !== null || caller === null) {
     const code = refusal ?? "UNAUTHENTICATED";
     return { ok: false, response: jsonError(code, STATUS[code] ?? 403) };
+  }
+  if (capability === "admin") {
+    const at = caller.passkeyAuthenticatedAt;
+    const now = Date.now();
+    if (at === null || at > now || now - at >= ADMIN_SESSION_MS) {
+      return { ok: false, response: jsonError("FORBIDDEN", 403) };
+    }
   }
   return { ok: true, caller };
 }

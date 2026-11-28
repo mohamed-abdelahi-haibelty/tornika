@@ -20,7 +20,7 @@ import {
   recordSignup,
   signupAllowed,
 } from "../features/auth/service";
-import { authPlugins } from "./auth-plugins";
+import { authPlugins, passkeySessionFields } from "./auth-plugins";
 import { getDb } from "./db";
 import * as authTables from "./db/auth-schema";
 import { allowedOrigins } from "./http";
@@ -72,7 +72,11 @@ function createAuth(env: Env) {
     account: {
       accountLinking: { enabled: true, allowDifferentEmails: true, trustedProviders: ["google"] },
     },
-    session: { expiresIn: SESSION.expiresInS, updateAge: SESSION.updateAgeS },
+    session: {
+      expiresIn: SESSION.expiresInS,
+      updateAge: SESSION.updateAgeS,
+      additionalFields: passkeySessionFields,
+    },
     rateLimit: {
       enabled: true,
       storage: "database",
@@ -108,6 +112,12 @@ function createAuth(env: Env) {
       },
       session: {
         create: {
+          before: (_session, ctx) =>
+            Promise.resolve(
+              ctx?.path === "/passkey/verify-authentication"
+                ? { data: { passkeyAuthenticatedAt: Date.now() } }
+                : undefined,
+            ),
           // Every sign-in makes sure the starting grant exists (once per account, by key),
           // so an interrupted sign-up or upgrade is completed by the next sign-in.
           after: async (session) => {
