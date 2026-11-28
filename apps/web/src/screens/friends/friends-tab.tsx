@@ -1,39 +1,17 @@
 "use client";
 
-import { Users } from "lucide-react";
-import { useFormatter, useTranslations } from "use-intl";
-import type { FriendsList } from "@tornika/protocol";
+import { Plus, Users } from "lucide-react";
+import { useTranslations } from "use-intl";
 import { ConnectionBanner } from "@/components/connection-banner";
-import { ListGroup } from "@/components/list-row";
+import { ListGroup, ListRow } from "@/components/list-row";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { useAccount } from "@/features/account/store";
 import { refreshFriends, useFriends } from "@/features/friends/store";
 import { AvatarRing } from "../account/avatar-ring";
 import { useNavigator } from "../navigator";
+import { FriendPresence } from "./friend-presence";
 import { FriendRequests } from "./request-card";
-
-export function FriendPresence({ friend }: { friend: FriendsList["friends"][number] }) {
-  const t = useTranslations("friends");
-  const formatter = useFormatter();
-  const { presence, lastSeenAt } = friend;
-  const details =
-    presence === "online"
-      ? t("online")
-      : presence === "in-match"
-        ? t("inMatch")
-        : lastSeenAt === null
-          ? t("offline")
-          : t("lastSeen", { when: formatter.relativeTime(new Date(lastSeenAt), new Date()) });
-  const color =
-    presence === "online" ? "bg-sage" : presence === "in-match" ? "bg-copper" : "bg-muted";
-  return (
-    <span className="flex items-center gap-1.5 text-small text-muted">
-      <span className={`size-2 shrink-0 rounded-full ${color}`} aria-hidden />
-      {details}
-    </span>
-  );
-}
 
 export function FriendsTab() {
   const t = useTranslations();
@@ -42,6 +20,7 @@ export function FriendsTab() {
   const unavailable = useFriends((state) => state.unavailable);
   const connection = useFriends((state) => state.connection);
   const openSheet = useNavigator((state) => state.openSheet);
+  const push = useNavigator((state) => state.push);
 
   return (
     <>
@@ -49,6 +28,18 @@ export function FriendsTab() {
         <h1 className="font-display text-h1 leading-[1.1] font-bold">
           {t("screens.friends.title")}
         </h1>
+        {me?.guest === false && (
+          <Button
+            size="sm"
+            className="h-11"
+            aria-label={t("friends.addFriend")}
+            onClick={() => {
+              push({ name: "addFriend" });
+            }}
+          >
+            <Plus aria-hidden /> {t("friends.add")}
+          </Button>
+        )}
       </header>
       {me === null || me.guest ? (
         <Panel highlighted className="grid gap-3 p-4">
@@ -96,15 +87,24 @@ export function FriendsTab() {
                 </h2>
                 <ListGroup>
                   {list.friends.map((friend) => (
-                    <div className="flex items-center gap-3 px-3.5 py-2" key={friend.userId}>
-                      <AvatarRing character={friend.avatar} className="size-11 min-w-11" />
-                      <div className="min-w-0">
-                        <p dir="auto" className="truncate text-body-lg font-semibold">
-                          {friend.username}
-                        </p>
-                        <FriendPresence friend={friend} />
-                      </div>
-                    </div>
+                    <ListRow
+                      key={friend.userId}
+                      icon={
+                        <AvatarRing
+                          character={friend.avatar}
+                          className="size-11 from-surface-2 to-surface-2 p-0"
+                        />
+                      }
+                      title={<bdi className="block truncate">{friend.username}</bdi>}
+                      subtitle={<FriendPresence friend={friend} />}
+                      onClick={() => {
+                        push({
+                          name: "friendProfile",
+                          username: friend.username,
+                          userId: friend.userId,
+                        });
+                      }}
+                    />
                   ))}
                 </ListGroup>
               </section>

@@ -39,3 +39,14 @@ export const friendsListSchema = z.object({
 export const friendQrSchema = z.object({ token: friendQrTokenSchema, expiresAt: z.int() });
 export type FriendsList = z.infer<typeof friendsListSchema>;
 export type PublicUser = z.infer<typeof publicUserSchema>;
+
+export const FRIEND_SEARCH_LIMIT = 8;
+export const friendSearchSchema = z.object({
+  users: z.array(publicUserSchema).max(FRIEND_SEARCH_LIMIT),
+});
+export const publicProfileSchema = publicUserSchema.extend({
+  frame: z.string().nullable(),
+  level: z.int().min(1),
+  wins: z.int().nonnegative(),
+});
+export type PublicProfile = z.infer<typeof publicProfileSchema>;

@@ -14,7 +14,7 @@ const GOOGLE_SIGN_IN = "https://accounts.google.com";
 export const BASE_SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Content-Type-Options": "nosniff",
-  "Permissions-Policy": "microphone=(self), camera=(), geolocation=(), payment=(), usb=()",
+  "Permissions-Policy": "microphone=(self), camera=(self), geolocation=(), payment=(), usb=()",
 };
 
 /**

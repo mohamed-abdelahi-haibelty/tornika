@@ -21,6 +21,8 @@ import {
   createFriendRequest,
   findUser,
   listFriends,
+  publicProfile,
+  searchUsers,
   relationshipRefusal,
   removeFriend,
   setBlock,
@@ -147,6 +149,14 @@ export async function socialRoute(request: Request, env: Env, path: string): Pro
     }
     return Response.json({ ok: true }, { headers });
   }
+  if (path === "/api/users" && method === "GET") {
+    const name = socialUsernameSchema.safeParse(new URL(request.url).searchParams.get("username"));
+    if (!name.success) return socialError("VALIDATION");
+    return Response.json(
+      { users: await searchUsers(db, actor, normalizeUsername(name.data)) },
+      { headers },
+    );
+  }
   const card = /^\/api\/users\/([^/]+)$/.exec(path);
   if (card !== null && method === "GET") {
     let name: string;
@@ -157,15 +167,8 @@ export async function socialRoute(request: Request, env: Env, path: string): Pro
     }
     const username = socialUsernameSchema.safeParse(name);
     if (!username.success) return socialError("VALIDATION");
-    const target = await findUser(db, eq(user.username, normalizeUsername(username.data)));
-    if (
-      target?.card == null ||
-      target.guest ||
-      (await relationshipRefusal(db, actor, target.userId)) === "BLOCKED"
-    ) {
-      return socialError("NOT_FOUND");
-    }
-    return Response.json(target.card, { headers });
+    const details = await publicProfile(db, actor, normalizeUsername(username.data));
+    return details === null ? socialError("NOT_FOUND") : Response.json(details, { headers });
   }
   return socialError("NOT_FOUND");
 }

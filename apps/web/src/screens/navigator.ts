@@ -19,6 +19,8 @@ export type Screen =
   | { name: "about" }
   | { name: "settings" }
   | { name: "editProfile" }
+  | { name: "addFriend" }
+  | { name: "friendProfile"; username: string; userId: string }
   /** `create`: username and a passkey; `choose`: the username after a Google sign-up. */
   | { name: "createAccount"; mode: "create" | "choose" }
   | { name: "privacy" };

@@ -1,4 +1,4 @@
-import { exports } from "cloudflare:workers";
+import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { friendRequestCreatedSchema as requestId } from "../../../packages/protocol/src/index";
 import {
@@ -20,10 +20,10 @@ import {
   testSignIn,
   userIdOf,
 } from "../table/helpers";
+import { createFinishedMatch } from "../factories";
 import { playToTheEnd, seededTable } from "../table/play";
 
-async function account() {
-  const username = `f_${crypto.randomUUID().slice(0, 8)}`;
+async function account(username = `f_${crypto.randomUUID().slice(0, 8)}`) {
   const cookie = sessionCookie(await testSignIn(username, randomIp()));
   return { username, cookie, userId: await userIdOf({ ...guest("x"), cookie }) };
 }
@@ -203,4 +203,32 @@ it("clears the in-match presence after a winner is decided while both players st
   await expect.poll(presence).toMatchObject({ friends: [{ presence: "online" }] });
   for (const client of table.clients) client.socket.close(1000);
   hub.socket.close(1000);
+});
+
+it("searches public usernames by prefix without showing blocks, and returns the card's real wins", async () => {
+  const prefix = `f_${crypto.randomUUID().slice(0, 7)}`;
+  const [actor, found, hidden] = await Promise.all([
+    account(),
+    account(`${prefix}one`),
+    account(`${prefix}two`),
+  ]);
+  await createFinishedMatch(env, [found.userId, hidden.userId]);
+  expect(
+    (await call(hidden.cookie, "POST", "/friends/blocks", { userId: actor.userId })).status,
+  ).toBe(200);
+  const results = await call(actor.cookie, "GET", `/users?username=${prefix.toUpperCase()}`);
+  expect(results.status).toBe(200);
+  expect(await results.json()).toEqual({
+    users: [{ userId: found.userId, username: found.username, avatar: "yuki" }],
+  });
+  const card = await call(actor.cookie, "GET", `/users/${found.username}`);
+  expect(await card.json()).toEqual({
+    userId: found.userId,
+    username: found.username,
+    avatar: "yuki",
+    frame: null,
+    level: 1,
+    wins: 1,
+  });
+  expect((await call(actor.cookie, "GET", `/users/${hidden.username}`)).status).toBe(404);
 });

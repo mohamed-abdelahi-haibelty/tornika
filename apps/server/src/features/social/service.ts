@@ -1,13 +1,14 @@
 import {
   DEFAULT_AVATAR,
+  FRIEND_SEARCH_LIMIT,
   type ErrorCode,
   type FriendsList,
   type PublicUser,
 } from "@tornika/protocol";
-import { and, eq, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, gte, isNull, lt, ne, not, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import type { Db } from "../../lib/db";
 import { user } from "../../lib/db/auth-schema";
-import { friendship, profile, userBlock } from "../../lib/db/schema";
+import { friendship, match, matchPlayer, profile, userBlock } from "../../lib/db/schema";
 import { orderedPair, requestRefusal, responseRefusal } from "./lib/friendship";
 
 const member = (id: string) => or(eq(friendship.userLow, id), eq(friendship.userHigh, id));
@@ -20,7 +21,7 @@ export function pairCondition(a: string, b: string) {
 }
 
 /** Reused inside write preconditions so an interleaved block cannot admit a new request. */
-export function blockedBetween(a: string, b: string) {
+export function blockedBetween(a: string, b: string | SQLWrapper) {
   return sql`EXISTS (
     SELECT 1 FROM ${userBlock}
     WHERE (${userBlock.blockerId} = ${a} AND ${userBlock.blockedId} = ${b})
@@ -62,6 +63,58 @@ export async function findUser(db: Db, by: SQL) {
   return row === undefined
     ? null
     : { guest: row.guest === true, userId: row.userId, card: publicCard(row) };
+}
+
+/** Search uses the normalized username index and returns only a small public result set. */
+export async function searchUsers(db: Db, viewer: string, prefix: string): Promise<PublicUser[]> {
+  const rows = await db
+    .select(publicColumns)
+    .from(user)
+    .leftJoin(profile, eq(profile.userId, user.id))
+    .where(
+      and(
+        gte(user.username, prefix),
+        lt(user.username, prefix + "\uffff"),
+        or(ne(user.isAnonymous, true), isNull(user.isAnonymous)),
+        ne(user.id, viewer),
+        not(blockedBetween(viewer, user.id)),
+      ),
+    )
+    .orderBy(user.username)
+    .limit(FRIEND_SEARCH_LIMIT);
+  return rows.flatMap((row) => {
+    const card = publicCard(row);
+    return card === null ? [] : [card];
+  });
+}
+
+/** Use recorded match wins until progression owns the materialized profile totals. */
+export async function publicProfile(db: Db, viewer: string, username: string) {
+  const [row] = await db
+    .select({
+      ...publicColumns,
+      frame: profile.frameId,
+      level: sql<number>`coalesce(${profile.level}, 1)`,
+      wins: sql<number>`(
+      SELECT count(*) FROM ${matchPlayer}
+      JOIN ${match} ON ${match.id} = ${matchPlayer.matchId}
+      WHERE ${matchPlayer.userId} = ${user.id} AND ${match.status} = 'finished'
+        AND ${matchPlayer.result} = 'won' AND ${matchPlayer.isBot} = 0
+    )`,
+    })
+    .from(user)
+    .leftJoin(profile, eq(profile.userId, user.id))
+    .where(
+      and(
+        eq(user.username, username),
+        or(ne(user.isAnonymous, true), isNull(user.isAnonymous)),
+        not(blockedBetween(viewer, user.id)),
+      ),
+    )
+    .limit(1);
+  if (row === undefined) return null;
+  const card = publicCard(row);
+  return card === null ? null : { ...card, frame: row.frame, level: row.level, wins: row.wins };
 }
 
 type SocialResult<T> = { ok: true; data: T } | { ok: false; code: ErrorCode };

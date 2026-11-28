@@ -83,6 +83,7 @@ async function routeApi(request: Request, env: Env, ref: string): Promise<Respon
     pathname === "/api/invites" ||
     pathname === "/api/friends" ||
     pathname.startsWith("/api/friends/") ||
+    pathname === "/api/users" ||
     pathname.startsWith("/api/users/")
   ) {
     return socialRoute(request, env, pathname);

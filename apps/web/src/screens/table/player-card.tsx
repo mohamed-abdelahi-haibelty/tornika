@@ -6,13 +6,17 @@ import { Flag, MicOff, ShieldBan } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
+import { ListGroup, ListRow } from "@/components/list-row";
 import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { reportPlayer, setPlayerBlock, setPlayerMute } from "@/features/chat/moderation";
+import { refreshFriends } from "@/features/friends/store";
 import { useTableChat } from "@/features/chat/store";
 import { useTable, type Seat } from "@/features/table/store";
 import { avatarSrc, isCharacterKey } from "@/lib/characters";
+import { AvatarRing } from "../account/avatar-ring";
+import { AddFriendButton, PlayerWins, usePublicProfile } from "../friends/player-profile";
 import { useNavigator } from "../navigator";
 
 export function PlayerCardTrigger({
@@ -55,48 +59,82 @@ function usePlayerActions(target: ModerationTarget) {
     const ok = await setPlayerBlock(target, value);
     setBusy(false);
     if (!ok) toast(t("failed"));
+    else if (value) void refreshFriends();
   };
   return { muted, blocked, busy, block };
 }
 
 export function PlayerCard({ target }: { target: ModerationTarget }) {
-  const t = useTranslations("chat");
+  const t = useTranslations();
   const replaceSheet = useNavigator((s) => s.replaceSheet);
   const { muted, blocked, busy, block } = usePlayerActions(target);
+  const avatar = useTable((s) => s.lobby?.seats.at(target.seat)?.avatar) ?? "";
+  const profile = usePublicProfile(target.name, target.userId);
   return (
-    <>
-      <SheetTitle dir="auto">{target.name}</SheetTitle>
-      <Button
-        variant="secondary"
-        onClick={() => {
-          setPlayerMute(target.seat, !muted);
-        }}
-        aria-pressed={muted}
-      >
-        <MicOff aria-hidden />
-        {t(muted ? "unmuteForMe" : "muteForMe")}
-      </Button>
-      <Button
-        variant="secondary"
-        disabled={busy}
-        onClick={() => {
-          void block(!blocked);
-        }}
-        aria-pressed={blocked}
-      >
-        <ShieldBan aria-hidden />
-        {t(blocked ? "unblock" : "block")}
-      </Button>
-      <Button
-        variant="ghost"
-        onClick={() => {
-          replaceSheet({ name: "report", target });
-        }}
-      >
-        <Flag aria-hidden />
-        {t("report")}
-      </Button>
-    </>
+    <div className="grid max-h-[70dvh] gap-3 overflow-y-auto pb-1">
+      <header className="flex flex-wrap items-center gap-3">
+        <AvatarRing character={profile?.avatar ?? avatar} className="size-18" />
+        <div className="min-w-0 grow">
+          <SheetTitle dir="auto" className="truncate">
+            {target.name}
+          </SheetTitle>
+          {profile !== null && (
+            <span className="num rounded-full border border-line-2 px-2.5 text-small">
+              {t("account.profile.level", { level: profile.level })}
+            </span>
+          )}
+        </div>
+        {target.userId !== null && !blocked && (
+          <AddFriendButton player={{ userId: target.userId, username: target.name, avatar }} />
+        )}
+      </header>
+      {profile !== null && !blocked && <PlayerWins wins={profile.wins} />}
+      <ListGroup>
+        {profile !== null && !blocked && (
+          <ListRow
+            title={t("friends.profile")}
+            chevron
+            onClick={() => {
+              const navigator = useNavigator.getState();
+              navigator.closeSheet();
+              navigator.push({
+                name: "friendProfile",
+                username: profile.username,
+                userId: profile.userId,
+              });
+            }}
+          />
+        )}
+        <ListRow
+          icon={<MicOff aria-hidden />}
+          title={t(muted ? "chat.unmuteForMe" : "chat.muteForMe")}
+          chevron
+          onClick={() => {
+            setPlayerMute(target.seat, !muted);
+          }}
+          aria-pressed={muted}
+        />
+        <ListRow
+          icon={<ShieldBan aria-hidden />}
+          title={t(blocked ? "chat.unblock" : "chat.block")}
+          chevron
+          disabled={busy}
+          onClick={() => {
+            void block(!blocked);
+          }}
+          aria-pressed={blocked}
+        />
+        <ListRow
+          icon={<Flag aria-hidden />}
+          title={t("chat.report")}
+          destructive
+          chevron
+          onClick={() => {
+            replaceSheet({ name: "report", target });
+          }}
+        />
+      </ListGroup>
+    </div>
   );
 }
 

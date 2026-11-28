@@ -13,6 +13,8 @@ import { directionOf } from "@/lib/locale";
 import { reportTelemetry } from "@/lib/telemetry";
 import { bindAndroidBack } from "./android-back";
 import { CharacterScreen } from "./character-screen";
+import { FriendProfileScreen } from "./friends/player-profile";
+import { AddFriendScreen } from "./friends/add-friend-screen";
 import { HomeScreen } from "./home/home-screen";
 import { LanguageScreen } from "./language-screen";
 import { type Screen, topEntry, useNavigator } from "./navigator";
@@ -46,6 +48,10 @@ function renderScreen(screen: Screen) {
       return <AboutScreen />;
     case "settings":
       return <SettingsScreen />;
+    case "friendProfile":
+      return <FriendProfileScreen username={screen.username} userId={screen.userId} />;
+    case "addFriend":
+      return <AddFriendScreen />;
     case "editProfile":
       return <EditProfileScreen />;
     case "createAccount":
