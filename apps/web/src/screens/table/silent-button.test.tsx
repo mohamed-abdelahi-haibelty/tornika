@@ -34,7 +34,7 @@ it("mutes the captured microphone and effects, and opens chat with focus request
     getUserMedia: vi.fn().mockResolvedValue({ getAudioTracks: () => [track] }),
   };
   vi.stubGlobal("navigator", { mediaDevices });
-  receiveTableVoice({ type: "welcome", protocol: "4.1.0", seat: 0, role: "player" });
+  receiveTableVoice({ type: "welcome", protocol: "4.3.0", seat: 0, role: "player" });
   await requestTableMicrophone();
   render(
     <IntlProvider locale="en" messages={en} timeZone="UTC">

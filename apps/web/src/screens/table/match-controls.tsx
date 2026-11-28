@@ -25,7 +25,8 @@ import { useI18n } from "@/lib/i18n-store";
 import { useMotion } from "@/lib/use-motion";
 import { cn } from "@/lib/utils";
 import { goHome } from "../start";
-import { CardBacks, seated } from "./seat-parts";
+import { MissionsDone, ProgressMoments, XpResult } from "./match-progress";
+import { CardBacks, seatBack, seated } from "./seat-parts";
 
 /** P16: Leave on purpose. The seat goes to the bot; this device forgets it; then Home. */
 async function leaveTable(): Promise<void> {
@@ -177,6 +178,7 @@ export function ResultsPanel({
         ? null
         : t("goodGame");
 
+  const progress = useTable((state) => state.progress);
   const voted = votedAt !== null && votedAt === version;
   const stake = typeof lobby.settings.stake === "number" ? lobby.settings.stake : 0;
   // P25: a winner's net is +stake (their stake back plus one opponent's), a loser's −stake.
@@ -214,7 +216,17 @@ export function ResultsPanel({
           {subtitle}
         </p>
       )}
-      {net !== null && <CoinResult net={net} motion={motion} />}
+      {(net !== null || progress !== null) && (
+        <div className="flex items-center justify-center gap-5">
+          {net !== null && <CoinResult net={net} motion={motion} />}
+          {net !== null && progress !== null && (
+            <span aria-hidden className="h-12 w-px bg-line-2" />
+          )}
+          {progress !== null && <XpResult progress={progress} />}
+        </div>
+      )}
+      {progress !== null && <MissionsDone progress={progress} />}
+      {progress !== null && <ProgressMoments progress={progress} />}
       <h3 className="mt-2 text-small tracking-wider text-muted uppercase">{t("hands")}</h3>
       <ul className="flex flex-col gap-2">
         {others.map((seat) => (
@@ -229,7 +241,11 @@ export function ResultsPanel({
             <span dir="auto" className="flex-1 text-body">
               {nameOf(seat)}
             </span>
-            <CardBacks count={view.handCounts[seat] ?? 0} size="seat-top" />
+            <CardBacks
+              back={seatBack(lobby, seat)}
+              count={view.handCounts[seat] ?? 0}
+              size="seat-top"
+            />
           </li>
         ))}
       </ul>

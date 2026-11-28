@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { Card } from "@/features/table/components/card";
+import { CARD_BACKS, type CardBack } from "@/features/table/deck";
 import type { Lobby, Seat } from "@/features/table/store";
 import { type avatarSrc, isCharacterKey } from "@/lib/characters";
 import { cn } from "@/lib/utils";
@@ -9,9 +10,12 @@ export function CardBacks({
   count,
   size,
   revealDelays,
+  back = "classic",
 }: {
   count: number;
   size: "seat-top" | "seat-side";
+  /** The seat's equipped card back (P35). */
+  back?: CardBack;
   /** While the deal plays: ms until each back lands, so the seat fills one card at a time. */
   revealDelays?: readonly number[] | undefined;
 }) {
@@ -23,7 +27,7 @@ export function CardBacks({
           return (
             <Card
               key={index}
-              back="classic"
+              back={back}
               size={size}
               {...(reveal !== undefined && {
                 className: "tk-anim tk-reveal",
@@ -47,6 +51,12 @@ export interface Seated {
   seat: Seat;
   name: string;
   character: Parameters<typeof avatarSrc>[0];
+}
+
+/** The card back a seat's player equipped (P35): `back-midnight` shows as `midnight`. */
+export function seatBack(lobby: Lobby, seat: Seat): CardBack {
+  const id = lobby.seats[seat]?.cardBack ?? "back-classic";
+  return CARD_BACKS.find((back) => `back-${back}` === id) ?? "classic";
 }
 
 export function seated(lobby: Lobby, seat: Seat): Seated {

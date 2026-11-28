@@ -66,6 +66,14 @@
     "apps/server/src",
     "scripts/deploy.ts"
   ],
+  "tests/e2e/leaderboard.spec.ts": [
+    "apps/web/src/screens/home",
+    "apps/web/src/features/leaderboard",
+    "apps/web/src/i18n",
+    "apps/server/src/features/leaderboard",
+    "apps/server/src/features/progression",
+    "packages/protocol/src"
+  ],
   "tests/e2e/lobby.spec.ts": [
     "apps/web/src/screens",
     "apps/web/src/features/table",
@@ -96,6 +104,15 @@
     "packages/protocol/src"
   ],
   "tests/e2e/prod.spec.ts": [],
+  "tests/e2e/progress.spec.ts": [
+    "apps/web/src/screens",
+    "apps/web/src/features/progression",
+    "apps/web/src/features/table",
+    "apps/web/src/i18n",
+    "apps/server/src/features/progression",
+    "apps/server/src/durable",
+    "packages/protocol/src"
+  ],
   "tests/e2e/push.spec.ts": [
     "apps/web/src/features/push",
     "apps/web/src/features/pwa",
@@ -116,6 +133,16 @@
     "apps/web/src/screens",
     "apps/web/src/features/table",
     "apps/server/src/features/matchmaking",
+    "apps/server/src/durable",
+    "packages/protocol/src"
+  ],
+  "tests/e2e/shop.spec.ts": [
+    "apps/web/src/screens/home",
+    "apps/web/src/screens/account",
+    "apps/web/src/screens/table",
+    "apps/web/src/features/shop",
+    "apps/web/src/i18n",
+    "apps/server/src/features/shop",
     "apps/server/src/durable",
     "packages/protocol/src"
   ],

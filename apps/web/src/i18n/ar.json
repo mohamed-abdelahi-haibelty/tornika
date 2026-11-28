@@ -40,9 +40,7 @@
       "emptyBody": "ستملأ المباريات المنتهية ترتيب هذا الأسبوع."
     },
     "shop": {
-      "title": "المتجر",
-      "emptyTitle": "لا شيء للبيع بعد",
-      "emptyBody": "ستظهر هنا ظهور الأوراق والإطارات."
+      "title": "المتجر"
     },
     "profile": {
       "title": "ملفي"
@@ -282,7 +280,6 @@
       "save": "حفظ",
       "character": "الشخصية",
       "frame": "الإطار",
-      "defaultFrame": "الإطار النحاسي",
       "language": "اللغة",
       "saved": "حُفظ الملف."
     },
@@ -339,8 +336,42 @@
     }
   },
   "shop": {
-    "owned": "تملك هذا العنصر بالفعل.",
-    "locked": "هذا العنصر مقفل."
+    "owned": "أنت تملك هذا بالفعل.",
+    "locked": "هذا العنصر مقفل.",
+    "categories": {
+      "cardBack": "ظهور الورق",
+      "frame": "الإطارات",
+      "tables": "الطاولات",
+      "stickers": "الملصقات"
+    },
+    "equipped": "مُجهَّز",
+    "equip": "تجهيز",
+    "level": "المستوى {level}",
+    "buyNamed": "اشترِ {item} بـ {price}",
+    "items": {
+      "back-classic": "تورنيكا الكلاسيكي",
+      "back-midnight": "منتصف الليل",
+      "back-sage": "المريمية",
+      "back-ember": "الجمر",
+      "frame-copper": "النحاسي",
+      "frame-sage": "المريمية",
+      "frame-night": "الليل",
+      "frame-gold": "الذهبي"
+    },
+    "titleBack": "ظهر الورق: {item}",
+    "titleFrame": "الإطار: {item}",
+    "price": "السعر",
+    "balanceAfter": "الرصيد بعد الشراء",
+    "needMore": "تحتاج {amount} عملة إضافية.",
+    "buyFor": "اشترِ بـ {price}",
+    "toWallet": "إلى المحفظة",
+    "close": "إغلاق",
+    "bought": "{item} أصبح لك.",
+    "equipNow": "جهّزه الآن",
+    "soonTitle": "قريبًا",
+    "soonBody": "الطاولات الجديدة وحزم الملصقات تصل مع رسومها.",
+    "signInTitle": "سجّل الدخول للتسوق",
+    "signInBody": "ظهور الورق والإطارات تُشترى بعملاتك."
   },
   "chat": {
     "muted": "أنت مكتوم حتى {until, time, short}.",
@@ -739,5 +770,71 @@
     "language": "اللغة",
     "howToPlay": "طريقة اللعب",
     "settings": "الإعدادات"
+  },
+  "progress": {
+    "level": "المستوى {level}",
+    "xpOf": "{into} / {next} XP",
+    "xp": "XP",
+    "xpGained": "+{xp}",
+    "levelChange": "المستوى {from} ← {to}",
+    "levelSame": "المستوى {level}",
+    "wins": "الانتصارات",
+    "winRate": "نسبة الفوز",
+    "percent": "{rate}%",
+    "biggestPot": "أكبر رهان",
+    "winsCount": "{wins} انتصار",
+    "badgesTitle": "الشارات",
+    "achievementsTitle": "الإنجازات",
+    "noBadges": "لا شارات بعد.",
+    "locked": "لم تُفتح بعد",
+    "done": "تمّت",
+    "missionsScreen": "المهام والشارات",
+    "today": "اليوم",
+    "todaysMissions": "مهام اليوم",
+    "newInHours": "مهام جديدة بعد {hours} س",
+    "newInMinutes": "مهام جديدة بعد {minutes} د",
+    "missionComplete": "اكتملت المهمة: {mission}",
+    "practiceNote": "مباريات التدريب ضد الروبوتات لا تُحتسب أبدًا في المهام ولا في نقاط الخبرة.",
+    "levelUp": "ترقية المستوى",
+    "unlocked": "فُتح: {item}",
+    "unlockedBody": "جهّزه من ملفك الشخصي أو من المتجر.",
+    "continue": "متابعة",
+    "badgeUnlocked": "شارة جديدة: {badge}",
+    "missions": {
+      "valet_win": "اربح بالـ Valet كآخر ورقة",
+      "counter_ace": "صُدّ هجوم آس",
+      "play_3": "العب 3 مباريات",
+      "win_2": "اربح مباراتين",
+      "staked_finish": "أنهِ مباراة برهان",
+      "win_2v2": "اربح مباراة 2 ضد 2"
+    },
+    "badges": {
+      "first_win": "أول فوز",
+      "wins_10": "10 انتصارات",
+      "wins_100": "100 انتصار",
+      "four_aces": "نجا من 4 آسات",
+      "big_table": "طاولة 100,000",
+      "streak_7": "سلسلة 7 أيام",
+      "friends_10": "10 أصدقاء"
+    },
+    "items": {
+      "frame-sage": "إطار المريمية",
+      "back-midnight": "ظهر منتصف الليل",
+      "frame-night": "إطار الليل",
+      "frame-gold": "الإطار الذهبي"
+    },
+    "later": "لاحقًا"
+  },
+  "leaderboard": {
+    "weekly": "هذا الأسبوع",
+    "alltime": "كل الانتصارات",
+    "global": "عالمي",
+    "friends": "الأصدقاء",
+    "weeklyHint": "العملات المربوحة · يُصفَّر كل اثنين",
+    "alltimeHint": "الانتصارات في المباريات المكتملة",
+    "you": "أنت",
+    "yourRank": "ترتيبك",
+    "hiddenNote": "أنت مخفي من الترتيب. يمكنك تغيير ذلك من الإعدادات.",
+    "showMe": "أظهرني في الترتيب"
   }
 }

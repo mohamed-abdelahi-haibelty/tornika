@@ -102,6 +102,7 @@ export function receiveChat(message: TableServerMessage, viewer: Seat | null): v
     case "voice.muted":
     case "voice.silent":
     case "voice.away":
+    case "progress":
       return;
   }
 }

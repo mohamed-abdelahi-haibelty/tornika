@@ -1,4 +1,5 @@
 import type { ErrorCode, ModerationTarget, PublicUser } from "@tornika/protocol";
+import type { ShopItemId } from "@tornika/protocol/config";
 import { create } from "zustand";
 
 /** The Home tabs, in tab-bar order. */
@@ -20,6 +21,7 @@ export type Screen =
   | { name: "about" }
   | { name: "settings" }
   | { name: "editProfile" }
+  | { name: "missions" }
   | { name: "addFriend" }
   | { name: "friendProfile"; username: string; userId: string }
   /** `create`: username and a passkey; `choose`: the username after a Google sign-up. */
@@ -43,6 +45,7 @@ export type Sheet =
   | { name: "chat"; focusComposer?: boolean }
   | { name: "signIn" }
   | { name: "wallet" }
+  | { name: "buyItem"; itemId: ShopItemId }
   | { name: "transfer"; to: PublicUser };
 
 /** A screen on the stack; `key` is unique, so a screen's state resets when it is re-pushed. */

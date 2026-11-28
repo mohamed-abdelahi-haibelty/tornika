@@ -66,8 +66,10 @@ test.describe("app shell", { tag: "@smoke" }, () => {
       if (tab === "friends") {
         await expect(page.getByText(fr.friends.signIn)).toBeVisible();
         await expect(page.getByRole("button", { name: fr.account.signIn.button })).toBeVisible();
-      } else if (tab === "leaderboard" || tab === "shop") {
-        await expect(page.getByText(fr.screens[tab].emptyTitle)).toBeVisible();
+      } else if (tab === "leaderboard") {
+        await expect(page.getByRole("tab", { name: fr.leaderboard.weekly })).toBeVisible();
+      } else if (tab === "shop") {
+        await expect(page.getByText(fr.shop.signInTitle)).toBeVisible();
       }
       expect(page.url()).toBe(url);
     }

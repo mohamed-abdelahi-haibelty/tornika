@@ -11,6 +11,7 @@ import { useQuickPlay } from "@/features/quick-play/store";
 import { presentationOf } from "@/lib/errors";
 import { SignInSheet } from "./account/sign-in-sheet";
 import { InviteFriendsSheet } from "./friends/invites";
+import { BuyItemSheet } from "./home/item-preview";
 import { JoinSheet } from "./home/join-sheet";
 import { NewTableSheet } from "./home/new-table-sheet";
 import { type Sheet as SheetEntry, useNavigator } from "./navigator";
@@ -69,6 +70,8 @@ function renderSheet(sheet: Exclude<SheetEntry, { name: "transfer" | "pushNotifi
       return <SignInSheet />;
     case "wallet":
       return <WalletSheet />;
+    case "buyItem":
+      return <BuyItemSheet itemId={sheet.itemId} />;
   }
 }
 

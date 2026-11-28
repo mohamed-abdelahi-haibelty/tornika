@@ -10,6 +10,7 @@
 import type { BotMemory, GameState, Mode, Seat } from "@tornika/engine";
 import { AVATARS, DEFAULT_AVATAR } from "@tornika/protocol/config";
 import { z } from "zod";
+import type { MatchFacts } from "../features/progression/lib/match-facts";
 import type { TableStatus } from "../features/table/lib/lobby";
 import { voiceStateSchema, type VoiceState } from "../features/voice/broker";
 import type { SeatState } from "../features/table/lib/seat-state";
@@ -43,11 +44,27 @@ const gameStateSchema = z.strictObject({
 
 const memorySchema = z.object({ seenAces: z.array(suitSchema) }) satisfies z.ZodType<BotMemory>;
 
-/** Counters for the one summary log line per finished match. */
+const factsSchema = z.object({
+  seats: z.array(
+    z.object({
+      countered: z.int().min(0),
+      survivedFourAces: z.boolean(),
+      wonWithValet: z.boolean(),
+    }),
+  ),
+  chain: z.object({ aces: z.int().min(1), by: z.array(z.int().min(0).max(3)) }).nullable(),
+  lastPlayed: z.array(z.int().min(0).max(51).nullable()),
+}) satisfies z.ZodType<MatchFacts>;
+
+/**
+ * Counters for the one summary log line per finished match, and the per-seat facts that
+ * missions and achievements read at the end (missing in snapshots stored before them).
+ */
 const statsSchema = z.object({
   actions: z.int().min(0),
   botTurns: z.int().min(0),
   reconnects: z.int().min(0),
+  facts: factsSchema.optional(),
 });
 export type MatchStats = z.infer<typeof statsSchema>;
 
@@ -376,7 +393,10 @@ export class TableStorage {
   }
 
   /** How the seat's player appears, refreshed when they come back (a guest may have signed up). */
-  setSeatAppearance(seat: Seat, who: { name: string; avatar: string; guest: boolean }): void {
+  setSeatAppearance(
+    seat: Seat,
+    who: { name: string; avatar: string; guest: boolean; frame: string; cardBack: string },
+  ): void {
     this.sql.exec(
       "UPDATE seats SET name = ?, avatar = ?, guest = ? WHERE seat = ?",
       who.name,
@@ -384,6 +404,35 @@ export class TableStorage {
       who.guest ? 1 : 0,
       seat,
     );
+    this.setLook(seat, who);
+  }
+
+  /**
+   * The equipped frame and card back per seat (P35). Its own table, created on first use,
+   * so tables stored before it existed keep working.
+   */
+  private ensureLooks(): void {
+    this.sql.exec(
+      "CREATE TABLE IF NOT EXISTS looks (seat INTEGER PRIMARY KEY, frame TEXT NOT NULL, card_back TEXT NOT NULL)",
+    );
+  }
+
+  setLook(seat: Seat, look: { frame: string; cardBack: string }): void {
+    this.ensureLooks();
+    this.sql.exec(
+      "INSERT OR REPLACE INTO looks (seat, frame, card_back) VALUES (?, ?, ?)",
+      seat,
+      look.frame,
+      look.cardBack,
+    );
+  }
+
+  looks(): Map<number, { frame: string; cardBack: string }> {
+    this.ensureLooks();
+    const rows = z
+      .array(z.object({ seat: z.number(), frame: z.string(), card_back: z.string() }))
+      .parse(this.sql.exec("SELECT seat, frame, card_back FROM looks").toArray());
+    return new Map(rows.map((r) => [r.seat, { frame: r.frame, cardBack: r.card_back }]));
   }
 
   removeSeat(seat: Seat): void {

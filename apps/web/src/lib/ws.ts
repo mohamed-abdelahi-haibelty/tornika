@@ -252,6 +252,7 @@ export class TableSocket {
       case "voice.silent":
       case "voice.away":
       case "voice.muted":
+      case "progress":
         break;
     }
     this.options.onMessage(message);

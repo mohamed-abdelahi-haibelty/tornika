@@ -6,6 +6,8 @@ import { CoinAmount, CoinIcon, formatCoins } from "@/components/coin-amount";
 import { WalletChip } from "@/components/wallet-chip";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { MissionList } from "@/features/progression/components/mission-list";
+import { loadProgress, useProgress } from "@/features/progression/store";
 import { claim, loadWallet, useWallet } from "@/features/wallet/store";
 import { useI18n } from "@/lib/i18n-store";
 import { cn } from "@/lib/utils";
@@ -68,8 +70,9 @@ export function HomeWalletChip() {
 }
 
 /**
- * The daily greeting (P23): on the first launch of a UTC day, while today's bonus is
- * unclaimed, the bonus and its streak, collected in one tap. Closing it is one tap too.
+ * The daily greeting (P23, P31): on the first launch of a UTC day, while today's bonus is
+ * unclaimed, the bonus and its streak with today's missions, collected in one tap.
+ * Closing it is one tap too.
  */
 export function DailyGreeting({ greeting, name }: { greeting: string; name: string }) {
   const t = useTranslations("wallet");
@@ -78,6 +81,12 @@ export function DailyGreeting({ greeting, name }: { greeting: string; name: stri
   const presentError = usePresentError();
   const [open, setOpen] = useState(() => !greetedToday());
   const [busy, setBusy] = useState(false);
+  const tp = useTranslations("progress");
+  const progress = useProgress((state) => state.progress);
+  const showing = bonus !== null && bonus.available && open;
+  useEffect(() => {
+    if (showing) void loadProgress();
+  }, [showing]);
 
   if (bonus === null || !bonus.available || !open) return null;
 
@@ -120,6 +129,14 @@ export function DailyGreeting({ greeting, name }: { greeting: string; name: stri
             />
           ))}
         </ol>
+        {progress !== null && (
+          <section className="mt-3 flex flex-col gap-3">
+            <h3 className="text-small tracking-wider text-muted uppercase">
+              {tp("todaysMissions")}
+            </h3>
+            <MissionList missions={progress.missions} reward={progress.missions[0]?.reward ?? 0} />
+          </section>
+        )}
         <Button
           disabled={busy}
           className="mt-3 w-full"

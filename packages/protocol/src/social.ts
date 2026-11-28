@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { NAMES } from "./config";
+import { ACHIEVEMENT_KEYS, NAMES } from "./config";
 import { publicUserSchema, tableCodeSchema } from "./hub";
 
 export const socialUserIdSchema = publicUserSchema.shape.userId;
@@ -48,5 +48,10 @@ export const publicProfileSchema = publicUserSchema.extend({
   frame: z.string().nullable(),
   level: z.int().min(1),
   wins: z.int().nonnegative(),
+  /** Whole percent of finished human matches won; `null` before the first one. */
+  winRate: z.int().min(0).max(100).nullable(),
+  biggestPot: z.int().nonnegative(),
+  /** Unlocked achievements, in badge order. */
+  badges: z.array(z.enum(ACHIEVEMENT_KEYS)),
 });
 export type PublicProfile = z.infer<typeof publicProfileSchema>;

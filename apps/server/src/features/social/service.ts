@@ -8,8 +8,10 @@ import {
 import { and, eq, gte, isNull, lt, ne, not, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import type { Db } from "../../lib/db";
 import { user } from "../../lib/db/auth-schema";
-import { friendship, match, matchPlayer, profile, userBlock } from "../../lib/db/schema";
+import { ACHIEVEMENT_KEYS } from "@tornika/protocol/config";
+import { achievementUnlock, friendship, profile, userBlock } from "../../lib/db/schema";
 import { orderedPair, requestRefusal, responseRefusal } from "./lib/friendship";
+import { friendsAchievement } from "../progression/unlock";
 
 const member = (id: string) => or(eq(friendship.userLow, id), eq(friendship.userHigh, id));
 const otherUser = (id: string) =>
@@ -92,19 +94,19 @@ export async function searchUsers(db: Db, viewer: string, prefix: string): Promi
   });
 }
 
-/** Use recorded match wins until progression owns the materialized profile totals. */
+/**
+ * Another player's public profile (P33): the public card, frame, level, wins, win rate,
+ * biggest pot and badges. Nothing private (email, coins, history) is selected.
+ */
 export async function publicProfile(db: Db, viewer: string, username: string) {
   const [row] = await db
     .select({
       ...publicColumns,
       frame: profile.frameId,
       level: sql<number>`coalesce(${profile.level}, 1)`,
-      wins: sql<number>`(
-      SELECT count(*) FROM ${matchPlayer}
-      JOIN ${match} ON ${match.id} = ${matchPlayer.matchId}
-      WHERE ${matchPlayer.userId} = ${user.id} AND ${match.status} = 'finished'
-        AND ${matchPlayer.result} = 'won' AND ${matchPlayer.isBot} = 0
-    )`,
+      wins: sql<number>`coalesce(${profile.wins}, 0)`,
+      matchesPlayed: sql<number>`coalesce(${profile.matchesPlayed}, 0)`,
+      biggestPot: sql<number>`coalesce(${profile.biggestPot}, 0)`,
     })
     .from(user)
     .leftJoin(profile, eq(profile.userId, user.id))
@@ -118,7 +120,21 @@ export async function publicProfile(db: Db, viewer: string, username: string) {
     .limit(1);
   if (row === undefined) return null;
   const card = publicCard(row);
-  return card === null ? null : { ...card, frame: row.frame, level: row.level, wins: row.wins };
+  if (card === null) return null;
+  const unlocked = await db
+    .select({ key: achievementUnlock.achievementKey })
+    .from(achievementUnlock)
+    .where(eq(achievementUnlock.userId, row.userId));
+  const held = new Set(unlocked.map((a) => a.key));
+  return {
+    ...card,
+    frame: row.frame,
+    level: row.level,
+    wins: row.wins,
+    winRate: row.matchesPlayed === 0 ? null : Math.round((100 * row.wins) / row.matchesPlayed),
+    biggestPot: row.biggestPot,
+    badges: ACHIEVEMENT_KEYS.filter((key) => held.has(key)),
+  };
 }
 
 type SocialResult<T> = { ok: true; data: T } | { ok: false; code: ErrorCode };
@@ -166,10 +182,13 @@ export async function answerFriendRequest(
     const deleted = await db.delete(friendship).where(pending);
     return { ok: true, data: deleted.meta.changes > 0 ? row.requestedBy : null };
   }
-  const result = await db
-    .update(friendship)
-    .set({ status: "accepted", updatedAt: Date.now() })
-    .where(pending);
+  const now = Date.now();
+  // The 10-friends achievement is checked in the same batch, after the accept.
+  const [result] = await db.batch([
+    db.update(friendship).set({ status: "accepted", updatedAt: now }).where(pending),
+    friendsAchievement(db, row.userLow, now),
+    friendsAchievement(db, row.userHigh, now),
+  ]);
   return { ok: true, data: result.meta.changes > 0 ? row.requestedBy : null };
 }
 

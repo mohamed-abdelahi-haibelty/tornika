@@ -40,9 +40,7 @@
       "emptyBody": "Les parties terminées rempliront le classement de la semaine."
     },
     "shop": {
-      "title": "Boutique",
-      "emptyTitle": "Rien à vendre pour l’instant",
-      "emptyBody": "Les dos de cartes et les cadres apparaîtront ici."
+      "title": "Boutique"
     },
     "profile": {
       "title": "Profil"
@@ -282,7 +280,6 @@
       "save": "Enregistrer",
       "character": "Personnage",
       "frame": "Cadre",
-      "defaultFrame": "Cadre cuivre",
       "language": "Langue",
       "saved": "Profil enregistré."
     },
@@ -340,7 +337,41 @@
   },
   "shop": {
     "owned": "Tu possèdes déjà cet objet.",
-    "locked": "Cet objet est verrouillé."
+    "locked": "Cet objet est verrouillé.",
+    "categories": {
+      "cardBack": "Dos de cartes",
+      "frame": "Cadres",
+      "tables": "Tables",
+      "stickers": "Stickers"
+    },
+    "equipped": "Équipé",
+    "equip": "Équiper",
+    "level": "Niveau {level}",
+    "buyNamed": "Acheter {item} pour {price}",
+    "items": {
+      "back-classic": "Tornika classique",
+      "back-midnight": "Minuit",
+      "back-sage": "Sauge",
+      "back-ember": "Braise",
+      "frame-copper": "Cuivre",
+      "frame-sage": "Sauge",
+      "frame-night": "Nuit",
+      "frame-gold": "Or"
+    },
+    "titleBack": "Dos de carte : {item}",
+    "titleFrame": "Cadre : {item}",
+    "price": "Prix",
+    "balanceAfter": "Solde après",
+    "needMore": "Il te manque {amount} pièces.",
+    "buyFor": "Acheter pour {price}",
+    "toWallet": "Aller au portefeuille",
+    "close": "Fermer",
+    "bought": "{item} est à toi.",
+    "equipNow": "Équiper maintenant",
+    "soonTitle": "Bientôt",
+    "soonBody": "Les nouvelles tables et les packs de stickers arrivent avec leurs illustrations.",
+    "signInTitle": "Connecte-toi pour acheter",
+    "signInBody": "Les dos de cartes et les cadres s’achètent avec tes pièces."
   },
   "chat": {
     "muted": "Tu es en sourdine jusqu’à {until, time, short}.",
@@ -739,5 +770,71 @@
     "language": "Langue",
     "howToPlay": "Comment jouer",
     "settings": "Réglages"
+  },
+  "progress": {
+    "level": "Niveau {level}",
+    "xpOf": "{into} / {next} XP",
+    "xp": "XP",
+    "xpGained": "+{xp}",
+    "levelChange": "Niveau {from} → {to}",
+    "levelSame": "Niveau {level}",
+    "wins": "Victoires",
+    "winRate": "Taux de victoire",
+    "percent": "{rate} %",
+    "biggestPot": "Plus gros pot",
+    "winsCount": "{wins} victoires",
+    "badgesTitle": "Badges",
+    "achievementsTitle": "Succès",
+    "noBadges": "Pas encore de badge.",
+    "locked": "pas encore débloqué",
+    "done": "Terminé",
+    "missionsScreen": "Missions et badges",
+    "today": "Aujourd’hui",
+    "todaysMissions": "Missions du jour",
+    "newInHours": "Nouvelles missions dans {hours} h",
+    "newInMinutes": "Nouvelles missions dans {minutes} min",
+    "missionComplete": "Mission accomplie : {mission}",
+    "practiceNote": "Les parties d’entraînement contre les bots ne comptent jamais pour les missions ni l’XP.",
+    "levelUp": "Niveau supérieur",
+    "unlocked": "Débloqué : {item}",
+    "unlockedBody": "Équipe-le depuis ton profil ou la boutique.",
+    "continue": "Continuer",
+    "badgeUnlocked": "Badge débloqué : {badge}",
+    "missions": {
+      "valet_win": "Gagner avec un Valet en dernière carte",
+      "counter_ace": "Contrer une attaque d’As",
+      "play_3": "Jouer 3 parties",
+      "win_2": "Gagner 2 parties",
+      "staked_finish": "Finir une partie avec mise",
+      "win_2v2": "Gagner une partie en 2c2"
+    },
+    "badges": {
+      "first_win": "Première victoire",
+      "wins_10": "10 victoires",
+      "wins_100": "100 victoires",
+      "four_aces": "Survivant des 4 As",
+      "big_table": "Table à 100 000",
+      "streak_7": "Série de 7 jours",
+      "friends_10": "10 amis"
+    },
+    "items": {
+      "frame-sage": "Cadre sauge",
+      "back-midnight": "Dos Minuit",
+      "frame-night": "Cadre nuit",
+      "frame-gold": "Cadre or"
+    },
+    "later": "Plus tard"
+  },
+  "leaderboard": {
+    "weekly": "Cette semaine",
+    "alltime": "Victoires au total",
+    "global": "Mondial",
+    "friends": "Amis",
+    "weeklyHint": "Pièces gagnées · remise à zéro le lundi",
+    "alltimeHint": "Victoires en parties terminées",
+    "you": "Toi",
+    "yourRank": "Ton rang",
+    "hiddenNote": "Tu es masqué des classements. Modifie-le dans les Réglages.",
+    "showMe": "M’afficher dans les classements"
   }
 }

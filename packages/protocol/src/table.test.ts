@@ -127,6 +127,8 @@ const serverSamples: Record<string, Sample> = {
           bot: false,
           ready: true,
           connected: true,
+          frame: "frame-copper",
+          cardBack: "back-midnight",
         },
         null,
       ],

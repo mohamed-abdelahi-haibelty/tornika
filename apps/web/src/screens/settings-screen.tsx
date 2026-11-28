@@ -10,6 +10,7 @@ import {
   LogOut,
   Smartphone,
   Trash2,
+  Trophy,
   Volume2,
 } from "lucide-react";
 import { useState } from "react";
@@ -24,7 +25,13 @@ import { Switch } from "@/components/ui/switch";
 import { flags, PRODUCT_NAME } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-store";
 import { updateSettings, useSettings } from "@/lib/settings";
-import { addPasskey, signOut, signOutOthers, useAccount } from "@/features/account/store";
+import {
+  addPasskey,
+  saveProfile,
+  signOut,
+  signOutOthers,
+  useAccount,
+} from "@/features/account/store";
 import { DeleteAccountDialog } from "./account/delete-account-dialog";
 import { useAccountAction } from "./account/use-account-action";
 import { goHome } from "./start";
@@ -91,6 +98,19 @@ export function SettingsScreen() {
             className="min-w-0 grow"
           />
         </div>
+        {isAccount && (
+          <div className="flex min-h-14.5 items-center gap-3 px-3.5">
+            <Trophy aria-hidden className="size-5.5 shrink-0 text-ink-2" />
+            <span className="grow text-body-lg font-semibold">{t("leaderboard.showMe")}</span>
+            <Switch
+              aria-label={t("leaderboard.showMe")}
+              checked={me.showOnLeaderboards}
+              onCheckedChange={(showOnLeaderboards) => {
+                void saveProfile({ showOnLeaderboards });
+              }}
+            />
+          </div>
+        )}
         <PushControl settings />
         {iosInstall && (
           <ListRow

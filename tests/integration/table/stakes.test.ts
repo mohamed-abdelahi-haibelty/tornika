@@ -64,6 +64,31 @@ async function balanceOf(who: Guest): Promise<number | null> {
   return getBalance(db, await userIdOf(who));
 }
 
+/**
+ * The balance from stakes and payouts alone, once the match's progress is applied: daily
+ * mission rewards (500 each, which missions depends on the user and day) are left out.
+ */
+async function stakeBalanceOf(who: Guest, matchId: string): Promise<number | null> {
+  const userId = await userIdOf(who);
+  await eventually(async () => {
+    const row = await env.DB.prepare(
+      "SELECT progressed_at FROM match_player WHERE match_id = ? AND user_id = ?",
+    )
+      .bind(matchId, userId)
+      .first<number | null>("progressed_at");
+    return row !== null;
+  });
+  const rewards = await env.DB.prepare(
+    `SELECT coalesce(sum(e.amount), 0) AS total FROM ledger_entry e
+     JOIN ledger_txn t ON t.id = e.txn_id JOIN coin_account a ON a.id = e.account_id
+     WHERE t.kind = 'mission_reward' AND a.user_id = ?`,
+  )
+    .bind(userId)
+    .first<number>("total");
+  const balance = await getBalance(db, userId);
+  return balance === null ? null : balance - (rewards ?? 0);
+}
+
 /** Takes coins away until `who` holds exactly `target`. */
 async function setBalance(who: Guest, target: number): Promise<void> {
   const userId = await userIdOf(who);
@@ -167,8 +192,8 @@ describe("staked tables: escrow and settlement (P25, Key Mechanism 6)", () => {
     const winner = end.winner ?? 0;
     await settled(matchId);
 
-    expect(await balanceOf(players[winner] ?? guest("x"))).toBe(15_000);
-    expect(await balanceOf(players[1 - winner] ?? guest("x"))).toBe(5_000);
+    expect(await stakeBalanceOf(players[winner] ?? guest("x"), matchId)).toBe(15_000);
+    expect(await stakeBalanceOf(players[1 - winner] ?? guest("x"), matchId)).toBe(5_000);
     expect(await accountBalance(escrowAccountId(matchId))).toBe(0);
     await eventually(async () => (await netCoins(matchId)).every((r) => r.result !== null));
     expect(await netCoins(matchId)).toEqual(
@@ -195,7 +220,7 @@ describe("staked tables: escrow and settlement (P25, Key Mechanism 6)", () => {
       await fireAlarm(t.code);
     }
     expect(await payoutTxns(matchId)).toHaveLength(1);
-    expect(await balanceOf(players[winner] ?? guest("x"))).toBe(15_000);
+    expect(await stakeBalanceOf(players[winner] ?? guest("x"), matchId)).toBe(15_000);
     expect(await tableSql(t.code, "SELECT kind FROM stake_jobs")).toEqual([]);
   }, 30_000);
 
@@ -222,8 +247,12 @@ describe("staked tables: escrow and settlement (P25, Key Mechanism 6)", () => {
       await settled(matchId);
       const away = end.winner === 1 ? "won" : "lost";
       outcomes.add(away);
-      expect(await balanceOf(players[1] ?? guest("x"))).toBe(away === "won" ? 11_000 : 9_000);
-      expect(await balanceOf(players[0] ?? guest("x"))).toBe(away === "won" ? 9_000 : 11_000);
+      expect(await stakeBalanceOf(players[1] ?? guest("x"), matchId)).toBe(
+        away === "won" ? 11_000 : 9_000,
+      );
+      expect(await stakeBalanceOf(players[0] ?? guest("x"), matchId)).toBe(
+        away === "won" ? 9_000 : 11_000,
+      );
       await eventually(async () => (await netCoins(matchId)).every((r) => r.result !== null));
       const rows = await netCoins(matchId);
       expect(rows.find((r) => r.seat === 1)).toEqual({

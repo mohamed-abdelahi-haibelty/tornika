@@ -429,6 +429,7 @@ export function receiveTableVoice(message: TableServerMessage): void {
     case "chat.typing":
     case "events":
     case "lobby":
+    case "progress":
     case "snapshot":
       return;
   }

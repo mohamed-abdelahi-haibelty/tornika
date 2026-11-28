@@ -19,6 +19,10 @@ import {
 } from "./features/economy/routes";
 import { reconcile } from "./features/economy/service";
 import { pruneQuickPairs } from "./features/matchmaking/service";
+import { getLeaderboard } from "./features/leaderboard/routes";
+import { getShop, patchEquipped, postPurchase } from "./features/shop/routes";
+import { pruneWeeklyScores } from "./features/leaderboard/service";
+import { getProgressRoute } from "./features/progression/routes";
 import { pushRoute } from "./features/push/routes";
 import { handleHubSocket, socialRoute } from "./features/social/routes";
 import { createTable, handleTableSocket } from "./features/table/routes";
@@ -99,6 +103,26 @@ async function routeApi(request: Request, env: Env, ref: string): Promise<Respon
 
   if (pathname === "/api/push/config" || pathname === "/api/push/subscribe") {
     return pushRoute(request, env, pathname);
+  }
+
+  if (pathname === "/api/shop" && method === "GET") {
+    return getShop(request, env);
+  }
+
+  if (pathname === "/api/shop/purchases" && method === "POST") {
+    return postPurchase(request, env);
+  }
+
+  if (pathname === "/api/profile/equipped" && method === "PATCH") {
+    return patchEquipped(request, env);
+  }
+
+  if (pathname === "/api/leaderboards" && method === "GET") {
+    return getLeaderboard(request, env);
+  }
+
+  if (pathname === "/api/progress" && method === "GET") {
+    return getProgressRoute(request, env);
   }
 
   if (pathname === "/api/wallet" && method === "GET") {
@@ -186,6 +210,7 @@ export async function runDailyJobs(env: Env): Promise<void> {
     const db = getDb(env);
     await reconcile(db);
     await pruneQuickPairs(db, Date.now());
+    await pruneWeeklyScores(db, Date.now());
   } catch (error) {
     logError("daily_jobs_failed", { name: error instanceof Error ? error.name : typeof error });
     throw error;

@@ -21,7 +21,7 @@ export const FLAGS: Readonly<{
   /** Web Push notifications. */
   push: true,
   /** The cosmetics shop. */
-  shop: false,
+  shop: true,
 };
 
 /** Size limits at the boundaries (security-privacy: message limits). */
@@ -96,6 +96,27 @@ export const PROGRESSION = {
   missionReward: 500,
 } as const;
 
+/** The daily mission pool (Interpretation 7); the phone names each with a catalogue key. */
+export const MISSION_KEYS = [
+  "valet_win",
+  "counter_ace",
+  "play_3",
+  "win_2",
+  "staked_finish",
+  "win_2v2",
+] as const;
+
+/** The achievements (Interpretation 9), in badge order. */
+export const ACHIEVEMENT_KEYS = [
+  "first_win",
+  "wins_10",
+  "wins_100",
+  "four_aces",
+  "big_table",
+  "streak_7",
+  "friends_10",
+] as const;
+
 /** Shop prices in coins (Interpretation 10). */
 export const SHOP_PRICES = {
   avatar: 5_000,
@@ -104,6 +125,48 @@ export const SHOP_PRICES = {
   tableTheme: 25_000,
   stickerPack: 5_000,
 } as const;
+
+/**
+ * The cosmetics catalogue (P35, data model: `owned_item`). `free` items everyone owns from
+ * the start (the defaults); `unlockLevel` grants the item free on reaching that level (the
+ * owner's level ladder) and it can be bought before; `requiresLevel` keeps it out of the
+ * shop until then. Table themes and sticker packs wait for their art (owner, 2026-11-28).
+ */
+export const SHOP_ITEM_IDS = [
+  "back-classic",
+  "back-midnight",
+  "back-sage",
+  "back-ember",
+  "frame-copper",
+  "frame-sage",
+  "frame-night",
+  "frame-gold",
+] as const;
+export type ShopItemId = (typeof SHOP_ITEM_IDS)[number];
+export type ShopItemKind = "cardBack" | "frame";
+
+export interface ShopItem {
+  id: ShopItemId;
+  kind: ShopItemKind;
+  price: number;
+  free?: true;
+  unlockLevel?: number;
+  requiresLevel?: number;
+}
+
+export const SHOP_ITEMS: readonly ShopItem[] = [
+  { id: "back-classic", kind: "cardBack", price: 0, free: true },
+  { id: "back-midnight", kind: "cardBack", price: SHOP_PRICES.cardBack, unlockLevel: 10 },
+  { id: "back-sage", kind: "cardBack", price: SHOP_PRICES.cardBack },
+  { id: "back-ember", kind: "cardBack", price: SHOP_PRICES.cardBack, requiresLevel: 55 },
+  { id: "frame-copper", kind: "frame", price: 0, free: true },
+  { id: "frame-sage", kind: "frame", price: SHOP_PRICES.frame, unlockLevel: 5 },
+  { id: "frame-night", kind: "frame", price: SHOP_PRICES.frame, unlockLevel: 15 },
+  { id: "frame-gold", kind: "frame", price: SHOP_PRICES.frame, unlockLevel: 20 },
+];
+
+/** The item worn when nothing else is equipped. */
+export const DEFAULT_ITEMS = { frame: "frame-copper", cardBack: "back-classic" } as const;
 
 /** Timers in milliseconds (P15, P18, P21, Interpretations 3 and 17, security-privacy). */
 export const TIMERS = {

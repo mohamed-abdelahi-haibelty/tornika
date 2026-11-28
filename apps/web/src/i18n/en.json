@@ -40,9 +40,7 @@
       "emptyBody": "Finished matches will fill this week’s board."
     },
     "shop": {
-      "title": "Shop",
-      "emptyTitle": "Nothing for sale yet",
-      "emptyBody": "Card backs and frames will appear here."
+      "title": "Shop"
     },
     "profile": {
       "title": "Profile"
@@ -282,7 +280,6 @@
       "save": "Save",
       "character": "Character",
       "frame": "Frame",
-      "defaultFrame": "Copper frame",
       "language": "Language",
       "saved": "Profile saved."
     },
@@ -340,7 +337,41 @@
   },
   "shop": {
     "owned": "You already own this.",
-    "locked": "This item is locked."
+    "locked": "This item is locked.",
+    "categories": {
+      "cardBack": "Card backs",
+      "frame": "Frames",
+      "tables": "Tables",
+      "stickers": "Stickers"
+    },
+    "equipped": "Equipped",
+    "equip": "Equip",
+    "level": "Level {level}",
+    "buyNamed": "Buy {item} for {price}",
+    "items": {
+      "back-classic": "Tornika classic",
+      "back-midnight": "Midnight",
+      "back-sage": "Sage",
+      "back-ember": "Ember",
+      "frame-copper": "Copper",
+      "frame-sage": "Sage",
+      "frame-night": "Night",
+      "frame-gold": "Gold"
+    },
+    "titleBack": "Card back: {item}",
+    "titleFrame": "Frame: {item}",
+    "price": "Price",
+    "balanceAfter": "Balance after",
+    "needMore": "You need {amount} more coins.",
+    "buyFor": "Buy for {price}",
+    "toWallet": "Go to wallet",
+    "close": "Close",
+    "bought": "{item} is yours.",
+    "equipNow": "Equip now",
+    "soonTitle": "Coming soon",
+    "soonBody": "New tables and sticker packs arrive with their art.",
+    "signInTitle": "Sign in to shop",
+    "signInBody": "Card backs and frames are bought with your coins."
   },
   "chat": {
     "muted": "You’re muted until {until, time, short}.",
@@ -739,5 +770,71 @@
     "language": "Language",
     "howToPlay": "How to play",
     "settings": "Settings"
+  },
+  "progress": {
+    "level": "Level {level}",
+    "xpOf": "{into} / {next} XP",
+    "xp": "XP",
+    "xpGained": "+{xp}",
+    "levelChange": "Level {from} → {to}",
+    "levelSame": "Level {level}",
+    "wins": "Wins",
+    "winRate": "Win rate",
+    "percent": "{rate}%",
+    "biggestPot": "Biggest pot",
+    "winsCount": "{wins} wins",
+    "badgesTitle": "Badges",
+    "achievementsTitle": "Achievements",
+    "noBadges": "No badges yet.",
+    "locked": "not yet unlocked",
+    "done": "Done",
+    "missionsScreen": "Missions & badges",
+    "today": "Today",
+    "todaysMissions": "Today’s missions",
+    "newInHours": "New missions in {hours} h",
+    "newInMinutes": "New missions in {minutes} min",
+    "missionComplete": "Mission complete: {mission}",
+    "practiceNote": "Practice games against bots never count for missions or XP.",
+    "levelUp": "Level up",
+    "unlocked": "Unlocked: {item}",
+    "unlockedBody": "Equip it from your profile or the shop.",
+    "continue": "Continue",
+    "badgeUnlocked": "Badge unlocked: {badge}",
+    "missions": {
+      "valet_win": "Win with a Valet as the last card",
+      "counter_ace": "Counter an Ace attack",
+      "play_3": "Play 3 matches",
+      "win_2": "Win 2 matches",
+      "staked_finish": "Finish a staked match",
+      "win_2v2": "Win a 2v2 match"
+    },
+    "badges": {
+      "first_win": "First win",
+      "wins_10": "10 wins",
+      "wins_100": "100 wins",
+      "four_aces": "Survived 4 Aces",
+      "big_table": "100,000 table",
+      "streak_7": "7-day streak",
+      "friends_10": "10 friends"
+    },
+    "items": {
+      "frame-sage": "Sage frame",
+      "back-midnight": "Midnight card back",
+      "frame-night": "Night frame",
+      "frame-gold": "Gold frame"
+    },
+    "later": "Later"
+  },
+  "leaderboard": {
+    "weekly": "This week",
+    "alltime": "All-time wins",
+    "global": "Global",
+    "friends": "Friends",
+    "weeklyHint": "Coins won · resets Monday",
+    "alltimeHint": "Wins in finished matches",
+    "you": "You",
+    "yourRank": "Your rank",
+    "hiddenNote": "You are hidden from the leaderboards. Change it in Settings.",
+    "showMe": "Show me on leaderboards"
   }
 }

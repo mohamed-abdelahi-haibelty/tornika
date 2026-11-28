@@ -39,11 +39,23 @@ import {
   type TableClientMessage,
   type TableServerMessage,
 } from "@tornika/protocol";
-import { CHAT_HISTORY_BATCH, RATE_LIMITS, TIMERS } from "@tornika/protocol/config";
+import {
+  CHAT_HISTORY_BATCH,
+  DEFAULT_ITEMS,
+  RATE_LIMITS,
+  SHOP_ITEM_IDS,
+  TIMERS,
+} from "@tornika/protocol/config";
 import { z } from "zod";
 import { payouts } from "../features/economy/lib/payout";
 import { getBalance, lock, openEscrow, refundEscrow, settle } from "../features/economy/service";
 import { recordMatchEnd, recordMatchStart } from "../features/matches/service";
+import { emptyFacts, recordFacts } from "../features/progression/lib/match-facts";
+import {
+  applyMatchProgress,
+  progressMessage,
+  type SeatProgress,
+} from "../features/progression/service";
 import {
   checkHostOnly,
   checkReady,
@@ -93,7 +105,15 @@ const attachmentSchema = z.object({
   upgrade: upgradeUserSchema.nullable(),
   /** Set by `hello`; `null` until then. */
   user: z
-    .object({ userId: z.string(), name: z.string(), avatar: z.string(), guest: z.boolean() })
+    .object({
+      userId: z.string(),
+      name: z.string(),
+      avatar: z.string(),
+      guest: z.boolean(),
+      // Sockets attached before cosmetics wear the defaults.
+      frame: z.string().default(DEFAULT_ITEMS.frame),
+      cardBack: z.string().default(DEFAULT_ITEMS.cardBack),
+    })
     .nullable(),
   role: z.enum(["visitor", "player", "spectator"]),
   seat: z.literal([0, 1, 2, 3]).nullable(),
@@ -102,6 +122,18 @@ const attachmentSchema = z.object({
   silent: z.boolean().optional(),
 });
 const VOICE_RESUME_MS = 15_000;
+
+const itemIdSchema = z.enum(SHOP_ITEM_IDS);
+
+/** A seat's equipped frame and card back for the lobby; unknown or missing ones are defaults. */
+function wornItems(look: { frame: string; cardBack: string } | undefined) {
+  const frame = itemIdSchema.safeParse(look?.frame);
+  const cardBack = itemIdSchema.safeParse(look?.cardBack);
+  return {
+    frame: frame.success ? frame.data : DEFAULT_ITEMS.frame,
+    cardBack: cardBack.success ? cardBack.data : DEFAULT_ITEMS.cardBack,
+  };
+}
 
 type Attachment = z.infer<typeof attachmentSchema>;
 type Joined = Attachment & { user: NonNullable<Attachment["user"]> };
@@ -644,6 +676,7 @@ export class TableDO extends DurableObject<Env> {
       tokenHash,
       now: Date.now(),
     });
+    this.store.setLook(message.seat, me.user);
     this.attach(ws, { ...me, role: "player", seat: message.seat });
     this.updateHubSeat(meta.code, me.user, true);
     this.ack(ws, message);
@@ -860,6 +893,17 @@ export class TableDO extends DurableObject<Env> {
     }
   }
 
+  /** What the match did to one player's progress, to that player's own sockets only. */
+  private sendProgress(player: SeatProgress): void {
+    const message = progressMessage(player);
+    for (const socket of this.ctx.getWebSockets()) {
+      const member = this.attachment(socket);
+      if (member.role === "player" && member.user?.userId === player.userId) {
+        this.send(socket, message);
+      }
+    }
+  }
+
   private currentMember(userId: string): Attachment | null {
     for (const socket of this.ctx.getWebSockets()) {
       const member = this.attachment(socket);
@@ -1058,7 +1102,7 @@ export class TableDO extends DurableObject<Env> {
         state,
         memories: state.seats.map((seat) => createBotMemory(project(state, seat))),
         botDueAt,
-        stats: { actions: 0, botTurns: 0, reconnects: 0 },
+        stats: { actions: 0, botTurns: 0, reconnects: 0, facts: emptyFacts(state.seats.length) },
       });
     });
     if (previous !== null) {
@@ -1265,6 +1309,7 @@ export class TableDO extends DurableObject<Env> {
         ...snapshot.stats,
         actions: snapshot.stats.actions + 1,
         botTurns: snapshot.stats.botTurns + (actor.kind === "bot" ? 1 : 0),
+        facts: recordFacts(snapshot.stats.facts ?? emptyFacts(state.seats.length), events),
       },
     };
     this.store.transaction(() => {
@@ -1399,6 +1444,17 @@ export class TableDO extends DurableObject<Env> {
     } catch (error) {
       this.logUnexpected("match_end_record", "finish", error);
     }
+    try {
+      const progressed = await applyMatchProgress(
+        getDb(this.env),
+        meta.matchId,
+        snapshot.stats.facts?.seats ?? [],
+        endedAt,
+      );
+      for (const player of progressed) this.sendProgress(player);
+    } catch (error) {
+      this.logUnexpected("match_progress", "finish", error);
+    }
     logInfo("match_finished", {
       mode: meta.mode,
       durationMs: endedAt - (meta.matchStartedAt ?? endedAt),
@@ -1509,6 +1565,7 @@ export class TableDO extends DurableObject<Env> {
   /** The lobby, to every joined socket (`only` narrows it to one). */
   private sendLobby(meta: TableMeta, only?: WebSocket): void {
     const rows = this.store.seats();
+    const looks = this.store.looks();
     const hostSeat = rows.find((s) => s.userId === meta.hostUserId)?.seat ?? null;
     const message: TableServerMessage = {
       type: "lobby",
@@ -1525,6 +1582,7 @@ export class TableDO extends DurableObject<Env> {
               bot: botPlays(row),
               ready: row.ready,
               connected: row.state === "taken",
+              ...wornItems(looks.get(seat)),
             };
       }),
       spectators: this.spectatorCount(),

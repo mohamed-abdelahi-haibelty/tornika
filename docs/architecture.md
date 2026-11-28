@@ -370,9 +370,38 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   negative transfer entries. An idempotency key is bound to its original sender and
   only a newly posted transfer emits a live receipt.
 
+### Progression, leaderboards and shop
+
+- Pure rules live in `features/progression/lib` (XP and level curve, the daily mission
+  assignment by user and UTC day, mission progress, achievements, and the per-seat
+  match facts collected from engine events), `features/leaderboard/lib` (ISO week,
+  ranking) and `features/shop/lib` (catalogue rules). The catalogue itself is shared
+  with the phone (`SHOP_ITEMS` in the protocol config).
+- At the end of a match the TableDO hands the snapshot's per-seat facts to
+  `applyMatchProgress`. For each human seat that won or lost (not practice, at least two
+  people, accounts only), one guarded D1 batch writes these together: the
+  `match_player.progressed_at` marker, XP, level, match and win counters (guarded on the
+  XP read, retried on a race), mission progress, the 500-coin mission rewards through
+  the ledger (`ledgerSteps`, key `mission:<user>:<day>:<slot>`), level unlocks into
+  `owned_item`, new achievements and the week's `weekly_score`. A repeat for the same
+  match changes nothing. The table then sends that player a `progress` message
+  (protocol 4.2.0).
+- The 7-day streak and 10-friends achievements join the bonus claim and the friend
+  accept batches. `GET /api/progress` returns the level, XP, today's missions and badges.
+- `GET /api/leaderboards` ranks weekly net coins or all-time wins. Global rows are
+  cached at the edge for 60 seconds under a key without user data; the friends scope and
+  the caller's own standing are computed per request. `profile.leaderboard_hidden`
+  removes a player from every board. The daily job deletes weeks older than eight.
+- `POST /api/shop/purchases` posts one ledger transaction per item (key
+  `purchase:<user>:<item>`) with the `owned_item` row in the same batch, guarded so an
+  owned item is never paid for. `PATCH /api/profile/equipped` accepts owned items only.
+  Accounts receive the free defaults at sign-in. The table keeps each seat's equipped
+  frame and card back in a `looks` table and sends them in the lobby seat state
+  (protocol 4.3.0).
+
 ## Planned
 
-- **Tables**: quick play and wider device verification.
+- **Tables**: wider device verification.
 - **Capacity**: counters for every free daily budget; at 80%, spectator audio goes off
   first, then new tables are refused until midnight UTC. Running tables are never cut.
 - **Environments**: local (Miniflare), staging (`tornika-staging.maryass.workers.dev`,

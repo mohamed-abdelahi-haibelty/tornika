@@ -1,15 +1,17 @@
 "use client";
 
-import { LANGUAGES } from "@tornika/protocol/config";
-import { useState } from "react";
+import { LANGUAGES, SHOP_ITEMS } from "@tornika/protocol/config";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { useTranslations } from "use-intl";
+import { useFormatter, useTranslations } from "use-intl";
 import { CharacterPicker } from "@/components/character-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { saveProfile, saveUsername, useAccount } from "@/features/account/store";
+import { equipItem, loadShop, useShop } from "@/features/shop/store";
 import { useI18n } from "@/lib/i18n-store";
+import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/locale";
 import { useNavigator } from "../navigator";
 import { ScreenHeader } from "../screen-header";
@@ -91,17 +93,7 @@ export function EditProfileScreen() {
         <h2 className="text-small tracking-widest text-muted uppercase rtl:tracking-normal">
           {t("account.edit.frame")}
         </h2>
-        <div role="radiogroup" aria-label={t("account.edit.frame")} className="flex gap-3">
-          <button
-            type="button"
-            role="radio"
-            aria-checked
-            aria-label={t("account.edit.defaultFrame")}
-            className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-copper/60"
-          >
-            <AvatarRing character={avatar} className="size-15.5 shadow-glow-copper" />
-          </button>
-        </div>
+        <FramePicker character={avatar} />
       </section>
       <section className="flex flex-col gap-2.5">
         <h2
@@ -126,5 +118,53 @@ export function EditProfileScreen() {
         </ToggleGroup>
       </section>
     </main>
+  );
+}
+
+/**
+ * The frames (P35): owned ones are worn at a tap; the others show their price and open the
+ * shop's buy sheet.
+ */
+function FramePicker({ character }: { character: string }) {
+  const t = useTranslations();
+  const format = useFormatter();
+  const shop = useShop((s) => s.state);
+  const openSheet = useNavigator((s) => s.openSheet);
+  useEffect(() => {
+    void loadShop();
+  }, []);
+  const frames = SHOP_ITEMS.filter((item) => item.kind === "frame");
+  return (
+    <div role="radiogroup" aria-label={t("account.edit.frame")} className="flex flex-wrap gap-3">
+      {frames.map((item) => {
+        const owned = item.free === true || shop?.owned.includes(item.id) === true;
+        const worn = (shop?.equipped.frame ?? "frame-copper") === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role="radio"
+            aria-checked={worn}
+            aria-label={t(`shop.items.${item.id}`)}
+            className="flex flex-col items-center gap-1 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-copper/60"
+            onClick={() => {
+              if (owned) void equipItem("frame", item.id);
+              else openSheet({ name: "buyItem", itemId: item.id });
+            }}
+          >
+            <AvatarRing
+              character={character}
+              frame={item.id}
+              className={cn("size-15.5", worn && "shadow-glow-copper", !owned && "opacity-50")}
+            />
+            {!owned && (
+              <bdi dir="ltr" className="num text-small text-muted">
+                {format.number(item.price)}
+              </bdi>
+            )}
+          </button>
+        );
+      })}
+    </div>
   );
 }
