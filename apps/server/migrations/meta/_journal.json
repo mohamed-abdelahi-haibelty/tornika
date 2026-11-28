@@ -85,6 +85,13 @@
       "when": 1795898228280,
       "tag": "0011_leaderboards",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1795900159806,
+      "tag": "0012_starter_items",
+      "breakpoints": true
     }
   ]
 }
