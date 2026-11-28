@@ -4,6 +4,7 @@ import { readHeldSeat } from "@/features/table/session";
 import { currentGuest } from "@/lib/guest";
 import { useI18n } from "@/lib/i18n-store";
 import { DEFAULT_LOCALE, readStoredLocale } from "@/lib/locale";
+import { browserOnline } from "@/lib/use-online";
 import { type Screen, useNavigator } from "./navigator";
 
 /** The table an invite link points at: `/r/<CODE>`, with `?watch` to watch. */
@@ -58,6 +59,13 @@ export function continueLaunch(): void {
       return;
     }
     goHome();
+    if (
+      location.pathname === "/" &&
+      new URLSearchParams(location.search).has("new-table") &&
+      useNavigator.getState().stack[0]?.screen.name === "home"
+    ) {
+      useNavigator.getState().openSheet({ name: "newTable" });
+    }
     return;
   }
   useNavigator.getState().reset({ name: "table", code: link.code, watch: link.watch });
@@ -71,6 +79,17 @@ export async function startApp(): Promise<void> {
   const stored = readStoredLocale();
   await useI18n.getState().setLocale(stored ?? DEFAULT_LOCALE);
   if (stored !== null) useI18n.setState({ confirmed: true });
+  if (!browserOnline()) {
+    useNavigator.getState().reset({ name: "home", tab: "play" });
+    window.addEventListener(
+      "online",
+      () => {
+        location.reload();
+      },
+      { once: true },
+    );
+    return;
+  }
   // Back from a Google link that belongs to another account: sign in to that one.
   if (await resumeGoogleSignIn().catch(() => false)) return;
   continueLaunch();

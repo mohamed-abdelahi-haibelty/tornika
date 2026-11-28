@@ -48,6 +48,15 @@
       "title": "Profil"
     }
   },
+  "pwa": {
+    "updateTitle": "Une nouvelle version est prête",
+    "updateBody": "Relance pour continuer à jouer avec tes amis.",
+    "updateToast": "Mis à jour — touche pour relancer",
+    "restart": "Relancer",
+    "updateBlocked": "Réessaie après la fin de la partie dans ton autre onglet.",
+    "retry": "Réessayer",
+    "offline": "Hors ligne"
+  },
   "connection": {
     "offlineTitle": "Tu es hors ligne",
     "offlineBody": "Les tables ont besoin d’une connexion. On se reconnecte dès que possible.",

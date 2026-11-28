@@ -7,6 +7,10 @@ const TABLE_ENTRY = new RegExp(
 const STATIC_ASSET =
   /^\/(?:_next\/static\/.+\.(?:js|css|woff2)|(?:brand|cards|characters|icons)\/[^/]+\.(?:svg|png|webp|avif)|manifest\.webmanifest)$/;
 
+export function isAppEntry(pathname: string): boolean {
+  return pathname === "/" || TABLE_ENTRY.test(pathname);
+}
+
 /** Allow only public, queryless export assets. Navigations may fall back to a static shell. */
 export function cacheRoute(
   url: URL,
@@ -17,7 +21,7 @@ export function cacheRoute(
     return "network";
   }
   if (request.mode === "navigate") {
-    return url.pathname === "/" || TABLE_ENTRY.test(url.pathname) ? "shell" : "network";
+    return isAppEntry(url.pathname) ? "shell" : "network";
   }
   return url.search === "" && STATIC_ASSET.test(url.pathname) ? "static" : "network";
 }

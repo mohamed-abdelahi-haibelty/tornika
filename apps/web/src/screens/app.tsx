@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { IntlProvider } from "use-intl";
 import { AppFrame } from "@/components/app-frame";
 import { useAccount } from "@/features/account/store";
+import { UpdateNotice } from "@/features/pwa/update-notice";
 import { connectFriends } from "@/features/friends/store";
 import { Toaster } from "@/components/ui/sonner";
 import { intlLocale } from "@/lib/i18n";
@@ -108,6 +109,7 @@ export function App() {
           <ScreenErrorBoundary key={entry.key} screen={entry.screen.name} onHome={goHome}>
             {renderScreen(entry.screen)}
           </ScreenErrorBoundary>
+          <UpdateNotice atTable={entry.screen.name === "table"} />
         </AppFrame>
         <SheetOutlet />
         <Toaster position="bottom-center" />

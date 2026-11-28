@@ -48,6 +48,15 @@
       "title": "Profile"
     }
   },
+  "pwa": {
+    "updateTitle": "A new version is ready",
+    "updateBody": "Restart to keep playing with your friends.",
+    "updateToast": "Updated — tap to restart",
+    "restart": "Restart",
+    "updateBlocked": "Try again after the match ends in your other tab.",
+    "retry": "Try again",
+    "offline": "Offline"
+  },
   "connection": {
     "offlineTitle": "You’re offline",
     "offlineBody": "Tables need a connection. We’ll reconnect as soon as we can.",

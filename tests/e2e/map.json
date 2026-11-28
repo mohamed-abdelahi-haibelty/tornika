@@ -96,6 +96,14 @@
     "packages/protocol/src"
   ],
   "tests/e2e/prod.spec.ts": [],
+  "tests/e2e/pwa.spec.ts": [
+    "apps/web/src/features/pwa",
+    "apps/web/src/screens",
+    "apps/web/src/app",
+    "apps/web/public",
+    "apps/web/scripts",
+    "scripts/csp-headers.ts"
+  ],
   "tests/e2e/table.spec.ts": [
     "apps/web/src/screens/table",
     "apps/web/src/features/table",

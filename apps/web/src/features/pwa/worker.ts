@@ -1,7 +1,8 @@
 /// <reference lib="webworker" />
 
 import { ExpirationPlugin, Serwist, StaleWhileRevalidate, type PrecacheEntry } from "serwist";
-import { cacheRoute } from "./cache-rules";
+import { cacheRoute, isAppEntry } from "./cache-rules";
+import { CHECK_RESTART, REQUEST_RESTART } from "./update-messages";
 
 declare const self: ServiceWorkerGlobalScope;
 declare const PRECACHE_ENTRIES: PrecacheEntry[];
@@ -45,6 +46,37 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+function canRestart(client: Client): Promise<boolean> {
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    const finish = (allowed: boolean) => {
+      clearTimeout(timeout);
+      port1.close();
+      resolve(allowed);
+    };
+    const timeout = setTimeout(() => {
+      finish(false);
+    }, 2_000);
+    port1.onmessage = (event) => {
+      finish(event.data === true);
+    };
+    client.postMessage(CHECK_RESTART, [port2]);
+  });
+}
+
+async function requestRestart(reply: MessagePort): Promise<void> {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const checks = await Promise.all(
+    windows.filter((client) => isAppEntry(new URL(client.url).pathname)).map(canRestart),
+  );
+  const allowed = checks.every(Boolean);
+  reply.postMessage(allowed);
+  if (allowed) await self.skipWaiting();
+}
+
 self.addEventListener("message", (event) => {
-  if (event.data === "SKIP_WAITING") event.waitUntil(self.skipWaiting());
+  const reply = event.ports[0];
+  if (event.data === REQUEST_RESTART && reply !== undefined) {
+    event.waitUntil(requestRestart(reply));
+  }
 });
