@@ -91,8 +91,11 @@ for (const locale of ["ar", "en"] as const) {
       await tab(t.tabs.profile).click();
       await expectNoViolations(page);
       await page.getByRole("button", { name: t.account.signIn.button }).click();
+      // Sheets load on demand: audit the open sheet, not the moment before it renders.
+      await page.getByRole("dialog").waitFor();
       await expectNoViolations(page);
       await page.getByRole("button", { name: t.account.signIn.create }).click();
+      await page.getByRole("heading", { name: t.account.create.title }).waitFor();
       await expectNoViolations(page);
       const status = await page.evaluate(
         async (name) => (await fetch(`/api/test/sign-in?as=${name}`, { method: "POST" })).status,
@@ -103,9 +106,11 @@ for (const locale of ["ar", "en"] as const) {
       await tab(t.tabs.profile).click();
       await expectNoViolations(page);
       await page.getByRole("button", { name: t.account.profile.edit }).click();
+      await page.getByRole("heading", { name: t.account.edit.title }).waitFor();
       await expectNoViolations(page);
       await page.getByRole("button", { name: t.common.back }).click();
       await page.getByRole("button", { name: t.about.settings }).click();
+      await page.getByRole("heading", { name: t.settings.title }).waitFor();
       await expectNoViolations(page);
     },
   );
