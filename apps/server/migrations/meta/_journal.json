@@ -43,6 +43,13 @@
       "when": 1795819260186,
       "tag": "0005_moderation",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1795857637820,
+      "tag": "0006_friends",
+      "breakpoints": true
     }
   ]
 }

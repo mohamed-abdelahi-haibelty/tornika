@@ -104,6 +104,16 @@ Players can mute, block or report someone from their avatar. Silent mode turns o
 microphone and game sounds and opens the chat keyboard. Holding its toggle also mutes
 incoming voice.
 
+Friends can add each other by username, by scanning a short-lived QR code, or from a
+player card at a table. Requests and invitations arrive as small cards. The Friends
+tab shows online, in a match, and last-seen states. Blocking someone removes the
+friendship and stops new requests and invitations in both directions.
+
+Accepted friends can send each other 100 to 10,000 coins in steps of 100. The sender
+needs an account at least three days old and ten finished matches with other players.
+The daily sending limit is 10,000 coins and resets at UTC midnight. The receiver sees a
+live receipt and both players can see the transfer in their wallet history.
+
 ## Planned
 
 - **The game**: the full Tornika rules enforced by the server, in 1v1 and 2v2; every
@@ -114,9 +124,8 @@ incoming voice.
 - **Accounts**: play at once as a guest, or sign in with Google or a passkey (no password: it cannot be hashed safely within the free plan's CPU limit), and pick a username as a public handle;
   upgrade a guest without losing anything; recovery through the linked Google account
   or passkey, no email.
-- **Friends**: requests by username, QR or from a table; presence; table invites; coin
-  transfers with anti-farming limits; push notifications for invites, requests and
-  transfers.
+- **Notifications**: opt-in push for invites, friend requests and transfers while the
+  app is offline.
 - **Quick play**: matched with strangers by stake tier; a practice game against bots
   when nobody is waiting.
 - **Progression**: XP and levels, daily missions, achievements, weekly and all-time

@@ -61,12 +61,19 @@ const STATUS: Partial<Record<ErrorCode, number>> = {
 };
 
 /** The caller behind the request's session cookie, or `null` without a valid session. */
-export async function getCaller(request: Request, env: Env): Promise<Caller | null> {
+export async function getCaller(
+  request: Request,
+  env: Env,
+): Promise<(Caller & { sessionId: string }) | null> {
   const session = await getAuth(env).api.getSession({ headers: request.headers });
   if (session === null) return null;
   // Plugin fields are typed loosely on the session user: read the flag through a schema.
   const flags = userFlagsSchema.safeParse(session.user);
-  return { userId: session.user.id, isAnonymous: flags.success && flags.data.isAnonymous === true };
+  return {
+    userId: session.user.id,
+    sessionId: session.session.id,
+    isAnonymous: flags.success && flags.data.isAnonymous === true,
+  };
 }
 
 export type Authorized = { ok: true; caller: Caller } | { ok: false; response: Response };

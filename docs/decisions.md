@@ -870,3 +870,26 @@ is available. The unified chat envelope changes the table protocol to 4.0.0.
 Silent mode has its own device preference, so it temporarily overrides game audio
 and the microphone without changing their saved controls. A full-quiet setting
 also mutes incoming voice. Android haptics keep their existing setting.
+
+## 2026-11-28 — Keep live presence in each account's hub
+
+An account can open several hub sockets. The hub tracks those sockets across
+hibernation and writes last seen once when the final one closes. A table-scoped
+presence entry lets a table ending clear only its own seat status. The game socket
+keeps its existing protocol because the new events are on the account hub.
+
+## 2026-11-28 — Sign friend QR codes and scan on the device
+
+Friend QR codes expire after five minutes and carry a signed account ID. They can be
+verified without a lookup table. The app decodes camera frames and uploaded images
+locally, and requests camera access when the player selects Scan. Invites stay on
+Home while another seat is held, so joining through an invite preserves the current
+table's Leave flow.
+
+## 2026-11-28 — Check transfer limits inside the ledger write
+
+The guarded insert checks the current friendship, both directions of blocking and
+the day's outgoing ledger entries. Concurrent requests share the same cap without a
+second spending counter. Retries return the sender's original transaction, and only
+the initial post can emit the receipt. Eligibility uses the existing account creation
+timestamp and finished matches with another human seat.

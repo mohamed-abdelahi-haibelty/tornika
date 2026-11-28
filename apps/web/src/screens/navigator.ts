@@ -1,4 +1,4 @@
-import type { ErrorCode, ModerationTarget } from "@tornika/protocol";
+import type { ErrorCode, ModerationTarget, PublicUser } from "@tornika/protocol";
 import { create } from "zustand";
 
 /** The Home tabs, in tab-bar order. */
@@ -19,6 +19,8 @@ export type Screen =
   | { name: "about" }
   | { name: "settings" }
   | { name: "editProfile" }
+  | { name: "addFriend" }
+  | { name: "friendProfile"; username: string; userId: string }
   /** `create`: username and a passkey; `choose`: the username after a Google sign-up. */
   | { name: "createAccount"; mode: "create" | "choose" }
   | { name: "privacy" };
@@ -29,12 +31,14 @@ export type Sheet =
   | { name: "newTable" }
   | { name: "join" }
   | { name: "invite" }
+  | { name: "inviteFriends"; code: string }
   | { name: "tableSettings" }
   | { name: "voice" }
   | { name: "playerCard" | "report" | "reported"; target: ModerationTarget }
   | { name: "chat"; focusComposer?: boolean }
   | { name: "signIn" }
-  | { name: "wallet" };
+  | { name: "wallet" }
+  | { name: "transfer"; to: PublicUser };
 
 /** A screen on the stack; `key` is unique, so a screen's state resets when it is re-pushed. */
 export interface StackEntry {

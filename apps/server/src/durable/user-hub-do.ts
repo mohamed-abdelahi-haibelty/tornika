@@ -1,0 +1,192 @@
+import { DurableObject } from "cloudflare:workers";
+import {
+  decode,
+  encode,
+  hubClientMessageSchema,
+  isSupportedProtocol,
+  PROTOCOL_VERSION,
+  type ErrorCode,
+  type HubServerMessage,
+  type Presence,
+} from "@tornika/protocol";
+import { and, eq, gt, isNull, lt, or } from "drizzle-orm";
+import { z } from "zod";
+import { HUB_SESSION_HEADER, HUB_USER_HEADER, notifyHub } from "../features/social/hub";
+import { acceptedFriendIds } from "../features/social/service";
+import { getDb } from "../lib/db";
+import { session } from "../lib/db/auth-schema";
+import { profile } from "../lib/db/schema";
+import { logError } from "../lib/log";
+
+const attachmentSchema = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("pending"), userId: z.string(), sessionId: z.string() }),
+  z.object({ state: z.literal("ready"), userId: z.string() }),
+  z.object({ state: z.literal("closed") }),
+]);
+
+export class UserHubDO extends DurableObject<Env> {
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS seated (code TEXT PRIMARY KEY)");
+    ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS connection (id INTEGER PRIMARY KEY)");
+  }
+
+  override fetch(request: Request): Response {
+    const userId = request.headers.get(HUB_USER_HEADER);
+    const sessionId = request.headers.get(HUB_SESSION_HEADER);
+    if (userId === null || sessionId === null) return new Response(null, { status: 403 });
+    const { 0: client, 1: server } = new WebSocketPair();
+    server.serializeAttachment({ state: "pending", userId, sessionId });
+    this.ctx.acceptWebSocket(server);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
+    const pending = attachmentSchema.parse(ws.deserializeAttachment());
+    if (pending.state !== "pending") {
+      this.reject(ws, "CONFLICT");
+      return;
+    }
+    // Consume the handshake once, even if a second frame arrives during the D1 read.
+    ws.serializeAttachment({ state: "closed" });
+    const hello = typeof raw === "string" ? decode(raw, hubClientMessageSchema) : null;
+    if (hello?.ok !== true || hello.message.sessionToken !== undefined) {
+      this.reject(ws, "VALIDATION");
+      return;
+    }
+    if (!isSupportedProtocol(hello.message.protocol)) {
+      this.reject(ws, "CONFLICT");
+      return;
+    }
+    try {
+      const [valid] = await getDb(this.env)
+        .select({ id: session.id })
+        .from(session)
+        .where(
+          and(
+            eq(session.id, pending.sessionId),
+            eq(session.userId, pending.userId),
+            gt(session.expiresAt, new Date()),
+          ),
+        );
+      if (ws.readyState !== WebSocket.OPEN) return;
+      if (valid === undefined) {
+        this.reject(ws, "UNAUTHENTICATED");
+        return;
+      }
+      const wasOnline = this.online();
+      ws.serializeAttachment({ state: "ready", userId: pending.userId });
+      this.send(ws, { type: "welcome", protocol: PROTOCOL_VERSION });
+      if (!wasOnline) {
+        this.ctx.storage.sql.exec("INSERT OR IGNORE INTO connection (id) VALUES (1)");
+        this.publishPresence(pending.userId);
+      }
+    } catch (error) {
+      this.report("hub_handshake", pending.userId, error);
+      this.reject(ws, "INTERNAL");
+    }
+  }
+
+  override async webSocketClose(ws: WebSocket): Promise<void> {
+    await this.disconnect(ws);
+    ws.close();
+  }
+
+  override async webSocketError(ws: WebSocket): Promise<void> {
+    await this.disconnect(ws);
+  }
+
+  presence(): Presence {
+    if (this.ctx.storage.sql.exec("SELECT 1 FROM seated LIMIT 1").toArray().length > 0)
+      return "in-match";
+    return this.online() ? "online" : "offline";
+  }
+
+  /** Table lifecycle updates are idempotent and scoped to a table, including on rematch. */
+  setSeated(userId: string, code: string, seated: boolean): void {
+    const before = this.presence();
+    if (seated) this.ctx.storage.sql.exec("INSERT OR IGNORE INTO seated (code) VALUES (?)", code);
+    else this.ctx.storage.sql.exec("DELETE FROM seated WHERE code = ?", code);
+    if (before !== this.presence()) this.publishPresence(userId);
+  }
+
+  notify(message: HubServerMessage): void {
+    for (const ws of this.ctx.getWebSockets()) {
+      if (this.isReady(ws)) this.send(ws, message);
+    }
+  }
+
+  private online(): boolean {
+    return this.ctx.getWebSockets().some((ws) => this.isReady(ws));
+  }
+
+  private isReady(ws: WebSocket): boolean {
+    return (
+      ws.readyState === WebSocket.OPEN &&
+      attachmentSchema.parse(ws.deserializeAttachment()).state === "ready"
+    );
+  }
+
+  private async disconnect(ws: WebSocket): Promise<void> {
+    const attachment = attachmentSchema.parse(ws.deserializeAttachment());
+    ws.serializeAttachment({ state: "closed" });
+    if (attachment.state !== "ready" || this.online()) return;
+    // Several devices may close together. Claim the offline transition only once.
+    if (
+      this.ctx.storage.sql.exec("DELETE FROM connection WHERE id = 1 RETURNING id").toArray()
+        .length === 0
+    )
+      return;
+    const now = Date.now();
+    try {
+      await getDb(this.env)
+        .update(profile)
+        .set({ lastSeenAt: now })
+        .where(
+          and(
+            eq(profile.userId, attachment.userId),
+            or(isNull(profile.lastSeenAt), lt(profile.lastSeenAt, now)),
+          ),
+        );
+    } catch (error) {
+      this.report("hub_last_seen", attachment.userId, error);
+    }
+    this.publishPresence(attachment.userId, now);
+  }
+
+  private publishPresence(userId: string, lastSeenAt?: number): void {
+    this.ctx.waitUntil(
+      this.broadcastPresence(userId, lastSeenAt).catch((error: unknown) => {
+        this.report("hub_presence", userId, error);
+      }),
+    );
+  }
+
+  private async broadcastPresence(userId: string, lastSeenAt?: number): Promise<void> {
+    const friends = await acceptedFriendIds(getDb(this.env), userId);
+    const online = this.online();
+    const inMatch = this.presence() === "in-match";
+    const message: HubServerMessage = {
+      type: "presence",
+      userId,
+      online,
+      inMatch,
+      ...(lastSeenAt === undefined ? {} : { lastSeenAt }),
+    };
+    await Promise.all(friends.map((id) => notifyHub(this.env, id, message)));
+  }
+
+  private send(ws: WebSocket, message: HubServerMessage): void {
+    const frame = encode(message);
+    if (frame.ok) ws.send(frame.data);
+  }
+
+  private reject(ws: WebSocket, code: ErrorCode): void {
+    this.send(ws, { type: "error", code });
+    ws.close(1008);
+  }
+
+  private report(event: string, userId: string, error: unknown): void {
+    logError(event, { userId, name: error instanceof Error ? error.name : typeof error });
+  }
+}

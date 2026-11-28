@@ -31,12 +31,15 @@ Arabic (right-to-left), French and English.
 > lock in escrow at the deal and pay out once at the end, all on a double-entry ledger
 > reconciled every day. Seated players can talk, and spectators can listen. Table chat
 > includes reactions, starter stickers and reporting. Silent mode turns off the mic and
-> game sounds and opens chat. See [Product](docs/product.md) for the roadmap.
+> game sounds and opens chat. Signed-in players can add and block friends, see who is
+> online or in a match, and send live table invites. Eligible players can send coins
+> to accepted friends within a daily limit, with a receipt and an entry in both wallets.
+> See [Product](docs/product.md) for the roadmap.
 
 ## Stack
 
 - Next.js 16 (static export), React 19, TypeScript, Tailwind CSS v4, shadcn/ui, Motion
-- Cloudflare Workers with Durable Objects (one per table), D1 with Drizzle ORM
+- Cloudflare Workers with Durable Objects (one per table and one hub per account), D1 with Drizzle ORM
 - Better Auth (guest, Google, passkey; no password sign-in)
 - Cloudflare Realtime SFU for voice, Web Push with VAPID, Serwist service worker
 - Vitest, fast-check, Playwright, Lighthouse CI

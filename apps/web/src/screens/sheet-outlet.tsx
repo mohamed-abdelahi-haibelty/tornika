@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { presentationOf } from "@/lib/errors";
 import { SignInSheet } from "./account/sign-in-sheet";
+import { InviteFriendsSheet } from "./friends/invites";
 import { JoinSheet } from "./home/join-sheet";
 import { NewTableSheet } from "./home/new-table-sheet";
 import { type Sheet as SheetEntry, useNavigator } from "./navigator";
@@ -15,6 +16,7 @@ import { PlayerCard, ReportedSheet, ReportSheet } from "./table/player-card";
 import { ChatSheet } from "./table/chat-sheet";
 import { VoiceSheet } from "./table/voice-controls";
 import { TableSettingsSheet } from "./table/table-settings-sheet";
+import { TransferFlow } from "./wallet/transfer-flow";
 import { WalletSheet } from "./wallet/wallet-sheet";
 
 function ErrorSheet({ code }: { code: Extract<SheetEntry, { name: "error" }>["code"] }) {
@@ -28,7 +30,7 @@ function ErrorSheet({ code }: { code: Extract<SheetEntry, { name: "error" }>["co
   );
 }
 
-function renderSheet(sheet: SheetEntry) {
+function renderSheet(sheet: Exclude<SheetEntry, { name: "transfer" }>) {
   switch (sheet.name) {
     case "error":
       return <ErrorSheet code={sheet.code} />;
@@ -38,6 +40,8 @@ function renderSheet(sheet: SheetEntry) {
       return <JoinSheet />;
     case "invite":
       return <InviteSheet />;
+    case "inviteFriends":
+      return <InviteFriendsSheet code={sheet.code} />;
     case "tableSettings":
       return <TableSettingsSheet />;
     case "playerCard":
@@ -86,6 +90,8 @@ export function SheetOutlet() {
   const chat = sheet?.name === "chat";
   const position = useChatViewport(chat);
   if (sheet === undefined) return null;
+  if (sheet.name === "transfer")
+    return <TransferFlow key={sheet.to.userId} to={sheet.to} onClose={closeSheet} />;
 
   return (
     <Sheet

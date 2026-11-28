@@ -7,7 +7,7 @@ import worker, { runDailyJobs } from "./index";
 import { handleLabRequest } from "./lab/routes";
 
 export { LabRoomDO } from "./lab/lab-room-do";
-export { CapacityDO, RateLimitDO, TableDO } from "./index";
+export { CapacityDO, RateLimitDO, TableDO, UserHubDO } from "./index";
 
 export default {
   async scheduled(_controller, env): Promise<void> {

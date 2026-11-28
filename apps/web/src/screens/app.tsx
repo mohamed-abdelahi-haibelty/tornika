@@ -4,6 +4,8 @@ import { Direction } from "radix-ui";
 import { useEffect } from "react";
 import { IntlProvider } from "use-intl";
 import { AppFrame } from "@/components/app-frame";
+import { useAccount } from "@/features/account/store";
+import { connectFriends } from "@/features/friends/store";
 import { Toaster } from "@/components/ui/sonner";
 import { intlLocale } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n-store";
@@ -11,6 +13,8 @@ import { directionOf } from "@/lib/locale";
 import { reportTelemetry } from "@/lib/telemetry";
 import { bindAndroidBack } from "./android-back";
 import { CharacterScreen } from "./character-screen";
+import { FriendProfileScreen } from "./friends/player-profile";
+import { AddFriendScreen } from "./friends/add-friend-screen";
 import { HomeScreen } from "./home/home-screen";
 import { LanguageScreen } from "./language-screen";
 import { type Screen, topEntry, useNavigator } from "./navigator";
@@ -44,6 +48,10 @@ function renderScreen(screen: Screen) {
       return <AboutScreen />;
     case "settings":
       return <SettingsScreen />;
+    case "friendProfile":
+      return <FriendProfileScreen username={screen.username} userId={screen.userId} />;
+    case "addFriend":
+      return <AddFriendScreen />;
     case "editProfile":
       return <EditProfileScreen />;
     case "createAccount":
@@ -68,7 +76,10 @@ export function App() {
   const entry = useNavigator((state) => topEntry(state.stack));
   const ready = messages !== null && entry !== undefined;
 
+  const socialId = useAccount((state) => (state.me?.guest === false ? state.me.userId : null));
+
   useEffect(() => bindAndroidBack(), []);
+  useEffect(() => (socialId === null ? undefined : connectFriends(socialId)), [socialId]);
 
   useEffect(() => {
     if (launched) return;

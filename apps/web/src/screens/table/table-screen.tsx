@@ -9,6 +9,7 @@ import { useTable } from "@/features/table/store";
 import { loadPlayerBlocks } from "@/features/chat/moderation";
 import { useAccount } from "@/features/account/store";
 import { useTableVoice } from "@/lib/voice/table-voice";
+import { TableSocialNotice } from "../friends/invites";
 import { useNavigator } from "../navigator";
 import { currentGuest } from "@/lib/guest";
 import { ClosedView, HostClosedSheet } from "./closed-view";
@@ -21,6 +22,7 @@ import { SitView } from "./sit-view";
 
 /** The name is asked once per device, unless this device already sits at the table. */
 function needsName(code: string): boolean {
+  if (useAccount.getState().me?.guest === false) return false;
   const guest = currentGuest();
   if (guest === null) return true;
   if (guest.named) return false;
@@ -130,6 +132,7 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
   const seated = role === "player" || role === "spectator";
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <TableSocialNotice />
       {role === "player" && connection === "open" && <VoiceResumePill />}
       {connection === "reconnecting" && view === null && (
         <div className="absolute inset-x-4 top-[max(env(safe-area-inset-top),--spacing(3))] z-10">

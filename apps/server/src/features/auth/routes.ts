@@ -3,6 +3,7 @@ import { getAuth } from "../../lib/auth";
 import { getCaller } from "../../lib/authz";
 import { updateProfileRequestSchema, usernameRequestSchema } from "@tornika/protocol";
 import { isAllowedOrigin, jsonError, readJsonBody } from "../../lib/http";
+import { seedTransferEligibility } from "./transfer-test-fixture";
 import { checkUsername } from "./lib/username";
 import { accountMe, deleteAccount, setUsername, updateProfile, usernameAvailable } from "./service";
 
@@ -33,7 +34,14 @@ export async function testSignInRoute(request: Request, env: Env): Promise<Respo
   if (env.E2E !== "1") return jsonError("NOT_FOUND", 404);
   const url = new URL(request.url);
   url.pathname = "/api/auth/test/sign-in";
-  return handleAuth(new Request(url, request), env);
+  const transferReady = url.searchParams.get("transferReady") === "1";
+  url.searchParams.delete("transferReady");
+  const response = await handleAuth(new Request(url, request), env);
+  if (transferReady && response.ok) {
+    const { userId } = z.object({ userId: z.string() }).parse(await response.clone().json());
+    await seedTransferEligibility(env, userId);
+  }
+  return response;
 }
 
 const noStore = { headers: { "Cache-Control": "no-store" } };

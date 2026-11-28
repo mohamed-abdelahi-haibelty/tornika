@@ -36,6 +36,7 @@
 | Tailwind CSS     | 4.3.5 (`@tailwindcss/postcss`), `tw-animate-css` 1.4.0                  |
 | shadcn/ui        | CLI 4.23.1 (style `radix-nova`), `radix-ui` 1.8.1, `cn` 0.5.2           |
 | UI libraries     | `lucide-react` 1.81.0, `sonner` 2.0.8, `class-variance-authority` 0.7.1 |
+| Friend QR        | `lean-qr` 2.7.4 for generation and `jsqr` 1.4.0 for scanning            |
 | App runtime      | `use-intl` 4.15.1, `zustand` 5.1.0, `zod` 4.6.7                         |
 
 ## Built so far
@@ -318,6 +319,28 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   resolves the seat and evidence from its own records. Account blocks are durable.
   Guest blocks are stored on the device. The table alarm deletes transient chat and
   signaling state with the rest of the table.
+
+### Friends, presence and transfers
+
+- The `friendship` pair has one row in D1 with a unique request ID. The API checks
+  the addressee before accepting or declining. A block and the removal of the
+  friendship commit together. Both directions are checked when requesting, inviting
+  or transferring. Account deletion cascades to both sides of a friendship.
+- `USER_HUB` binds one hibernating UserHubDO per account in all environments. The Worker
+  uses the session cookie to route the socket, and the hub validates that session at
+  hello. Socket attachments survive hibernation. Tables update live presence as seats
+  are taken, cleared or rematched. D1 stores last seen when the final hub socket closes.
+  The app reads the private list again after reconnect and applies live presence events
+  locally.
+- Friend QR codes expire after five minutes. The Worker signs them with a
+  purpose-specific HMAC key derived from `BETTER_AUTH_SECRET`. The browser scans
+  camera frames and images locally. Username search uses the normalized username index.
+- `GET /api/wallet/transfers` supplies the sender's balance, daily spending and progress.
+  `POST /api/wallet/transfers` posts through the same ledger path as stakes and grants.
+  Its guarded insert checks the accepted pair, blocks and outgoing total in the
+  same batch as the two balance updates. Each UTC day's total comes from the sender's
+  negative transfer entries. An idempotency key is bound to its original sender and
+  only a newly posted transfer emits a live receipt.
 
 ## Planned
 
