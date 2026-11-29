@@ -25,12 +25,15 @@
     "test:voice": "playwright test --config playwright.staging.config.ts",
     "test:unit": "vitest run --project unit --project component",
     "test:integration": "vitest run --project integration",
+    "ledger:simulate": "vitest run --project simulation",
     "i18n:parity": "node scripts/i18n-parity.ts",
     "types:check": "pnpm --filter @tornika/server types:check",
     "deps:audit": "pnpm audit --audit-level high",
     "test:coverage": "vitest run --project unit --coverage",
     "gate:stats": "node scripts/gate.ts stats",
     "auth:generate": "pnpm --filter @tornika/server auth:generate",
+    "load:staging": "nice -n 10 node scripts/load-staging.ts",
+    "cost:report": "node scripts/cost-report.ts",
     "db:generate": "pnpm --filter @tornika/server db:generate",
     "db:migrate:local": "pnpm --filter @tornika/server db:migrate:local",
     "db:migrate:staging": "pnpm --filter @tornika/server db:migrate:staging"
@@ -56,6 +59,7 @@
     "prettier": "3.10.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
   }
 }

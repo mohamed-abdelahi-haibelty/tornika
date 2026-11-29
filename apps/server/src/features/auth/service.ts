@@ -1,10 +1,10 @@
 /** Identity writes around Better Auth: profiles, sign-up limits and guest upgrades (D1). */
 import { type AccountMe, avatarSchema } from "@tornika/protocol";
 import { DEFAULT_AVATAR, RATE_LIMITS } from "@tornika/protocol/config";
-import { and, count, eq, gt, type SQL } from "drizzle-orm";
-import { getDb } from "../../lib/db";
+import { and, count, eq, gt, or, type SQL } from "drizzle-orm";
+import { type Db, getDb } from "../../lib/db";
 import { passkey, user } from "../../lib/db/auth-schema";
-import { matchPlayer, profile, signupEvent } from "../../lib/db/schema";
+import { matchPlayer, profile, quickPairLog, signupEvent } from "../../lib/db/schema";
 import { closeUserAccount, grantStartingCoins } from "../economy/service";
 import { equipped } from "../shop/lib/catalogue";
 import { grantStarterItems } from "../shop/service";
@@ -273,11 +273,19 @@ export async function setUsername(
  * One batch, so nothing is half-deleted.
  */
 export async function deleteAccount(env: Env, userId: string): Promise<void> {
-  const db = getDb(env);
+  await forgetUser(getDb(env), userId);
+}
+
+/** The deletion itself, shared with the retention job's removal of inactive guests. */
+export async function forgetUser(db: Db, userId: string): Promise<void> {
   await closeUserAccount(db, userId);
   const placeholder = `deleted_${crypto.randomUUID()}`;
   await db.batch([
     db.update(matchPlayer).set({ userId: placeholder }).where(eq(matchPlayer.userId, userId)),
+    // The quick-play pair log has no foreign key (it outlives matches for 30 days).
+    db
+      .delete(quickPairLog)
+      .where(or(eq(quickPairLog.userLow, userId), eq(quickPairLog.userHigh, userId))),
     db.delete(user).where(eq(user.id, userId)),
   ]);
 }

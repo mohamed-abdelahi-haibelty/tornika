@@ -92,6 +92,27 @@
       "when": 1795900159806,
       "tag": "0012_starter_items",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1795904966725,
+      "tag": "0013_admin_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1795905780555,
+      "tag": "0014_suspension_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1795922563918,
+      "tag": "0015_forget_session_ips",
+      "breakpoints": true
     }
   ]
 }

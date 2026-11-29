@@ -23,10 +23,10 @@
   --color-suit-red: #c83a2e;
   --color-suit-black: #1d1f26;
 
-  --font-sans: "EB Garamond", "Noto Naskh Arabic", Georgia, serif;
-  --font-display: "Cormorant Garamond", "Amiri", serif;
-  --font-arabic: "Noto Naskh Arabic", "EB Garamond", serif;
-  --font-arabic-display: "Amiri", "Noto Naskh Arabic", serif;
+  --font-sans: "EB Garamond", "Thmanyah Serif Text", Georgia, serif;
+  --font-display: "Cormorant Garamond", "Thmanyah Serif Display", serif;
+  --font-arabic: "Thmanyah Serif Text", "EB Garamond", serif;
+  --font-arabic-display: "Thmanyah Serif Display", "Thmanyah Serif Text", serif;
 
   --text-caption: 12.5px;  --text-small: 13.5px;  --text-body: 16px;  --text-body-lg: 17px;
   --text-title: 19px;  --text-h2: 24px;  --text-h1: 34px;  --text-hero: 44px;

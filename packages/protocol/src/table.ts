@@ -66,6 +66,7 @@ export const projectionSchema = z.strictObject({
   requiredSuit: suitSchema,
   requiredRank: rankSchema,
   declaredBy: nullableSeat,
+  openPlay: z.boolean(),
   pendingAttack: nullableSeat,
   lastCardCalled: z.array(z.boolean()).min(2).max(4),
   pendingEmptyHandTurn: nullableSeat,

@@ -36,6 +36,7 @@ export function testSignIn(): BetterAuthPlugin {
             user = await internal.createUser(
               {
                 ...fields,
+                ...(username === "modfixture" ? { id: "e2e-admin" } : {}),
                 email: `${username}@e2e.invalid`,
                 emailVerified: false,
                 isAnonymous: false,

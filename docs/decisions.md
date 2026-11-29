@@ -1068,3 +1068,77 @@ launch. The splash now leaves layout (`display: none`) once faded, a body lock l
 closed sheet is removed, and a tap that lands on the splash or the bare page clears both
 at once and logs one `blockedTap` report naming what caught it, so the cause can be
 confirmed from the logs.
+
+## 2026-11-28 — Moderation sessions and coin corrections
+
+The admin freshness check is tied to the verified passkey sign-in recorded on
+the session. A revoked session can retrieve only a suspension notice, through a
+signed cookie, so showing the reason never restores account access. Audit rows
+survive account deletion, with the actor reference cleared if the admin deletes
+their own account. Negative corrections credit burn to keep issuance and removal
+separate in the ledger.
+
+## 2026-11-28 — Capacity estimates and admission
+
+Admission checks a shared table lease counter and UTC-day usage estimates.
+Sampling lets the hot path avoid a new storage write for every action. The
+Realtime estimate uses subscribed tracks at 57 kbps. Spectator audio cuts out
+earlier to preserve headroom for seated players. The account analytics report
+is the check against Cloudflare's measured billable usage.
+
+## 2026-11-29 — Sessions keep no raw IP address
+
+Better Auth stores the client IP and browser string on each session by default.
+Nothing in the app reads them, and the privacy rules keep only salted hashes of
+IP addresses. The session hook now writes both as null and a migration cleared
+the stored values. Its rate-limit rows still key on the IP for their window, so
+the daily retention job deletes rows older than a day.
+
+## 2026-11-29 — Client bundle secret check
+
+The web build fails if its output holds a secret value from the local
+`.dev.vars`, a `NEXT_PUBLIC_` copy of a secret name or a private key. A bare
+secret name is allowed: Better Auth's shared code reads `BETTER_AUTH_SECRET` by
+name from an environment the browser does not have, and Next.js copies values
+into the client only for `NEXT_PUBLIC_` variables.
+
+## 2026-11-29 — Guest inactivity and the privacy page
+
+A guest counts as inactive when the user row, the profile's last presence and
+every session refresh are all older than 90 days. At most 50 such guests are
+removed per daily run to bound D1 writes. The privacy page keeps its detailed
+list of what is kept and for how long, styled like the approved design, and adds
+the design's coins section.
+
+## 2026-11-29 — Arabic copy review and the Thmanyah typeface
+
+The owner reviewed every Arabic string (200 changed) and kept the French and English
+copy. Arabic text now uses Thmanyah Serif Text, and headings Thmanyah Serif Display,
+replacing Noto Naskh Arabic and Amiri at the owner's request. Only the regular, medium
+and bold text cuts and the bold display cut are shipped (about 80 KB each), and their
+`unicode-range` is Arabic only, so Latin text keeps the Garamond faces.
+
+## 2026-11-29 — A last Valet names no suit, and the winning card stays in view
+
+A Valet played as the announced last card wins at once, so the game no longer asks for
+a suit (rule R4.4); a suit sent with it is ignored. The results now wait about two
+seconds after a live win, so every player sees the winning card land before the results
+cover the table. A table opened on an already finished match shows its results at once.
+
+## 2026-11-29 — Same rank names a suit; 7 or 9 on 7 or 9 frees the next card (owner)
+
+This replaces the 2026-11-28 same-rank entry. A card of the top card's rank (an 8 on an
+8, a Dame on a Dame, an Ace on an Ace) may name any suit, and the app always opens the
+suit picker for it; a play sent without a suit keeps the card's own, so an older screen
+can never get stuck. A 7 or 9 played on a 7 or 9 (one rank) still makes the next player
+sleep, and then any card may be played until one is (draws and passes keep it free). A
+same-rank last card wins, so it names no suit. The projection gains `openPlay`, so the
+table protocol moves to 5.0.0 and older cached phones are refused cleanly; matches stored
+before the change load with the play closed.
+
+## 2026-11-29 — Calmer table timing (owner)
+
+Another player's card now takes 750 ms to land (this phone's own tap stays at 420 ms) and
+a misplay holds for a second before its penalty card, so everyone can read what was
+played and what went wrong. The "Your turn" pop no longer fires when the turn comes
+straight back after the player's own 7 or 9, so a run of sleep cards is not interrupted.

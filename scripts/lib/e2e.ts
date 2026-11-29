@@ -14,6 +14,7 @@ export const E2E_WORKER_VARS: Readonly<Record<string, string>> = {
   GOOGLE_CLIENT_ID: "e2e-tests.apps.googleusercontent.com",
   GOOGLE_CLIENT_SECRET: "e2e-tests-only",
   HASH_SALT: "e2e-tests-only-salt",
+  ADMIN_USER_IDS: "e2e-admin",
 };
 
 /** The most e2e workers this 8 GB machine allows. */

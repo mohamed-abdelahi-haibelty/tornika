@@ -5,10 +5,11 @@
  */
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { betterAuth } from "better-auth/minimal";
-import { authPlugins } from "./src/lib/auth-plugins";
+import { authPlugins, passkeySessionFields } from "./src/lib/auth-plugins";
 
 export const auth = betterAuth({
   database: drizzleAdapter({}, { provider: "sqlite" }),
   rateLimit: { storage: "database" },
+  session: { additionalFields: passkeySessionFields },
   plugins: authPlugins("http://localhost:8787"),
 });

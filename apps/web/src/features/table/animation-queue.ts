@@ -10,7 +10,8 @@ export const DURATION: Record<AnimationKind, number> = {
   deal: DEAL_TOTAL_MS,
   play: 420,
   draw: 450,
-  misplay: 300,
+  // Long enough to see which card was wrong before the penalty card arrives.
+  misplay: 1000,
   sleep: 600,
   attack: 500,
   counter: 300,
@@ -18,6 +19,17 @@ export const DURATION: Record<AnimationKind, number> = {
   turn: 500,
   win: 1200,
 };
+
+/**
+ * Another player's card lands slower than this phone's own tap, so everyone can read
+ * which card was played.
+ */
+export const REMOTE_PLAY_MS = 750;
+
+/** How long a job runs: another player's play is slower than one's own. */
+export function durationOf(spec: JobSpec): number {
+  return spec.kind === "play" && spec.local !== true ? REMOTE_PLAY_MS : DURATION[spec.kind];
+}
 
 /** A queue more than this far behind drops its backlog and plays the newest update. */
 export const MAX_LAG_MS = 1000;
@@ -102,7 +114,7 @@ export class AnimationQueue {
         ...spec,
         id: this.nextId++,
         start: at,
-        end: at + DURATION[spec.kind],
+        end: at + durationOf(spec),
         delay: at - now,
       };
       if (spec.kind !== "deal") start = job.end;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AnimationQueue, DURATION, jobsFor, MAX_LAG_MS } from "./animation-queue";
+import { AnimationQueue, DURATION, jobsFor, MAX_LAG_MS, REMOTE_PLAY_MS } from "./animation-queue";
 
 describe("jobsFor", () => {
   it("maps each animated event to its job, in order, and skips the silent ones", () => {
@@ -37,8 +37,8 @@ describe("AnimationQueue", () => {
       0,
     );
     expect(queue.active(0).map((job) => job.kind)).toEqual(["play"]);
-    expect(queue.active(DURATION.play).map((job) => job.kind)).toEqual(["turn"]);
-    expect(queue.active(DURATION.play + DURATION.turn)).toEqual([]);
+    expect(queue.active(REMOTE_PLAY_MS).map((job) => job.kind)).toEqual(["turn"]);
+    expect(queue.active(REMOTE_PLAY_MS + DURATION.turn)).toEqual([]);
   });
 
   it("queues a new update behind the running animation while the lag stays under 1 s", () => {
@@ -122,9 +122,25 @@ describe("AnimationQueue", () => {
       ]),
       0,
     );
-    expect(queue.nextChange(0)).toBe(DURATION.play);
-    expect(queue.nextChange(DURATION.play)).toBe(DURATION.play + DURATION.turn);
-    expect(queue.nextChange(DURATION.play + DURATION.turn)).toBeNull();
+    expect(queue.nextChange(0)).toBe(REMOTE_PLAY_MS);
+    expect(queue.nextChange(REMOTE_PLAY_MS)).toBe(REMOTE_PLAY_MS + DURATION.turn);
+    expect(queue.nextChange(REMOTE_PLAY_MS + DURATION.turn)).toBeNull();
+  });
+
+  it("another player's card lands slower than this phone's own, and a misplay holds", () => {
+    const queue = new AnimationQueue();
+    const [remote] = queue.push(
+      [{ kind: "play", event: { type: "CardPlayed", seat: 1, card: 7 } }],
+      0,
+    );
+    const [own] = queue.push(
+      [{ kind: "play", local: true, event: { type: "CardPlayed", seat: 0, card: 8 } }],
+      0,
+    );
+    expect(remote && remote.end - remote.start).toBe(REMOTE_PLAY_MS);
+    expect(own && own.end - own.start).toBe(DURATION.play);
+    expect(REMOTE_PLAY_MS).toBeGreaterThan(DURATION.play);
+    expect(DURATION.misplay).toBeGreaterThanOrEqual(1000);
   });
 
   it("gives every job a distinct id", () => {

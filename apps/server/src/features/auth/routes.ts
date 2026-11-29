@@ -12,6 +12,10 @@ import { accountMe, deleteAccount, setUsername, updateProfile, usernameAvailable
  * limits) becomes the catalogue's `RATE_LIMITED`, like every other API refusal.
  */
 export async function handleAuth(request: Request, env: Env): Promise<Response> {
+  if (new URL(request.url).pathname === "/api/auth/sign-in/anonymous") {
+    const suspension = await suspensionResponse(request, env);
+    if (suspension !== null) return suspension;
+  }
   const response = await getAuth(env).handler(request);
   if (response.status !== 429) return response;
   const refused = jsonError("RATE_LIMITED", 429);
@@ -65,10 +69,29 @@ async function requireCaller(request: Request, env: Env) {
     : ({ ok: true, caller } as const);
 }
 
+async function suspensionResponse(request: Request, env: Env): Promise<Response | null> {
+  const cookies = request.headers.get("Cookie") ?? "";
+  if (!cookies.includes("session_token=") && !cookies.includes("tornika_suspension=")) return null;
+  const endpoint = new URL("/api/auth/suspension", request.url);
+  const receipt = await getAuth(env).handler(
+    new Request(endpoint, { headers: { Cookie: cookies } }),
+  );
+  if (!receipt.ok) throw new Error("Suspension lookup failed");
+  const ban = z
+    .object({ reason: z.string().nullable(), until: z.number().nullable() })
+    .nullable()
+    .parse(await receipt.json());
+  if (ban === null) return null;
+  const response = Response.json({ code: "BLOCKED", ...ban }, { ...noStore, status: 403 });
+  for (const cookie of receipt.headers.getSetCookie())
+    response.headers.append("Set-Cookie", cookie);
+  return response;
+}
+
 /** `GET /api/account/me`: who this device is signed in as (a guest too). */
 export async function getMe(request: Request, env: Env): Promise<Response> {
   const caller = await requireCaller(request, env);
-  if (!caller.ok) return caller.response;
+  if (!caller.ok) return (await suspensionResponse(request, env)) ?? caller.response;
   const me = await accountMe(env, caller.caller.userId);
   if (me === null) return jsonError("UNAUTHENTICATED", 401);
   return Response.json(me, noStore);

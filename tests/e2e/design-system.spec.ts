@@ -58,10 +58,15 @@ test.describe("design system gallery", () => {
       await Promise.all([
         document.fonts.load('16px "EB Garamond"'),
         document.fonts.load('700 34px "Cormorant Garamond"'),
-        document.fonts.load('16px "Noto Naskh Arabic"', "ع"),
-        document.fonts.load('700 34px "Amiri"', "ع"),
+        document.fonts.load('16px "Thmanyah Serif Text"', "ع"),
+        document.fonts.load('700 34px "Thmanyah Serif Display"', "ع"),
       ]);
-      return ["EB Garamond", "Cormorant Garamond", "Noto Naskh Arabic", "Amiri"].map((family) =>
+      return [
+        "EB Garamond",
+        "Cormorant Garamond",
+        "Thmanyah Serif Text",
+        "Thmanyah Serif Display",
+      ].map((family) =>
         [...document.fonts].some(
           (face) => face.family.replace(/"/g, "") === family && face.status === "loaded",
         ),

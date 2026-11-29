@@ -4,6 +4,7 @@ import type { Seat } from "./seats";
 import type { GameState } from "./state";
 import { isLegalCard } from "./rules/r3-legal";
 import { mustDeclareSuit } from "./rules/r4-valet";
+import { mayDeclareSuit } from "./rules/r6-suit-change";
 import { isUnannouncedFinalCard } from "./rules/r10-last-card";
 
 /**
@@ -19,8 +20,9 @@ export function legalMoves(state: GameState, seat: Seat): Action[] {
     if (!isUnannouncedFinalCard(state, seat)) {
       for (const card of hand) {
         if (!isLegalCard(state, card)) continue;
-        if (!mustDeclareSuit(card)) moves.push({ type: "PlayCard", seat, card });
-        else
+        const declares = mayDeclareSuit(state, card, hand.length);
+        if (!declares || !mustDeclareSuit(card)) moves.push({ type: "PlayCard", seat, card });
+        if (declares)
           for (const suit of SUITS) moves.push({ type: "PlayCard", seat, card, declareSuit: suit });
       }
     }

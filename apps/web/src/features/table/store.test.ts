@@ -16,6 +16,7 @@ const view = (version: number, hand: number[]): Projection => ({
   requiredSuit: 0,
   requiredRank: 12,
   declaredBy: null,
+  openPlay: false,
   pendingAttack: null,
   lastCardCalled: [false, false],
   pendingEmptyHandTurn: null,

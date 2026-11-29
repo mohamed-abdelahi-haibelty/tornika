@@ -21,6 +21,7 @@ export interface Projection {
   requiredSuit: Suit;
   requiredRank: Rank;
   declaredBy: Seat | null;
+  openPlay: boolean;
   pendingAttack: Seat | null;
   lastCardCalled: boolean[];
   pendingEmptyHandTurn: Seat | null;
@@ -51,6 +52,7 @@ export function project(state: GameState, viewer: Viewer): Projection {
     requiredSuit: state.requiredSuit,
     requiredRank: state.requiredRank,
     declaredBy: state.declaredBy,
+    openPlay: state.openPlay,
     pendingAttack: state.pendingAttack,
     lastCardCalled: [...state.lastCardCalled],
     pendingEmptyHandTurn: state.pendingEmptyHandTurn,

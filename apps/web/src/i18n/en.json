@@ -119,6 +119,23 @@
     "home": "Home",
     "back": "Back"
   },
+  "capacity": {
+    "short": "Full today",
+    "title": "Tornika is full today",
+    "retry": "Try again after midnight UTC."
+  },
+  "suspension": {
+    "title": "Your account is suspended",
+    "body": "After reports from other players, you can’t join tables or chat for now.",
+    "reason": "Reason",
+    "ends": "Ends",
+    "permanent": "Permanent",
+    "restricted": "Account suspended",
+    "utc": "{date} UTC",
+    "retained": "Your coins and friends are kept. You can still read the rules.",
+    "rules": "How to play",
+    "privacy": "Privacy"
+  },
   "errors": {
     "screen": {
       "title": "Something went wrong",
@@ -330,6 +347,10 @@
         "voice": {
           "what": "Voice",
           "why": "Live only. Never recorded or stored."
+        },
+        "coins": {
+          "what": "Coins",
+          "why": "Coins are play money. They cannot be bought, sold or cashed out."
         }
       },
       "delete": "You can delete your account at any time in Settings: your personal data is removed and every device is signed out."
@@ -590,6 +611,7 @@
     "misplay": "Misplay",
     "penalty": "{name} draws {count}",
     "required": "Required: {suit}",
+    "openPlay": "Any card",
     "declaredBy": "declared by {name}",
     "sleeps": "{name} sleeps",
     "lastCard": "Last card",

@@ -42,6 +42,7 @@ const PRESENTATIONS: Record<ErrorCode, ErrorPresentation> = {
   ITEM_LOCKED: { presentation: "toast", key: "shop.locked" },
   CHAT_MUTED: { presentation: "toast", key: "chat.muted" },
   CAPACITY_REACHED: { presentation: "banner", key: "errors.full" },
+  CAPACITY_FULL: { presentation: "banner", key: "errors.full" },
   VOICE_UNAVAILABLE: { presentation: "toast", key: "voice.unavailable" },
   INTERNAL: { presentation: "toast", key: "errors.generic" },
 };

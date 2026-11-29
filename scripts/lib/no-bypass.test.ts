@@ -7,7 +7,15 @@ import { e2eWorkers, MAX_E2E_WORKERS, remoteTargetProblem } from "./e2e.ts";
  * `E2E_WORKERS` can only lower the worker count; `E2E_BASE_URL` (production smoke test)
  * makes the gate refuse to run; `WORKERS_CI*` are read only by the deploy script.
  */
-const ALLOWED = ["E2E_BASE_URL", "E2E_WORKERS", "WORKERS_CI", "WORKERS_CI_COMMIT_SHA"];
+const ALLOWED = [
+  "CLOUDFLARE_ACCOUNT_ID",
+  "CLOUDFLARE_API_TOKEN",
+  "E2E_BASE_URL",
+  "E2E_WORKERS",
+  "STAGING_LOAD_SECRET",
+  "WORKERS_CI",
+  "WORKERS_CI_COMMIT_SHA",
+];
 
 const sources = [
   ...readdirSync("scripts", { recursive: true, encoding: "utf8" })
@@ -23,7 +31,10 @@ describe("no check can be bypassed through the environment", () => {
     for (const file of sources) {
       const text = readFileSync(file, "utf8");
       for (const match of text.matchAll(/process\.env(?:\.(\w+)|\[["'](\w+)["']\])/g)) {
-        read.add(match[1] ?? match[2] ?? "");
+        const key = match[1] ?? match[2] ?? "";
+        if (key.startsWith("CLOUDFLARE_")) expect(file).toBe("scripts/cost-report.ts");
+        if (key === "STAGING_LOAD_SECRET") expect(file).toBe("scripts/load-staging.ts");
+        read.add(key);
       }
     }
     expect([...read].sort()).toEqual(ALLOWED);

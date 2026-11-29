@@ -4,6 +4,7 @@
  * never ships there.
  */
 import worker, { runDailyJobs } from "./index";
+import { handleLoad } from "./lab/load-routes";
 import { handleLabRequest } from "./lab/routes";
 
 export { LabRoomDO } from "./lab/lab-room-do";
@@ -14,7 +15,11 @@ export default {
     await runDailyJobs(env);
   },
 
-  async fetch(request, env): Promise<Response> {
-    return (await handleLabRequest(request, env)) ?? worker.fetch(request, env);
+  async fetch(request, env, ctx): Promise<Response> {
+    return (
+      (await handleLoad(request, env)) ??
+      (await handleLabRequest(request, env)) ??
+      worker.fetch(request, env, ctx)
+    );
   },
 } satisfies ExportedHandler<Cloudflare.StagingEnv>;

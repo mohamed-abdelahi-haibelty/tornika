@@ -24,7 +24,8 @@ Arabic (right-to-left), French and English.
 > design system and the deploy pipeline exist, and every merge to `main` deploys
 > production (`https://tornika.maryass.workers.dev`), checked by a smoke test
 > that rolls back on failure. Staging also serves a voice lab (`/lab`, with an Arabic
-> tester guide at `/lab/guide`); production does not contain it. Players can sign in
+> tester guide at `/lab/guide` and a copy review of every string at `/lab/copy`);
+> production does not contain it. Players can sign in
 > with Google or a passkey (no passwords): a guest who signs up keeps their seat and
 > history, and the Profile tab, Edit profile (username, character, language saved to the
 > account), sign out, sign out other devices, account deletion and a privacy page work.
@@ -91,6 +92,7 @@ pnpm dev:worker             # http://localhost:8787
 | `pnpm check`              | L1: static checks and affected tests; unchanged passes are cached              |
 | `pnpm verify`             | L2: L1, coverage, build, affected and smoke e2e specs (before a PR)            |
 | `pnpm verify:full`        | L3: everything, fresh, on WebKit and Chromium, Lighthouse and axe              |
+| `pnpm ledger:simulate`    | 10,000 random coin operations, checking the ledger every 1,000                 |
 | `pnpm gate:stats`         | Durations and cache hits of recent gate runs                                   |
 | `pnpm auth:generate`      | Regenerates Better Auth's Drizzle tables from its plugins (then db:generate)   |
 | `pnpm db:generate`        | Writes the next SQL migration from the Drizzle schema                          |
@@ -105,13 +107,35 @@ Production is deployed only by Cloudflare Workers Builds on merge to `main`
 (`pnpm deploy:production` is its deploy command and refuses to run elsewhere). See
 [Deployment](docs/development.md#deployment).
 
+### Capacity
+
+Tornika stops admitting new tables as daily usage approaches the free quotas.
+It reduces spectator audio first and lets running matches finish.
+`pnpm cost:report` compares account usage with the provider limits.
+
+### Moderation
+
+The owner can review reports, suspend or mute accounts, correct coins, and view
+ledger and matchmaking alerts at `/admin`. Access requires an allowlisted account
+and a passkey sign-in within the last 15 minutes. Suspended players can still read
+the rules and privacy information.
+
+### Security and privacy
+
+Every page and API reply carries the security headers (CSP, Permissions-Policy, HSTS).
+The web build fails if a secret reaches the browser files, and a source scan fails the
+tests if any audio-recording code appears. Sessions keep no raw IP address. A daily job
+deletes data past its retention period (old sign-up records, reviewed reports, inactive
+guests). Account deletion removes all personal data and keeps the ledger balanced. The
+threat-by-threat test list is in [docs/architecture.md](docs/architecture.md).
+
 ## Structure
 
 ```
 apps/
   web/          Next.js static export: entry routes / and /r/[code] (route group
                 (app)) and the public /how-to-play[/fr|/en] page (its own root
-                layout per language), screens (the
+                layout per language), the protected /admin dashboard, screens (the
                 in-memory screen stack, splash, language picker, sign-in or guest choice, character picker, Home
                 with its Play tab and sheets, the table screen: guest name, sit, lobby,
                 game, results, closed; rules, walkthrough, settings, about), i18n
@@ -124,7 +148,7 @@ apps/
                 lab/ (the staging-only voice lab at /lab)
   server/       Cloudflare Worker: static assets, /api/* (health, version, telemetry,
                 tables), the table socket, security headers; durable/ (TableDO, one per
-                table, with its storage wrapper; RateLimitDO; the CapacityDO stub);
+                table, with its storage wrapper; RateLimitDO; the CapacityDO budget guard);
                 features/table (lobby and seat-state rules, routes), features/matches
                 (match results, D1 records); staging.ts + lab/ add the staging-only
                 voice lab (LabRoomDO and its SFU broker)

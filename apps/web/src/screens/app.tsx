@@ -60,6 +60,10 @@ const PrivacyScreen = dynamic(() =>
   import("./account/privacy-screen").then((module) => module.PrivacyScreen),
 );
 
+const SuspensionScreen = dynamic(() =>
+  import("./account/suspension-screen").then((module) => module.SuspensionScreen),
+);
+
 const QuickPlayScreen = dynamic(() =>
   import("./quick-play-screen").then((module) => module.QuickPlayScreen),
 );
@@ -114,6 +118,7 @@ export function App() {
   const locale = useI18n((state) => state.locale);
   const messages = useI18n((state) => state.messages);
   const entry = useNavigator((state) => topEntry(state.stack));
+  const suspension = useAccount((state) => state.suspension);
   const hasSheet = useNavigator((state) => state.sheets.length > 0);
   const ready = messages !== null && entry !== undefined;
 
@@ -172,6 +177,7 @@ export function App() {
   }, [ready]);
 
   if (!ready) return null;
+  const canRead = entry.screen.name === "rules" || entry.screen.name === "privacy";
   return (
     <IntlProvider
       locale={intlLocale(locale)}
@@ -181,12 +187,16 @@ export function App() {
       <Direction.Provider dir={directionOf(locale)}>
         <AppFrame>
           <ScreenErrorBoundary key={entry.key} screen={entry.screen.name} onHome={goHome}>
-            {renderScreen(entry.screen)}
+            {suspension !== null && !canRead ? (
+              <SuspensionScreen suspension={suspension} />
+            ) : (
+              renderScreen(entry.screen)
+            )}
           </ScreenErrorBoundary>
-          <UpdateNotice atTable={entry.screen.name === "table"} />
+          {suspension === null && <UpdateNotice atTable={entry.screen.name === "table"} />}
         </AppFrame>
-        <InstallOffer />
-        {hasSheet && <SheetOutlet />}
+        {suspension === null && <InstallOffer />}
+        {suspension === null && hasSheet && <SheetOutlet />}
         <Toaster position="bottom-center" />
       </Direction.Provider>
     </IntlProvider>

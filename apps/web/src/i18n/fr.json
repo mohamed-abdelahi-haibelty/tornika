@@ -119,6 +119,23 @@
     "home": "Accueil",
     "back": "Retour"
   },
+  "capacity": {
+    "short": "Complet aujourd’hui",
+    "title": "Tornika est complet aujourd’hui",
+    "retry": "Réessaie après minuit UTC."
+  },
+  "suspension": {
+    "title": "Ton compte est suspendu",
+    "body": "Suite à des signalements d’autres joueurs, tu ne peux plus rejoindre de tables ni discuter pour le moment.",
+    "reason": "Motif",
+    "ends": "Fin",
+    "permanent": "Suspension définitive",
+    "restricted": "Compte suspendu",
+    "utc": "{date} UTC",
+    "retained": "Tes pièces et tes amis sont conservés. Tu peux toujours lire les règles.",
+    "rules": "Comment jouer",
+    "privacy": "Confidentialité"
+  },
   "errors": {
     "screen": {
       "title": "Un problème est survenu",
@@ -330,6 +347,10 @@
         "voice": {
           "what": "Voix",
           "why": "En direct seulement. Jamais enregistrée ni conservée."
+        },
+        "coins": {
+          "what": "Pièces",
+          "why": "Les pièces sont de l’argent fictif. Elles ne peuvent être ni achetées, ni vendues, ni encaissées."
         }
       },
       "delete": "Tu peux supprimer ton compte à tout moment dans les Réglages : tes données personnelles sont effacées et tous tes appareils déconnectés."
@@ -590,6 +611,7 @@
     "misplay": "Faute",
     "penalty": "{name} pioche {count}",
     "required": "Requis : {suit}",
+    "openPlay": "N’importe quelle carte",
     "declaredBy": "annoncé par {name}",
     "sleeps": "{name} dort",
     "lastCard": "Dernière carte",

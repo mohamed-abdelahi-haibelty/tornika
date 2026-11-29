@@ -18,6 +18,7 @@ const PROJECTION_KEYS = [
   "handCounts",
   "lastCardCalled",
   "mode",
+  "openPlay",
   "pendingAttack",
   "pendingEmptyHandTurn",
   "requiredRank",

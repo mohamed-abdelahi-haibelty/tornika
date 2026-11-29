@@ -177,21 +177,22 @@ export const SECTIONS: readonly RulesSection[] = [
   {
     id: "sameRank",
     icon: "refresh",
-    // R6.1 a same-rank card keeps its own suit; only a Valet names one; R6.3 no extra turn.
-    rules: ["R6.1", "R6.3"],
+    // R6.1 a same-rank card may name the suit; R6.4 a 7 or 9 on a 7 or 9 frees the next
+    // card; R6.3 no extra turn.
+    rules: ["R6.1", "R6.4", "R6.3"],
     examples: ["8C", "8H"],
     text: {
       en: {
-        title: "Same rank: its own suit",
-        body: "You can play a card of the same rank as the top card. The next player then follows the suit of your card. Only a Valet names a suit.",
+        title: "Same rank: pick the suit",
+        body: "Play a card of the same rank as the top card and pick the suit the next player follows. A 7 or 9 on a 7 or 9 frees the next card instead: any card may follow.",
       },
       fr: {
-        title: "Même rang : sa propre couleur",
-        body: "Tu peux jouer une carte du même rang que celle du dessus. Le joueur suivant suit alors la couleur de ta carte. Seul le Valet annonce une couleur.",
+        title: "Même rang : choisis la couleur",
+        body: "Tu peux jouer une carte du même rang que celle du dessus et choisir la couleur à suivre. Un 7 ou un 9 posé sur un 7 ou un 9 libère la carte suivante : n’importe quelle carte peut suivre.",
       },
       ar: {
-        title: "نفس الرتبة: شكل الورقة نفسها",
-        body: "يمكنك لعب ورقة بنفس رتبة الورقة العليا. يتبع اللاعب التالي شكل ورقتك. الفالي وحده يختار شكلاً.",
+        title: "نفس الرقم: اختر النوع",
+        body: "يمكنك لعب ورقة بنفس رقم الورقة الظاهرة، ثم تختار نوع الورق الذي يتبعه اللاعب التالي. أما 7 أو 9 فوق 7 أو 9 فتجعل الورقة التالية حرّة: يمكن لعب أي ورقة.",
       },
     },
   },

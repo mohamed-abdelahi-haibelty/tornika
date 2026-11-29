@@ -16,14 +16,26 @@ import { storeLocale } from "@/lib/locale";
 import { ensureSession } from "@/lib/session";
 import { authClient, LINKED_ELSEWHERE } from "./auth-client";
 
+const suspensionSchema = z.object({
+  code: z.literal("BLOCKED"),
+  reason: z.string().nullable(),
+  until: z.number().nullable(),
+});
+export type Suspension = z.infer<typeof suspensionSchema>;
+
 interface AccountState {
+  suspension: Suspension | null;
   /** `null` with no session (a new device, or after signing out). */
   me: AccountMe | null;
   /** True once the first `me` request answered. */
   loaded: boolean;
 }
 
-export const useAccount = create<AccountState>()(() => ({ me: null, loaded: false }));
+export const useAccount = create<AccountState>()(() => ({
+  me: null,
+  loaded: false,
+  suspension: null,
+}));
 
 export type Result = { ok: true } | { ok: false; code: ErrorCode };
 
@@ -47,18 +59,22 @@ async function resultOf(response: Response): Promise<Result> {
 /** Reloads `me`; an account's saved language becomes this device's language. */
 export async function loadAccount(): Promise<AccountMe | null> {
   let me: AccountMe | null = null;
+  let suspension: Suspension | null = null;
   try {
     const response = await api("GET", "/api/account/me");
     if (response.ok) {
       const parsed = accountMeSchema.safeParse(await response.json());
       me = parsed.success ? parsed.data : null;
+    } else if (response.status === 403) {
+      const parsed = suspensionSchema.safeParse(await response.json());
+      suspension = parsed.success ? parsed.data : null;
     }
   } catch {
     // Offline: keep what is known; screens waiting for the answer go on with it.
     useAccount.setState({ loaded: true });
     return useAccount.getState().me;
   }
-  useAccount.setState({ me, loaded: true });
+  useAccount.setState({ me, loaded: true, suspension });
   if (me !== null && !me.guest && me.language !== useI18n.getState().locale) {
     storeLocale(me.language);
     await useI18n.getState().setLocale(me.language);
@@ -114,7 +130,10 @@ export async function resumeGoogleSignIn(): Promise<boolean> {
 export async function signInWithPasskey(): Promise<Result> {
   const client = await authClient();
   const result = await client.signIn.passkey();
-  if (result.error !== null) return { ok: false, code: "INTERNAL" };
+  if (result.error !== null) {
+    await loadAccount();
+    return { ok: false, code: useAccount.getState().suspension === null ? "INTERNAL" : "BLOCKED" };
+  }
   await loadAccount();
   return { ok: true };
 }

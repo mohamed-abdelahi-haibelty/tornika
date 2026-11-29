@@ -42,6 +42,7 @@ export class UserHubDO extends DurableObject<Env> {
     super(ctx, env);
     this.quick = new UserQuickQueue(ctx.storage.sql, env);
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS seated (code TEXT PRIMARY KEY)");
+    ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS connected_table (code TEXT PRIMARY KEY)");
     ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS connection (id INTEGER PRIMARY KEY)");
   }
 
@@ -149,11 +150,30 @@ export class UserHubDO extends DurableObject<Env> {
   }
 
   /** Table lifecycle updates are idempotent and scoped to a table, including on rematch. */
-  setSeated(userId: string, code: string, seated: boolean): void {
+  setSeated(userId: string, code: string, seated: boolean, guest = false): void {
     const before = this.presence();
     if (seated) this.ctx.storage.sql.exec("INSERT OR IGNORE INTO seated (code) VALUES (?)", code);
     else this.ctx.storage.sql.exec("DELETE FROM seated WHERE code = ?", code);
-    if (before !== this.presence()) this.publishPresence(userId);
+    if (!guest && before !== this.presence()) this.publishPresence(userId);
+  }
+
+  setTableConnected(code: string, connected: boolean): void {
+    if (connected) {
+      this.ctx.storage.sql.exec("INSERT OR IGNORE INTO connected_table (code) VALUES (?)", code);
+    } else {
+      this.ctx.storage.sql.exec("DELETE FROM connected_table WHERE code = ?", code);
+    }
+  }
+
+  suspend(): string[] {
+    for (const ws of this.ctx.getWebSockets()) {
+      this.reject(ws, "BLOCKED");
+      this.ctx.waitUntil(this.disconnect(ws));
+    }
+    return this.ctx.storage.sql
+      .exec<{ code: string }>("SELECT code FROM seated UNION SELECT code FROM connected_table")
+      .toArray()
+      .map(({ code }) => code);
   }
 
   notify(userId: string, message: HubServerMessage): void {

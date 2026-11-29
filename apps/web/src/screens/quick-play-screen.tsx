@@ -18,6 +18,7 @@ import { loadWallet, useWallet } from "@/features/wallet/store";
 import { avatarSrc } from "@/lib/characters";
 import { STAKE_TIERS } from "@/lib/config";
 import { presentationOf } from "@/lib/errors";
+import { useNotices } from "@/lib/notices-store";
 import { useI18n } from "@/lib/i18n-store";
 import { cn } from "@/lib/utils";
 import { useNavigator } from "./navigator";
@@ -167,6 +168,12 @@ export function QuickPlayScreen() {
     openTable(matched.code);
     nav.replace({ name: "table", code: matched.code, watch: false });
   }, [matched, searching]);
+
+  useEffect(() => {
+    if (error !== "CAPACITY_FULL" && error !== "CAPACITY_REACHED") return;
+    useNotices.setState({ banner: "errors.full" });
+    useNavigator.getState().reset({ name: "home", tab: "play" });
+  }, [error]);
 
   if (searching !== null) {
     return (

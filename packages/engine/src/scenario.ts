@@ -80,6 +80,7 @@ export function scenario(spec: ScenarioSpec): GameState {
     requiredSuit: spec.requiredSuit ?? suitOf(top),
     requiredRank: spec.requiredRank ?? rankOf(top),
     declaredBy: spec.declaredBy ?? null,
+    openPlay: false,
     pendingAttack: spec.pendingAttack ?? null,
     hands,
     playedAces: [...(spec.playedAces ?? [])],

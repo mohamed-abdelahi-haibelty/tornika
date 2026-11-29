@@ -36,6 +36,7 @@ export const session = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    passkey_authenticated_at: integer("passkey_authenticated_at"),
   },
   (table) => [index("session_userId_idx").on(table.userId)],
 );

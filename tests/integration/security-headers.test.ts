@@ -9,7 +9,12 @@ function expectSecurityHeaders(response: Response): void {
   );
   expect(response.headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
   expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
-  expect(response.headers.get("Permissions-Policy")).toContain("microphone=(self)");
+  expect(response.headers.get("Permissions-Policy")).toBe(
+    "microphone=(self), camera=(self), geolocation=(), payment=(), usb=()",
+  );
+  expect(response.headers.get("Strict-Transport-Security")).toBe(
+    "max-age=31536000; includeSubDomains",
+  );
 }
 
 describe("Worker replies", () => {

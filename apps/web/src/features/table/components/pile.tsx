@@ -35,7 +35,8 @@ interface PileProps {
    * The top card has just been played: it lands from this offset (px, from the seat that
    * played it), after `delay` ms. Only transform animates (motion.css `tk-land`).
    */
-  land?: { x: number; y: number; delay: number };
+  /** Where the top card flies in from, when it starts and how long it takes (ms). */
+  land?: { x: number; y: number; delay: number; duration: number };
   className?: string;
 }
 
@@ -94,9 +95,12 @@ export function Pile({
   );
 }
 
-function landVars(land: { x: number; y: number; delay: number }, rotate: number): CSSProperties {
+function landVars(
+  land: { x: number; y: number; delay: number; duration: number },
+  rotate: number,
+): CSSProperties {
   return {
-    "--dur": "var(--duration-play)",
+    "--dur": `${String(land.duration)}ms`,
     "--delay": `${String(Math.round(land.delay))}ms`,
     "--from-x": `${String(Math.round(land.x))}px`,
     "--from-y": `${String(Math.round(land.y))}px`,

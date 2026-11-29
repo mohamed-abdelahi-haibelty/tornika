@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3000",
-    "build": "next build && node scripts/build-service-worker.ts && node ../../scripts/csp-headers.ts"
+    "build": "next build && node scripts/build-service-worker.ts && node ../../scripts/csp-headers.ts && node ../../scripts/secret-scan.ts"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",

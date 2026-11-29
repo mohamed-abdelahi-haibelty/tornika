@@ -1,12 +1,13 @@
 "use client";
 
-import { CircleHelp, KeyRound, Plus } from "lucide-react";
+import { CircleHelp, Clock, KeyRound, Plus } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { ConnectionBanner } from "@/components/connection-banner";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import { readHeldSeat } from "@/features/table/held-seat";
 import { flags } from "@/lib/config";
+import { useNotices } from "@/lib/notices-store";
 import { avatarSrc } from "@/lib/characters";
 import { useAccount } from "@/features/account/store";
 import { currentGuest } from "@/lib/guest";
@@ -57,15 +58,29 @@ function ActionCard({
   );
 }
 
+function CapacityNotice() {
+  const t = useTranslations("capacity");
+  return (
+    <Panel className="flex items-start gap-3 border-gold/55" role="status">
+      <Clock aria-hidden className="size-5 shrink-0 text-gold-text" />
+      <span className="flex flex-col gap-0.5">
+        <strong className="leading-tight">{t("title")}</strong>
+        <span className="text-small text-ink-2">{t("retry")}</span>
+      </span>
+    </Panel>
+  );
+}
+
 /** Home's Play tab: back to a held seat, New table, Join with code, and Quick play (soon). */
 export function PlayTab({ offline = false }: { offline?: boolean }) {
   const t = useTranslations();
   const openSheet = useNavigator((state) => state.openSheet);
   const push = useNavigator((state) => state.push);
+  const capacityFull = useNotices((state) => state.banner === "errors.full");
   const guest = currentGuest();
   const held = offline ? null : readHeldSeat();
   const me = useAccount((state) => state.me);
-  if (guest === null && !offline) return null;
+  if (guest === null && !offline) return capacityFull ? <CapacityNotice /> : null;
   const isAccount = !offline && me !== null && !me.guest;
 
   return (
@@ -119,6 +134,7 @@ export function PlayTab({ offline = false }: { offline?: boolean }) {
         </header>
       )}
 
+      {!offline && capacityFull && <CapacityNotice />}
       {offline && (
         <ConnectionBanner title={t("connection.offlineTitle")} body={t("connection.offlineBody")} />
       )}
@@ -183,14 +199,20 @@ export function PlayTab({ offline = false }: { offline?: boolean }) {
           <span className="text-small text-muted">{t("home.quickPlayHint")}</span>
         </span>
         <Button
-          disabled={offline || !flags.quickPlay}
+          disabled={offline || capacityFull || !flags.quickPlay}
           variant="secondary"
           onClick={() => {
             if (isAccount) push({ name: "quickPlay" });
             else openSheet({ name: "signIn" });
           }}
         >
-          {offline ? t("pwa.offline") : flags.quickPlay ? t("quick.find") : t("home.comingSoon")}
+          {offline
+            ? t("pwa.offline")
+            : capacityFull
+              ? t("capacity.short")
+              : flags.quickPlay
+                ? t("quick.find")
+                : t("home.comingSoon")}
         </Button>
       </Panel>
     </>

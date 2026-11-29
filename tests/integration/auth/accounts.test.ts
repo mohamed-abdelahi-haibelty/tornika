@@ -56,7 +56,7 @@ describe("guests and accounts (P3, P4)", () => {
     const account = { ...host, cookie: sessionCookie(linked) };
     expect(await userIdOf(account)).toBe(guestId);
     const back = await join(code, ip, account, seatToken);
-    expect(back.welcome).toEqual({ type: "welcome", protocol: "4.3.0", role: "player", seat: 0 });
+    expect(back.welcome).toEqual({ type: "welcome", protocol: "5.0.0", role: "player", seat: 0 });
     const lobby = await back.client.next("lobby");
     expect(lobby.seats[0]).toMatchObject({ userId: guestId, name, guest: false });
   });
@@ -250,6 +250,26 @@ describe("sessions", () => {
     expect(attributes).toContain(`max-age=${String(SESSION.expiresInS)}`);
   });
 
+  it("keep no raw IP address or browser string (only hashed IPs are kept)", async () => {
+    const response = await exports.default.fetch(`${ORIGIN}/api/auth/sign-in/anonymous`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: ORIGIN,
+        "CF-Connecting-IP": "203.0.113.77",
+        "User-Agent": "Mozilla/5.0 (iPhone) privacy-test",
+      },
+      body: "{}",
+    });
+    const id = await userIdOf({ ...guest("x"), cookie: sessionCookie(response) });
+    const row = await env.DB.prepare(
+      "SELECT ip_address AS ip, user_agent AS agent FROM session WHERE user_id = ?",
+    )
+      .bind(id)
+      .first<{ ip: string | null; agent: string | null }>();
+    expect(row).toEqual({ ip: null, agent: null });
+  });
+
   it("sign-out-others ends every other session and keeps the caller's", async () => {
     const name = uniqueName("multi");
     const phone = sessionCookie(await testSignIn(name, randomIp()));
@@ -351,7 +371,7 @@ describe("the table socket and sessions", () => {
         resolve(String(event.data));
       });
     });
-    socket.send(JSON.stringify({ type: "hello", protocol: "4.3.0", guest: appearance(host) }));
+    socket.send(JSON.stringify({ type: "hello", protocol: "5.0.0", guest: appearance(host) }));
     expect(JSON.parse(await reply)).toEqual({ type: "error", code: "UNAUTHENTICATED" });
     expect((await upgrade(code, ip)).status).toBe(101);
     expect(actionId()).toMatch(/^act-/);

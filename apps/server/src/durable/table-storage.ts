@@ -31,6 +31,8 @@ const gameStateSchema = z.strictObject({
   requiredSuit: suitSchema,
   requiredRank: z.literal([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
   declaredBy: seatSchema.nullable(),
+  // Matches stored before R6.4 have no flag: their play was never open.
+  openPlay: z.boolean().default(false),
   pendingAttack: seatSchema.nullable(),
   hands: z.array(z.array(cardSchema)),
   playedAces: z.array(suitSchema),
@@ -437,6 +439,15 @@ export class TableStorage {
 
   removeSeat(seat: Seat): void {
     this.sql.exec("DELETE FROM seats WHERE seat = ?", seat);
+  }
+
+  /** Moderation cuts access without recording a voluntary forfeit. */
+  revokeSeat(seat: Seat, now: number): void {
+    this.sql.exec(
+      "UPDATE seats SET state = 'left', token_hash = NULL, last_seen = ? WHERE seat = ?",
+      now,
+      seat,
+    );
   }
 
   setReady(seat: Seat, ready: boolean): void {

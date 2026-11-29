@@ -1,3 +1,4 @@
+import { capacity } from "../features/capacity/binding";
 /**
  * One object per table code (architecture, Key Mechanisms 1 and 4): seats, seat tokens,
  * ready flags, the host's start, spectators, the action path, bot takeover, rematches,
@@ -74,8 +75,17 @@ import { createSfu } from "../features/voice/sfu-client";
 import { logError, logInfo, logWarn } from "../lib/log";
 import { slidingWindow } from "../lib/ratelimit";
 import { randomHex, sha256Hex } from "../lib/tokens";
+import {
+  LOAD_ACTION_INTERVAL_MS,
+  LOAD_DURATION_MS,
+  LOAD_RUN_KEY,
+  STAGING_ORIGIN,
+} from "../lab/load-config";
 import { ChatStorage } from "./chat-storage";
+import { measureUsage, recordUsage } from "../features/capacity/meter";
+import { VOICE_BYTES_PER_MINUTE } from "../features/capacity/budgets";
 import { activeChatMute } from "../features/chat/service";
+import { activeBan } from "../features/moderation/bans";
 import { userHub } from "../features/social/hub";
 import {
   TableStorage,
@@ -117,6 +127,7 @@ const attachmentSchema = z.object({
     .nullable(),
   role: z.enum(["visitor", "player", "spectator"]),
   seat: z.literal([0, 1, 2, 3]).nullable(),
+  voiceMeterAt: z.number().optional(),
   voice: voiceStateSchema.nullish(),
   lastTyping: z.number().optional(),
   silent: z.boolean().optional(),
@@ -185,6 +196,23 @@ export class TableDO extends DurableObject<Env> {
   private playingOut = false;
   /** True while a staked deal locks stakes (D1 calls let other messages in meanwhile). */
   private dealing = false;
+  private spectatorBudget: { expiresAt: number; allowed: Promise<boolean> } | null = null;
+
+  private mayPlaySpectatorAudio(): Promise<boolean> {
+    const now = Date.now();
+    if (this.spectatorBudget === null || this.spectatorBudget.expiresAt <= now) {
+      this.spectatorBudget = {
+        expiresAt: now + 30_000,
+        allowed: capacity(this.env)
+          .spectatorAudio()
+          .catch((error: unknown) => {
+            this.logUnexpected("capacity_voice", "spectator", error);
+            return false;
+          }),
+      };
+    }
+    return this.spectatorBudget.allowed;
+  }
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -214,6 +242,7 @@ export class TableDO extends DurableObject<Env> {
       },
       sfu: createSfu(env, fetch, [150, 400]),
       spectatorAudio: flags.spectatorAudio,
+      allowSpectatorAudio: () => this.mayPlaySpectatorAudio(),
       parked: () => this.store.parkedVoice(),
       report: (metrics) => {
         logInfo("table_voice", metrics);
@@ -221,33 +250,108 @@ export class TableDO extends DurableObject<Env> {
     });
   }
 
-  /** Called by the create route with a fresh code; `false` if the code is already in use. */
+  /** The table holds one capacity lease while its storage exists. */
   async create(input: {
     code: string;
     mode: "1v1" | "2v2";
     stake: number;
     hostUserId: string;
     seed: number | null;
-  }): Promise<boolean> {
-    if (!this.store.create({ ...input, now: Date.now() })) return false;
-    // Nobody is connected yet: the table is empty from the start.
-    await this.scheduleAlarm();
-    return true;
+  }): Promise<"created" | "exists" | "full"> {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      if (this.store.exists()) return "exists";
+      if (!(await capacity(this.env).reserve(input.code))) return "full";
+      try {
+        this.store.create({ ...input, now: Date.now() });
+      } catch (error) {
+        await capacity(this.env).release(input.code);
+        throw error;
+      }
+      await this.scheduleAlarm();
+      return "created";
+    });
   }
 
-  async createQueued(input: QueuedTable): Promise<boolean> {
+  async createQueued(input: QueuedTable): Promise<"created" | "exists" | "full"> {
     const host = input.players[0];
     if (
       host === undefined ||
       input.players.length !== (input.kind === "practice" ? 1 : seatCount(input.mode))
     )
-      return false;
+      return "exists";
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const params = { ...input, hostUserId: host.userId, seed: null, now: Date.now() };
+      if (this.store.exists()) return this.store.create(params, input) ? "created" : "exists";
+      if (!(await capacity(this.env).reserve(input.code))) return "full";
+      try {
+        this.store.create(params, input);
+      } catch (error) {
+        await capacity(this.env).release(input.code);
+        throw error;
+      }
+      await this.scheduleAlarm();
+      return "created";
+    });
+  }
+
+  async startStagingRun(code: string, endsAt: number): Promise<boolean> {
+    const now = Date.now();
     if (
-      !this.store.create({ ...input, hostUserId: host.userId, seed: null, now: Date.now() }, input)
+      this.env.BETTER_AUTH_URL !== STAGING_ORIGIN ||
+      endsAt <= now ||
+      endsAt - now > LOAD_DURATION_MS
     )
       return false;
-    await this.scheduleAlarm();
-    return true;
+    return this.ctx.blockConcurrencyWhile(async () => {
+      if (this.store.exists() || !(await capacity(this.env).reserve(code))) return false;
+      this.store.create(
+        { code, now, mode: "2v2", stake: 0, hostUserId: LOAD_RUN_KEY, seed: null },
+        { id: LOAD_RUN_KEY, code, mode: "2v2", stake: 0, kind: "practice", players: [] },
+      );
+      await this.ctx.storage.put(LOAD_RUN_KEY, { endsAt, actions: 0, matches: 0 });
+      const meta = this.store.meta();
+      if (meta === null) throw new Error("missing staging table");
+      await this.deal(meta, null, () => undefined);
+      await this.ctx.storage.setAlarm(Math.min(endsAt, now + LOAD_ACTION_INTERVAL_MS));
+      return true;
+    });
+  }
+
+  async stagingRunResult(): Promise<{
+    endsAt: number;
+    actions: number;
+    matches: number;
+    done?: boolean;
+  } | null> {
+    if (this.env.BETTER_AUTH_URL !== STAGING_ORIGIN) return null;
+    return (
+      (await this.ctx.storage.get<{
+        endsAt: number;
+        actions: number;
+        matches: number;
+        done?: boolean;
+      }>(LOAD_RUN_KEY)) ?? null
+    );
+  }
+
+  private async advanceStagingRun(meta: TableMeta, now: number): Promise<void> {
+    const run = await this.stagingRunResult();
+    if (run === null || run.done === true) return;
+    if (now >= run.endsAt) {
+      // Delete only this synthetic table. Retain the small result for the report.
+      await this.closeForEveryone();
+      await this.ctx.storage.put(LOAD_RUN_KEY, { ...run, done: true });
+      return;
+    }
+    const snapshot = this.store.snapshot();
+    if (snapshot !== null && meta.status === "results") {
+      await this.deal(meta, snapshot.state, () => undefined);
+    } else if (await this.playBotTurn()) {
+      run.actions++;
+      if (this.store.meta()?.status === "results") run.matches++;
+      await this.ctx.storage.put(LOAD_RUN_KEY, run);
+    }
+    await this.ctx.storage.setAlarm(Math.min(run.endsAt, now + LOAD_ACTION_INTERVAL_MS));
   }
 
   /** The host or a currently seated account can invite a friend into this table. */
@@ -268,10 +372,10 @@ export class TableDO extends DurableObject<Env> {
     seated: boolean,
   ): void {
     const { userId, guest } = player;
-    if (guest || userId === null) return;
+    if (userId === null) return;
     this.ctx.waitUntil(
       userHub(this.env, userId)
-        .setSeated(userId, code, seated)
+        .setSeated(userId, code, seated, guest)
         .catch((error: unknown) => {
           this.logUnexpected("hub_seat", "presence", error);
         }),
@@ -280,6 +384,49 @@ export class TableDO extends DurableObject<Env> {
 
   private clearHubSeats(code: string): void {
     for (const seat of this.store.seats()) this.updateHubSeat(code, seat, false);
+  }
+
+  async suspendPlayer(userId: string): Promise<void> {
+    const meta = this.store.meta();
+    if (meta === null) return;
+    const row = this.store.seats().find((seat) => seat.userId === userId);
+    const now = Date.now();
+    if (row !== undefined) {
+      this.store.transaction(() => {
+        if (meta.status === "lobby") this.store.removeSeat(row.seat);
+        else this.store.revokeSeat(row.seat, now);
+        if (meta.status === "running") this.refreshBotDue(now);
+      });
+      this.updateHubSeat(meta.code, row, false);
+      const parked = this.store.parkedVoice().find((entry) => entry.seat === row.seat);
+      if (parked !== undefined) {
+        this.store.removeParkedVoice(row.seat);
+        this.ctx.waitUntil(this.voice.expire(parked.state));
+      }
+    }
+    for (const ws of this.ctx.getWebSockets()) {
+      const member = this.attachment(ws);
+      if ((member.user?.userId ?? member.upgrade?.userId) !== userId) continue;
+      this.clearSilent(member);
+      this.attach(ws, { ...NEW_SOCKET, voice: member.voice });
+      this.ctx.waitUntil(this.voice.drop(ws));
+      this.send(ws, { type: "error", code: "BLOCKED" });
+      ws.close(CLOSE.policy, "account suspended");
+    }
+    await userHub(this.env, userId).setTableConnected(meta.code, false);
+    if (meta.status === "lobby" && meta.kind !== "private" && row !== undefined) {
+      await this.closeForEveryone();
+      return;
+    }
+    if (
+      meta.status === "running" &&
+      allHumansGoneAt(this.store.seats(), TIMERS.allAwayPlayoutMs) === 0
+    ) {
+      await this.playOutAndClose();
+      return;
+    }
+    this.sendLobby(meta);
+    await this.scheduleAlarm();
   }
 
   /**
@@ -296,6 +443,17 @@ export class TableDO extends DurableObject<Env> {
   }
 
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
+    await measureUsage(
+      this.env,
+      (work) => {
+        this.ctx.waitUntil(work);
+      },
+      { doRequests: 1, doReads: 40, doWrites: 5 },
+      () => this.onMessage(ws, raw),
+    );
+  }
+
+  private async onMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
     const me = this.attachment(ws);
     const rate = slidingWindow(me.hits, Date.now(), RATE_LIMITS.socketMessages);
     if (!rate.allowed) {
@@ -341,8 +499,26 @@ export class TableDO extends DurableObject<Env> {
    * table is deleted 30 minutes after the last socket closed. Then the next deadline.
    */
   override async alarm(): Promise<void> {
+    await measureUsage(
+      this.env,
+      (work) => {
+        this.ctx.waitUntil(work);
+      },
+      { doRequests: 1, doReads: 40, doWrites: 5 },
+      () => this.onAlarm(),
+    );
+  }
+
+  private async onAlarm(): Promise<void> {
     if (!this.store.exists()) return;
     const now = Date.now();
+    if (this.env.BETTER_AUTH_URL === STAGING_ORIGIN) {
+      const load = this.store.meta();
+      if (load?.hostUserId === LOAD_RUN_KEY) {
+        await this.advanceStagingRun(load, now);
+        return;
+      }
+    }
     const expiredVoice = this.store.parkedVoice().filter((entry) => entry.until <= now);
     for (const entry of expiredVoice) {
       this.store.removeParkedVoice(entry.seat);
@@ -380,6 +556,7 @@ export class TableDO extends DurableObject<Env> {
     ) {
       this.clearHubSeats(meta.code);
       await this.store.deleteAll();
+      await capacity(this.env).release(meta.code);
       this.chat.reset();
       return;
     }
@@ -400,7 +577,7 @@ export class TableDO extends DurableObject<Env> {
     }
     const joined: Joined = { ...me, user: me.user };
     const meta = this.store.meta();
-    if (meta === null) {
+    if (meta === null || meta.hostUserId === LOAD_RUN_KEY) {
       this.tableGone(ws);
       return;
     }
@@ -503,9 +680,35 @@ export class TableDO extends DurableObject<Env> {
       case "voice.muted":
       case "voice.away":
       case "voice.telemetry":
+        if (message.type === "voice.telemetry") {
+          this.meterVoice(ws, joined);
+        }
         await this.voice.handle(ws, message);
         return;
     }
+  }
+
+  private meterVoice(ws: WebSocket, member: Joined): void {
+    const tracks = member.voice?.subscriptions.length ?? 0;
+    if (tracks === 0) return;
+    const now = Date.now();
+    const elapsed = Math.min(15_000, now - (member.voiceMeterAt ?? now - 10_000));
+    if (elapsed < 8_000) return;
+    this.attach(ws, { ...this.attachment(ws), voiceMeterAt: now });
+    const voiceMinutes = (tracks * elapsed) / 60_000;
+    recordUsage(
+      this.env,
+      {
+        voiceMinutes,
+        voiceBytes: Math.ceil(voiceMinutes * VOICE_BYTES_PER_MINUTE),
+        doRequests: 1,
+        doWrites: 4,
+        doReads: 1,
+      },
+      (work) => {
+        this.ctx.waitUntil(work);
+      },
+    );
   }
 
   /**
@@ -529,6 +732,17 @@ export class TableDO extends DurableObject<Env> {
     if (user === null) {
       this.fail(ws, "UNAUTHENTICATED", hello);
       return;
+    }
+    const code = this.store.meta()?.code;
+    if (code !== undefined) {
+      const hub = userHub(this.env, user.userId);
+      await hub.setTableConnected(code, true);
+      if ((await activeBan(getDb(this.env), user.userId)) !== null) {
+        await hub.setTableConnected(code, false);
+        this.fail(ws, "BLOCKED", hello);
+        ws.close(CLOSE.policy, "account suspended");
+        return;
+      }
     }
     const meta = this.store.meta();
     if (meta === null) {
@@ -1058,6 +1272,22 @@ export class TableDO extends DurableObject<Env> {
     const others = this.ctx.getWebSockets().filter((socket) => socket !== ws);
     const meta = this.store.meta();
     if (meta === null) return;
+    const leavingUserId = me.user?.userId ?? me.upgrade?.userId;
+    if (
+      leavingUserId !== undefined &&
+      !others.some((socket) => {
+        const member = this.attachment(socket);
+        return (member.user?.userId ?? member.upgrade?.userId) === leavingUserId;
+      })
+    ) {
+      this.ctx.waitUntil(
+        userHub(this.env, leavingUserId)
+          .setTableConnected(meta.code, false)
+          .catch((error: unknown) => {
+            this.logUnexpected("hub_table", "disconnect", error);
+          }),
+      );
+    }
     const row = this.store.seats().find((s) => s.seat === me.seat);
     this.store.transaction(() => {
       if (me.role === "player" && row !== undefined) {
@@ -1536,7 +1766,24 @@ export class TableDO extends DurableObject<Env> {
 
   private async closeForEveryone(): Promise<void> {
     const meta = this.store.meta();
-    if (meta !== null) this.clearHubSeats(meta.code);
+    if (meta !== null) {
+      this.clearHubSeats(meta.code);
+      const members = new Set(
+        this.ctx.getWebSockets().flatMap((socket) => {
+          const userId = this.attachment(socket).user?.userId;
+          return userId === undefined ? [] : [userId];
+        }),
+      );
+      for (const userId of members) {
+        this.ctx.waitUntil(
+          userHub(this.env, userId)
+            .setTableConnected(meta.code, false)
+            .catch((error: unknown) => {
+              this.logUnexpected("hub_table", "close", error);
+            }),
+        );
+      }
+    }
     if (this.stakeWorkPending()) {
       // Coins are still owed: the storage stays until the alarm has paid them.
       for (const socket of this.ctx.getWebSockets()) this.tableGone(socket);
@@ -1546,6 +1793,7 @@ export class TableDO extends DurableObject<Env> {
     for (const entry of this.store.parkedVoice())
       this.ctx.waitUntil(this.voice.expire(entry.state));
     await this.store.deleteAll();
+    if (meta !== null) await capacity(this.env).release(meta.code);
     this.chat.reset();
     for (const socket of this.ctx.getWebSockets()) this.tableGone(socket);
   }

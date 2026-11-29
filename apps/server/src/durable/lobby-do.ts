@@ -15,7 +15,6 @@ import { userHub } from "../features/social/hub";
 import { generateTableCode } from "../features/table/lib/lobby";
 import { getDb } from "../lib/db";
 import { logError } from "../lib/log";
-import { CAPACITY_NAME } from "./capacity-do";
 
 const entrySchema = z.object({
   ticket: z.string(),
@@ -212,30 +211,23 @@ export class LobbyDO extends DurableObject<Env> {
 
   private async createTable(original: Job): Promise<z.infer<typeof resultSchema>> {
     let job = original;
-    let notice: z.infer<typeof resultSchema> = { type: "quick.error", code: "CAPACITY_REACHED" };
-    const { CAPACITY, TABLE } = this.env;
-    if (await CAPACITY.get(CAPACITY.idFromName(CAPACITY_NAME)).canOpenTable()) {
-      notice = { type: "quick.error", code: "INTERNAL" };
-      for (let attempt = 0; attempt < 5; attempt++) {
-        const table = TABLE.get(TABLE.idFromName(job.code));
-        if (
-          await table.createQueued({
-            id: job.id,
-            code: job.code,
-            mode: job.settings.mode,
-            stake: job.kind === "quick" ? job.settings.stake : 0,
-            kind: job.kind,
-            players: job.players.map(({ userId, name, avatar }) => ({ userId, name, avatar })),
-          })
-        ) {
-          notice = { type: "quick.matched", code: job.code, kind: job.kind };
-          break;
-        }
-        job = { ...job, code: generateTableCode(createCryptoRng()) };
-        this.writeJob(job);
-      }
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const table = this.env.TABLE.get(this.env.TABLE.idFromName(job.code));
+      const allocation = await table.createQueued({
+        id: job.id,
+        code: job.code,
+        mode: job.settings.mode,
+        stake: job.kind === "quick" ? job.settings.stake : 0,
+        kind: job.kind,
+        players: job.players.map(({ userId, name, avatar }) => ({ userId, name, avatar })),
+      });
+      if (allocation === "full") return { type: "quick.error", code: "CAPACITY_FULL" };
+      if (allocation === "created")
+        return { type: "quick.matched", code: job.code, kind: job.kind };
+      job = { ...job, code: generateTableCode(createCryptoRng()) };
+      this.writeJob(job);
     }
-    return notice;
+    return { type: "quick.error", code: "INTERNAL" };
   }
 
   private send(player: Entry, notice: QuickNotice): void {

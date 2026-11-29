@@ -12,3 +12,6 @@ ADMIN_USER_IDS=
 ALLOWED_ORIGINS=http://localhost:8787,http://localhost:3000
 # Local test runs only: enables the test sign-in helper. Never set in staging or production.
 E2E=
+
+# Staging only. Leave unset outside a scheduled load measurement.
+STAGING_LOAD_SECRET=

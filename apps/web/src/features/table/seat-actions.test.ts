@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { seatActionsFor } from "./seat-actions";
+import { seatActionsFor, turnArrived } from "./seat-actions";
 
 describe("seatActionsFor", () => {
   it("a played card is shown for the seat that played it", () => {
@@ -49,5 +49,27 @@ describe("seatActionsFor", () => {
 
   it("a Last card call alone shows no move", () => {
     expect(seatActionsFor([{ type: "LastCardCalled", seat: 1 }], 0)).toEqual({});
+  });
+});
+
+describe("turnArrived", () => {
+  const toZero = [{ type: "TurnChanged", seat: 0 }] as const;
+
+  it("the turn reaching the viewer from another seat is news", () => {
+    expect(turnArrived(toZero, 0, 1)).toBe(true);
+  });
+
+  it("R7 the turn coming straight back after the viewer's 7 or 9 is not", () => {
+    const slept = [
+      { type: "CardPlayed", seat: 0, card: 6 },
+      { type: "PlayerSlept", seat: 1 },
+      { type: "TurnChanged", seat: 0 },
+    ] as const;
+    expect(turnArrived(slept, 0, 0)).toBe(false);
+  });
+
+  it("another seat's turn, or a spectator, is not the viewer's news", () => {
+    expect(turnArrived([{ type: "TurnChanged", seat: 1 }], 0, 0)).toBe(false);
+    expect(turnArrived(toZero, null, 1)).toBe(false);
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { JACK } from "../cards";
 import { apply } from "../apply";
 import { NO_RANDOMNESS, applyOk, card, scenario } from "../scenario";
+import { legalMoves } from "../legal-moves";
 import { isLegalCard } from "./r3-legal";
 
 function onTop(top: string, play: string) {
@@ -30,6 +31,40 @@ describe("R4 Valet", () => {
     ).toEqual({
       error: "INVALID_ACTION",
     });
+  });
+
+  it("R4.4 a Valet as the announced last card wins with no suit to declare", () => {
+    const last = scenario({
+      mode: "1v1",
+      turnSeat: 0,
+      hands: ["JS", "2C 3D"],
+      top: "6H",
+      lastCardCalled: [0],
+    });
+    const { state, events } = applyOk(last, { type: "PlayCard", seat: 0, card: card("JS") });
+    expect(state.winner).toBe(0);
+    expect(state.declaredBy).toBeNull();
+    expect(events.some((event) => event.type === "SuitDeclared")).toBe(false);
+    expect(legalMoves(last, 0)).toContainEqual({ type: "PlayCard", seat: 0, card: card("JS") });
+    expect(legalMoves(last, 0).filter((move) => move.type === "PlayCard")).toHaveLength(1);
+  });
+
+  it("R4.4 a declaration sent with the winning Valet is ignored", () => {
+    const last = scenario({
+      mode: "1v1",
+      turnSeat: 0,
+      hands: ["JS", "2C 3D"],
+      top: "6H",
+      lastCardCalled: [0],
+    });
+    const { state, events } = applyOk(last, {
+      type: "PlayCard",
+      seat: 0,
+      card: card("JS"),
+      declareSuit: 1,
+    });
+    expect(state.winner).toBe(0);
+    expect(events.some((event) => event.type === "SuitDeclared")).toBe(false);
   });
 
   it("R4.2 a Valet may be played on a Valet", () => {

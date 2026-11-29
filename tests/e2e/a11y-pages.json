@@ -11,6 +11,12 @@
     "locale": "en"
   },
   {
+    "name": "Character picker (fr)",
+    "path": "/",
+    "ready": "html[data-ready=true]",
+    "locale": "fr"
+  },
+  {
     "name": "Home (ar)",
     "path": "/",
     "ready": "html[data-ready=true]",
@@ -25,6 +31,13 @@
     "guest": true
   },
   {
+    "name": "Home (fr)",
+    "path": "/",
+    "ready": "html[data-ready=true]",
+    "locale": "fr",
+    "guest": true
+  },
+  {
     "name": "How to play page (ar)",
     "path": "/how-to-play",
     "ready": "main"
@@ -32,6 +45,11 @@
   {
     "name": "How to play page (en)",
     "path": "/how-to-play/en",
+    "ready": "main"
+  },
+  {
+    "name": "How to play page (fr)",
+    "path": "/how-to-play/fr",
     "ready": "main"
   },
   {
@@ -43,6 +61,10 @@
     "name": "Component gallery (en)",
     "path": "/dev/components?lang=en",
     "ready": "main[data-ready=true]"
+  },
+  {
+    "name": "Component gallery (fr)",
+    "path": "/dev/components?lang=fr"
   },
   {
     "name": "Component gallery, dialog open (ar)",

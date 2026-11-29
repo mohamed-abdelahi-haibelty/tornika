@@ -3,7 +3,7 @@ import { applyOk, card, cards, scenario } from "./scenario";
 import { isLegalCard } from "./rules/r3-legal";
 
 describe("worked examples (game rules)", () => {
-  it("EX1 1v1: A plays 7♥, B sleeps; A plays 9♠; B sleeps again and A needs ♠, 7, 9 or Valet", () => {
+  it("EX1 1v1: A plays 7♥, B sleeps; A plays 9♠; B sleeps again and A may play any card", () => {
     const start = scenario({
       mode: "1v1",
       turnSeat: 0,
@@ -21,8 +21,10 @@ describe("worked examples (game rules)", () => {
     expect(second.events).toContainEqual({ type: "PlayerSlept", seat: 1 });
     expect(second.state.turnSeat).toBe(0);
     const { state } = second;
-    for (const ok of ["KS", "7D", "9D", "JD"]) expect(isLegalCard(state, card(ok))).toBe(true);
-    for (const bad of ["KC", "2D", "5H"]) expect(isLegalCard(state, card(bad))).toBe(false);
+    // R6.4: the 9 on the 7 opens the play.
+    for (const ok of ["KS", "7D", "JD", "KC", "2D", "5H"]) {
+      expect(isLegalCard(state, card(ok))).toBe(true);
+    }
   });
 
   it("EX15 A holds a legal 5♥ but draws; A may then play any legal card or pass", () => {

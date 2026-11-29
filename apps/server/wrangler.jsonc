@@ -13,9 +13,8 @@
     "directory": "../web/out",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    // API requests and the test-only gallery reach the Worker; everything else is a static
-    // asset or the app shell.
-    "run_worker_first": ["/api/*", "/dev/*"],
+    // Admin HTML and Next export payloads share the same authorization as the admin API.
+    "run_worker_first": ["/api/*", "/dev/*", "/admin*"],
   },
   // One daily job at 00:05 UTC: ledger reconciliation. Not inherited: staging repeats it.
   "triggers": { "crons": ["5 0 * * *"] },

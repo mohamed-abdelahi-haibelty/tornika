@@ -20,7 +20,13 @@ import {
   recordSignup,
   signupAllowed,
 } from "../features/auth/service";
-import { authPlugins } from "./auth-plugins";
+import { activeBan } from "../features/moderation/bans";
+import {
+  suspensionAuth,
+  suspensionCookieOptions,
+  SUSPENSION_COOKIE,
+} from "../features/moderation/suspension-auth";
+import { authPlugins, passkeySessionFields } from "./auth-plugins";
 import { getDb } from "./db";
 import * as authTables from "./db/auth-schema";
 import { allowedOrigins } from "./http";
@@ -72,7 +78,11 @@ function createAuth(env: Env) {
     account: {
       accountLinking: { enabled: true, allowDifferentEmails: true, trustedProviders: ["google"] },
     },
-    session: { expiresIn: SESSION.expiresInS, updateAge: SESSION.updateAgeS },
+    session: {
+      expiresIn: SESSION.expiresInS,
+      updateAge: SESSION.updateAgeS,
+      additionalFields: passkeySessionFields,
+    },
     rateLimit: {
       enabled: true,
       storage: "database",
@@ -88,7 +98,7 @@ function createAuth(env: Env) {
     advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
     telemetry: { enabled: false },
     disabledPaths: DISABLED_PATHS,
-    plugins: authPlugins(env.BETTER_AUTH_URL, env.E2E === "1"),
+    plugins: [...authPlugins(env.BETTER_AUTH_URL, env.E2E === "1"), suspensionAuth(env)],
     databaseHooks: {
       user: {
         create: {
@@ -108,6 +118,26 @@ function createAuth(env: Env) {
       },
       session: {
         create: {
+          before: async (session, ctx) => {
+            if ((await activeBan(db, session.userId)) !== null) {
+              if (ctx !== null) {
+                await ctx.setSignedCookie(
+                  SUSPENSION_COOKIE,
+                  session.userId,
+                  ctx.context.secret,
+                  suspensionCookieOptions(env),
+                );
+              }
+              throw new APIError("FORBIDDEN", { message: "BLOCKED" });
+            }
+            // Raw IP addresses and browser strings are not kept (security-privacy: only
+            // hashed IPs, for abuse limits); the app never reads them.
+            const untracked = { ipAddress: null, userAgent: null };
+            if (ctx?.path === "/passkey/verify-authentication") {
+              return { data: { ...untracked, passkeyAuthenticatedAt: Date.now() } };
+            }
+            return { data: untracked };
+          },
           // Every sign-in makes sure the starting grant exists (once per account, by key),
           // so an interrupted sign-up or upgrade is completed by the next sign-in.
           after: async (session) => {

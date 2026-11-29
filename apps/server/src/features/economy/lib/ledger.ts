@@ -227,7 +227,7 @@ export function purchase(input: {
 
 /**
  * An admin's correction (key `admin:<id>`, a fresh UUID per correction): a positive
- * amount creates coins for the account, a negative one returns them to `mint`.
+ * amount creates coins for the account, a negative one removes them through `burn`.
  */
 export function adminCorrection(input: {
   id: string;
@@ -242,7 +242,7 @@ export function adminCorrection(input: {
     "admin_correction",
     `admin:${input.id}`,
     [
-      { accountId: MINT, amount: -input.amount },
+      { accountId: input.amount > 0 ? MINT : BURN, amount: -input.amount },
       { accountId: input.accountId, amount: input.amount },
     ],
     { actorUserId: input.adminUserId, memo: input.memo },

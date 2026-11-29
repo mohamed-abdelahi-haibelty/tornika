@@ -349,6 +349,43 @@ export const report = sqliteTable(
   ],
 );
 
+/** Append-only moderation history; deleting an account clears its actor reference. */
+export const adminAction = sqliteTable(
+  "admin_action",
+  {
+    id: text("id").primaryKey(),
+    adminId: text("admin_id").references(() => user.id, { onDelete: "set null" }),
+    kind: text("kind", {
+      enum: ["dismiss_report", "mute_chat", "block_account", "unblock_account", "coin_correction"],
+    }).notNull(),
+    targetUserId: text("target_user_id"),
+    reportId: text("report_id"),
+    ledgerTxnId: text("ledger_txn_id").references(() => ledgerTxn.id),
+    reason: text("reason").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [
+    index("admin_action_target_idx").on(t.targetUserId, t.createdAt),
+    check(
+      "admin_action_kind_check",
+      sql`${t.kind} IN ('dismiss_report', 'mute_chat', 'block_account', 'unblock_account', 'coin_correction')`,
+    ),
+  ],
+);
+
+/** Revoked tokens can only retrieve the suspension reason through a signed cookie. */
+export const suspendedSession = sqliteTable(
+  "suspended_session",
+  {
+    token: text("token").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    expiresAt: integer("expires_at", { mode: "timestamp" }).notNull(),
+  },
+  (t) => [index("suspended_session_expiry_idx").on(t.expiresAt)],
+);
+
 export const pushSubscription = sqliteTable(
   "push_subscription",
   {

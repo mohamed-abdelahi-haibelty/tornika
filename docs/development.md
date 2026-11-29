@@ -272,6 +272,11 @@ the wrangler `staging` environment, whose entry adds the voice lab and binds
 `LAB_ROOM`). The gate runs both. `evictDurableObject(stub, { webSockets })` from
 `cloudflare:test` resets a Durable Object's memory to test hibernation and reconnects.
 
+A fifth project, `simulation`, holds the ledger simulation (`tests/simulation/`): 10,000
+staked matches, transfers, purchases, grants and owner corrections in random concurrent
+batches against the real economy services, reconciled every 1,000 operations. It takes
+minutes, so only `pnpm ledger:simulate` and L3 run it. A failure reports the run's seed.
+
 To exercise sending coins locally, the test sign-in accepts `transferReady=1` to
 create an eligible sender, and `extraCoins=<n>` to post extra coins through the ledger
 (so a spec can afford a shop item). The route is available only in the local test
@@ -283,12 +288,12 @@ Every check runs on the laptop; there is no hosted CI. `scripts/gate.ts` runs fo
 levels. Its rule: **a check that passed is not run again until one of its inputs
 changes**, and the tests that run are the ones the change can affect.
 
-| Level | Command             | Runs                                                                                                                                      | When                                                              |
-| ----- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| L0    | `pnpm test:related` | Typecheck, and the unit and component tests related to the change. No cache, no coverage, no browser.                                     | While coding                                                      |
-| L1    | `pnpm check`        | Static checks, related unit and component tests, affected integration tests. Cached.                                                      | At checkpoints                                                    |
-| L2    | `pnpm verify`       | L1, plus business-rule coverage, the build, affected and `@smoke` e2e specs, and Lighthouse on touched pages with `--lighthouse`. Cached. | Once per task, on the final tree, before the PR                   |
-| L3    | `pnpm verify:full`  | Everything, ignoring the cache: every test, every coverage area, every e2e project, Lighthouse ×3 on every page, the axe sweep.           | Tasks marked `Gate: full`, every phase end before the tag, launch |
+| Level | Command             | Runs                                                                                                                                                   | When                                                              |
+| ----- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| L0    | `pnpm test:related` | Typecheck, and the unit and component tests related to the change. No cache, no coverage, no browser.                                                  | While coding                                                      |
+| L1    | `pnpm check`        | Static checks, related unit and component tests, affected integration tests. Cached.                                                                   | At checkpoints                                                    |
+| L2    | `pnpm verify`       | L1, plus business-rule coverage, the build, affected and `@smoke` e2e specs, and Lighthouse on touched pages with `--lighthouse`. Cached.              | Once per task, on the final tree, before the PR                   |
+| L3    | `pnpm verify:full`  | Everything, ignoring the cache: every test, every coverage area, the ledger simulation, every e2e project, Lighthouse ×3 on every page, the axe sweep. | Tasks marked `Gate: full`, every phase end before the tag, launch |
 
 Measured on this machine with today's small suite: L0 about 3 s; L1 9 s cold and 0.1 s
 when nothing changed; L2 23 s cold (with a build), 13 s after a test-only change, 0.1 s
@@ -506,6 +511,9 @@ as an installed app, the scenarios of the device protocol, and how to copy and s
 results. Its button opens the lab in that room. Note that iOS 26 Safari freezes its user
 agent at `iPhone OS 18_7`; the real version is the `Version/26.x` part.
 
+`/lab/copy` lists every string of the app with its key, the screen it belongs to, and the
+Arabic, French and English text side by side, with a search box, for copy review.
+
 `pnpm test:voice` runs `tests/staging/*.spec.ts` (tag `@voice`) with
 `playwright.staging.config.ts` in Chromium with a fake microphone against `STAGING_URL`:
 two players hear each other, the panel measures and copies, and a listener is refused a
@@ -516,3 +524,53 @@ publishing track. Deploy the branch to staging first; the gate does not run thes
 Branch per change, Conventional Commits, squash-merge PRs. `main` deploys to production
 through Cloudflare Workers Builds; `pnpm smoke:production` checks the deployed version
 and rolls back on failure. `pnpm deploy:staging` deploys staging from the laptop.
+
+## Owner moderation
+
+Set the `ADMIN_USER_IDS` Worker secret to the owner's account ID (or a comma-separated
+allowlist). Add a passkey from Settings, sign out, then sign in with that passkey
+and open `/admin` directly. The dashboard expires 15 minutes after the passkey
+sign-in. Use the environment's own passkey and secret in staging and production.
+
+## Capacity measurements
+
+Run `pnpm cost:report` with a Cloudflare token that has Account Analytics Read.
+It prints account-wide peaks from the latest seven UTC days. The current day is
+partial. The report shows provider usage alongside the app's daily allowances.
+Realtime adds SFU and TURN traffic as a conservative upper bound.
+
+To measure table costs, run `pnpm load:staging` with a temporary
+`STAGING_LOAD_SECRET` configured on staging and in the local environment. The
+runner opens 50 bot-only tables for ten minutes, checks their completion and
+saves the counts and measurement window in `.verify/staging-load.json`. Staging
+admits at most one exercise per 24 hours. Compare the measurement window with
+TableDO request and duration data in Cloudflare Analytics, then remove the
+temporary secret.
+
+### Staging measurements
+
+On 2026-11-28, 50 concurrent tables played 9,690 actions and completed 223 matches
+in ten minutes. Cloudflare attributed 10,210 requests, 33.91 GB-seconds, 351,534
+rows read, and 41,591 rows written to the table namespace in the measurement
+window. That is about 46 requests and 0.15 GB-seconds per completed match, with
+the work from partial matches included. The run used about 42% of the free
+daily Durable Object write quota. Bot actions averaged 2.36 ms of provider CPU
+in this exercise, above the 2 ms target. Capacity estimates now use the measured
+rows and billed duration per event as a conservative baseline.
+
+The same day's seven-day account report observed peak daily amounts of 3,928
+Worker requests, 5,028 Durable Object requests, 170.20 GB-seconds of Durable
+Object duration, and 1,584 D1 writes before the exercise.
+
+### Phone traces
+
+1. Open staging on an iPhone 11-class device and on a mid-range Android phone.
+   Note the device, OS, browser, network and the tested build.
+2. Capture a cold launch over 4G and a repeat launch. Note when Home first
+   responds to a tap. Compare against 3 seconds cold and 1 second warm.
+3. Record one deal and several turns, including a card play and a Last card
+   call. In Safari Web Inspector or Chrome DevTools, check frame times, peak
+   heap and the tap-to-update delay. Targets are 60 fps, no gameplay frame over
+   50 ms, and a heap of at most 100 MB.
+4. Record a network change during a match. Note reconnect and action response
+   times, with screenshots or exported traces when available.

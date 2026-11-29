@@ -79,7 +79,7 @@ test(
   },
 );
 
-for (const locale of ["ar", "en"] as const) {
+for (const locale of ["ar", "fr", "en"] as const) {
   test(
     `the account screens have no axe violations (${locale})`,
     { tag: "@a11y" },
@@ -116,7 +116,7 @@ for (const locale of ["ar", "en"] as const) {
   );
 }
 
-for (const locale of ["ar", "en"] as const) {
+for (const locale of ["ar", "fr", "en"] as const) {
   test(
     `the wallet, daily greeting and staked new table have no axe violations (${locale})`,
     { tag: "@a11y" },
@@ -145,7 +145,7 @@ for (const locale of ["ar", "en"] as const) {
   );
 }
 
-for (const locale of ["ar", "en"] as const) {
+for (const locale of ["ar", "fr", "en"] as const) {
   test(
     `friends, add friend and send coins have no axe violations (${locale})`,
     { tag: "@a11y" },

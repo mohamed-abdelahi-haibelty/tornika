@@ -1,7 +1,6 @@
 import { createCryptoRng } from "@tornika/engine";
 import { createTableRequestSchema, tableCodeSchema } from "@tornika/protocol";
 import { RATE_LIMITS } from "@tornika/protocol/config";
-import { CAPACITY_NAME } from "../../durable/capacity-do";
 import { authorize, getCaller } from "../../lib/authz";
 import { getDb } from "../../lib/db";
 import { getBalance } from "../economy/service";
@@ -42,14 +41,13 @@ export async function createTable(request: Request, env: Env): Promise<Response>
   if (!(await consumeRateLimit(env, key, RATE_LIMITS.tableCreate))) {
     return jsonError("RATE_LIMITED", 429);
   }
-  if (!(await env.CAPACITY.get(env.CAPACITY.idFromName(CAPACITY_NAME)).canOpenTable())) {
-    return jsonError("CAPACITY_REACHED", 503);
-  }
   const rng = createCryptoRng();
   for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
     const code = generateTableCode(rng);
     const table = env.TABLE.get(env.TABLE.idFromName(code));
-    if (await table.create({ code, mode: body.data.mode, stake, hostUserId, seed })) {
+    const allocation = await table.create({ code, mode: body.data.mode, stake, hostUserId, seed });
+    if (allocation === "full") return jsonError("CAPACITY_FULL", 503);
+    if (allocation === "created") {
       return Response.json({ code }, { status: 201, headers: { "Cache-Control": "no-store" } });
     }
   }

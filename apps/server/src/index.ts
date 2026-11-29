@@ -1,3 +1,4 @@
+import { lt } from "drizzle-orm";
 import { newRef } from "@tornika/protocol";
 import {
   checkUsernameRoute,
@@ -9,6 +10,7 @@ import {
   signOutOthers,
   testSignInRoute,
 } from "./features/auth/routes";
+import { measureUsage } from "./features/capacity/meter";
 import { getBlocks, postBlock, postReport } from "./features/chat/routes";
 import {
   getTransferStatus,
@@ -18,16 +20,21 @@ import {
   postTransfer,
 } from "./features/economy/routes";
 import { reconcile } from "./features/economy/service";
+import { adminRoute } from "./features/moderation/routes";
 import { pruneQuickPairs } from "./features/matchmaking/service";
 import { getLeaderboard } from "./features/leaderboard/routes";
 import { getShop, patchEquipped, postPurchase } from "./features/shop/routes";
 import { pruneWeeklyScores } from "./features/leaderboard/service";
+import { runRetention } from "./features/auth/retention";
 import { getProgressRoute } from "./features/progression/routes";
 import { pushRoute } from "./features/push/routes";
 import { handleHubSocket, socialRoute } from "./features/social/routes";
 import { createTable, handleTableSocket } from "./features/table/routes";
 import { postTelemetry } from "./features/telemetry/routes";
 import { getDb } from "./lib/db";
+import { suspendedSession } from "./lib/db/schema";
+import { capacity } from "./features/capacity/binding";
+import { authorize } from "./lib/authz";
 import { jsonError } from "./lib/http";
 import { logError } from "./lib/log";
 import { withSecurityHeaders } from "./lib/security-headers";
@@ -36,6 +43,12 @@ import { withSecurityHeaders } from "./lib/security-headers";
 async function routeApi(request: Request, env: Env, ref: string): Promise<Response> {
   const { pathname } = new URL(request.url);
   const method = request.method;
+
+  if (pathname === "/api/admin" || pathname.startsWith("/api/admin/")) {
+    const admin = await authorize(request, env, "admin");
+    if (!admin.ok) return admin.response;
+    return adminRoute(request, env, admin.caller);
+  }
 
   if (pathname === "/api/health" && method === "GET") {
     return Response.json({ ok: true });
@@ -202,15 +215,19 @@ async function handleSocket(request: Request, env: Env): Promise<Response | null
 }
 
 /**
- * The daily Cron Trigger (00:05 UTC): ledger reconciliation (Invariant 7). A failure is
- * logged and rethrown, so the invocation shows as failed in Workers Logs.
+ * The daily Cron Trigger (00:05 UTC): ledger reconciliation (Invariant 7), then the
+ * retention rules and the capacity snapshot. A failure is logged and rethrown, so the
+ * invocation shows as failed in Workers Logs.
  */
 export async function runDailyJobs(env: Env): Promise<void> {
   try {
     const db = getDb(env);
     await reconcile(db);
+    await db.delete(suspendedSession).where(lt(suspendedSession.expiresAt, new Date()));
     await pruneQuickPairs(db, Date.now());
     await pruneWeeklyScores(db, Date.now());
+    await runRetention(db, Date.now());
+    await capacity(env).snapshot();
   } catch (error) {
     logError("daily_jobs_failed", { name: error instanceof Error ? error.name : typeof error });
     throw error;
@@ -222,11 +239,40 @@ export default {
     await runDailyJobs(env);
   },
 
-  async fetch(request, env): Promise<Response> {
+  async fetch(request, env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/api/")) {
-      return (await handleSocket(request, env)) ?? handleApi(request, env);
+      const operation = async () => (await handleSocket(request, env)) ?? handleApi(request, env);
+      return ctx === undefined
+        ? operation()
+        : measureUsage(
+            env,
+            (work) => {
+              ctx.waitUntil(work);
+            },
+            { workerRequests: 1 },
+            operation,
+          );
+    }
+
+    if (/^\/admin(?:[/.]|$)/.test(url.pathname)) {
+      try {
+        const admin = await authorize(request, env, "admin");
+        if (!admin.ok) return withSecurityHeaders(admin.response);
+        const response = withSecurityHeaders(await env.ASSETS.fetch(request));
+        response.headers.set("Cache-Control", "private, no-store");
+        response.headers.set("X-Robots-Tag", "noindex");
+        return response;
+      } catch (error) {
+        const ref = newRef((bytes) => crypto.getRandomValues(bytes));
+        logError("unexpected", {
+          ref,
+          route: "/admin",
+          name: error instanceof Error ? error.name : typeof error,
+        });
+        return withSecurityHeaders(jsonError("INTERNAL", 500, ref));
+      }
     }
 
     // The component gallery is a test fixture: only local test runs (`E2E=1`) serve it.
