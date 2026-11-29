@@ -465,6 +465,19 @@ old schema; this is also why migrations only add (a rollback does not undo them)
   `WORKERS_CI_COMMIT_SHA`. Workers Builds does not run tests: a PR is merged only after
   its gate passed locally.
 
+### Monitoring releases
+
+The deployed browser and Worker share the Git SHA as their Sentry release. Staging
+and Workers Builds upload the exported browser and bundled Worker source maps using
+`SENTRY_AUTH_TOKEN` with the `org:ci` scope. Add it to `.env.local` for staging and
+store it as a Workers Builds secret for production. The deploy removes map files
+before uploading assets and sends the same Worker bundle whose source maps were
+uploaded. Local development and tests keep reporting disabled.
+
+Run `node scripts/sentry-setup.mjs` with `SENTRY_API_TOKEN` to verify the project,
+inbound data filters, public DSN and alert rules. Run `pnpm sentry:issues` to triage
+issues and check monthly usage. [Debugging runbook](debugging.md)
+
 ### Production smoke test
 
 After every merge, run `pnpm smoke:production` (with `main` synced locally). It:

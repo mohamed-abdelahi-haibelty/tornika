@@ -3,11 +3,11 @@ const privateField =
   /password|passphrase|authorization|cookie|token|resume(?:key|secret)|recovery(?:code|key)|credential|secret|privatekey|sdp|audio|^hand$|drawpile|playedaces|^headers$|^body$|^querystring$|^fragment$|^vars$|^precontext$|^postcontext$|^contextline$/i;
 const privateLabel = String.raw`(?:[\w-]*(?:password|authorization|cookies?|token|secret|credential|resume[_-]?key|recovery[_-]?code|sdp|private[_-]?key)[\w-]*|code)`;
 const quotedAssignment = new RegExp(
-  String.raw`(["']${privateLabel}["']\s*:\s*)(["'])(?:\\.|(?!\2).)*\2`,
+  String.raw`((?:["']${privateLabel}["']|\b${privateLabel})\s*[=:]\s*)(["'])(?:\\.|(?!\2).)*\2`,
   "gi",
 );
 const assignment = new RegExp(
-  String.raw`(\b${privateLabel}\s*[=:]\s*)(?:(?:Bearer|Basic)\s+)?[^\s,;}"']+`,
+  String.raw`(\b${privateLabel}\s*[=:]\s*)(?![\s"'])[^\r\n,;}"']+?(?=\s+\b${privateLabel}\s*[=:]|[\r\n,;}"']|$)`,
   "gi",
 );
 

@@ -486,6 +486,26 @@ Every protection runs on the server. Each threat has a test that proves it:
   or profile change for 90 days. Quick-play pairs (30 days), weekly scores and
   expired suspension notices are pruned by their own jobs.
 
+## Monitoring
+
+Workers Logs and `/api/telemetry` retain their existing diagnostic paths. Sentry adds
+browser, Worker and Durable Object exceptions with the release SHA, environment and
+runtime. The browser includes its current screen, table and seat, connection status,
+installed mode, and service-worker version when available. Authorized requests and
+bound table sockets supply the account ID. Worker requests initialize the SDK on
+failure to stay within the CPU budget. Scheduled work and Durable Objects use the
+Cloudflare SDK's handler instrumentation.
+
+The browser emits each distinct fingerprint once per tab session. Durable Objects
+emit a repeated fingerprint once per minute and include the skipped count the next
+time it is emitted. Voice failures have a stable `voice.event` fingerprint. Unexpected
+launch delays, service-worker failures and abnormal socket reconnects are also reported.
+
+Browser replays are sampled only after errors. Replay masks input and text, blocks
+forms and media, and excludes HTTP bodies and headers. Error payloads strip credentials,
+cookies, request bodies, URLs' query strings and private game fields. Deploys upload
+source maps privately and publish assets with the maps removed. [Debugging runbook](debugging.md)
+
 ## Planned
 
 - **Tables**: wider device verification.

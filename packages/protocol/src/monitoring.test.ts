@@ -39,5 +39,10 @@ describe("monitoring privacy", () => {
     ).toBe("Request failed: https://example.com/path");
     expect(monitoringUrl("/api/auth/verify?code=abcd#token")).toBe("/api/auth/verify");
     expect(monitoringUrl("data:audio/wav;base64,abc")).toBe("[redacted]");
+    expect(scrubMonitoringStrings('password: "multiple words"')).toBe('password: "[redacted]"');
+    expect(scrubMonitoringStrings("password=multiple words")).toBe("password=[redacted]");
+    expect(scrubMonitoringStrings("Failed query: SELECT ?\nparams: bound-credential")).toBe(
+      "Database query failed",
+    );
   });
 });

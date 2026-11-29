@@ -10,6 +10,15 @@ environment tags support searches across one release, and all three use the same
 Developer-plan quota. New issues and regressions email the owner, as does a voice
 issue crossing ten events in an hour. The alert window controls notification only.
 
+## 2026-11-29 — Defer Worker monitoring until a request fails
+
+Wrapping successful fetches directly added measurable CPU in staging. The Worker now
+collects request tags in its own async scope and starts the SDK when it has a failure
+to send. Scheduled work and Durable Objects use the SDK directly. The browser records
+replay in a separate chunk and uses a same-origin compression worker under the
+existing Content Security Policy. Production samples five percent of error sessions
+for replay. Error events themselves use deduplication and no sampling.
+
 ## 2026-11-28 — Precache the static export and schedule restarts around matches
 
 The post-build step packages Serwist from the Next.js export and lists only public

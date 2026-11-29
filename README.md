@@ -50,6 +50,10 @@ Arabic (right-to-left), French and English.
 > an opt-out in Settings. A shop sells card backs and frames with coins.
 > See [Product](docs/product.md) for the roadmap.
 
+Production and staging report errors to Sentry, including voice and installed-app
+failures. Screen errors carry a reference code that can be searched in the issue list.
+[Debugging production errors](docs/debugging.md)
+
 ## Stack
 
 - Next.js 16 (static export), React 19, TypeScript, Tailwind CSS v4, shadcn/ui, Motion
@@ -97,6 +101,7 @@ pnpm dev:worker             # http://localhost:8787
 | `pnpm verify`             | L2: L1, coverage, build, affected and smoke e2e specs (before a PR)            |
 | `pnpm verify:full`        | L3: everything, fresh, on WebKit and Chromium, Lighthouse and axe              |
 | `pnpm ledger:simulate`    | 10,000 random coin operations, checking the ledger every 1,000                 |
+| `pnpm sentry:issues`      | Lists unresolved Sentry issues and monthly free-plan usage                     |
 | `pnpm gate:stats`         | Durations and cache hits of recent gate runs                                   |
 | `pnpm auth:generate`      | Regenerates Better Auth's Drizzle tables from its plugins (then db:generate)   |
 | `pnpm db:generate`        | Writes the next SQL migration from the Drizzle schema                          |

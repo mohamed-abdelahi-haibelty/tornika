@@ -34,6 +34,7 @@
     "auth:generate": "pnpm --filter @tornika/server auth:generate",
     "load:staging": "nice -n 10 node scripts/load-staging.ts",
     "cost:report": "node scripts/cost-report.ts",
+    "sentry:issues": "node scripts/sentry-issues.mjs",
     "db:generate": "pnpm --filter @tornika/server db:generate",
     "db:migrate:local": "pnpm --filter @tornika/server db:migrate:local",
     "db:migrate:staging": "pnpm --filter @tornika/server db:migrate:staging"

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import {
   captureException,
   captureMessage,
@@ -11,8 +12,10 @@ import {
 } from "@sentry/cloudflare";
 import { monitoringUrl, scrubMonitoringStrings } from "@tornika/protocol/monitoring";
 import type { DurableObject } from "cloudflare:workers";
+import { logError } from "./log";
 
 type Tags = Record<string, string | number | null>;
+type MonitoringTransport = Pick<CloudflareOptions, "transport" | "cacheClient">;
 type MonitoringEnv = Pick<Env, "BUILD_SHA" | "SENTRY_DSN" | "SENTRY_ENVIRONMENT" | "E2E">;
 
 export function monitoringEnabled(env: MonitoringEnv): boolean {
@@ -89,14 +92,77 @@ function options(env: MonitoringEnv, tags: Tags): CloudflareOptions {
   };
 }
 
-export function monitorWorker<E extends MonitoringEnv>(handler: {
-  fetch: (request: Request, env: E, ctx?: ExecutionContext) => Promise<Response>;
-  scheduled: (controller: ScheduledController, env: E, ctx?: ExecutionContext) => Promise<void>;
-}): typeof handler {
-  const wrapped = withSentry((env: E) => options(env, { runtime: "worker" }), { ...handler });
+interface WorkerHandler<E> {
+  fetch(request: Request, env: E, ctx?: ExecutionContext): Promise<Response>;
+  scheduled(controller: ScheduledController, env: E, ctx?: ExecutionContext): Promise<void>;
+}
+
+interface WorkerInvocation {
+  tags: Tags;
+  userId?: string;
+  errors: { error: Error; tags: Tags }[];
+}
+
+const workerInvocation = new AsyncLocalStorage<WorkerInvocation>();
+
+export function monitorWorker<E extends MonitoringEnv>(
+  handler: WorkerHandler<E>,
+  testTransport?: MonitoringTransport,
+): WorkerHandler<E> {
+  const reporter: WorkerHandler<E> = {
+    fetch: () => {
+      const pending = workerInvocation.getStore();
+      if (pending?.userId !== undefined) setUser({ id: pending.userId });
+      for (const { error, tags } of pending?.errors ?? []) {
+        captureException(error, { tags: { ...pending?.tags, ...tags } });
+      }
+      return Promise.resolve(new Response(null, { status: 204 }));
+    },
+    scheduled: (controller, env, ctx) => handler.scheduled(controller, env, ctx),
+  };
+  const wrapped = withSentry(
+    (env: E) => ({
+      ...options(env, { runtime: "worker" }),
+      ...testTransport,
+    }),
+    reporter,
+  );
   return {
-    fetch: (request, env, ctx) =>
-      (ctx !== undefined && monitoringEnabled(env) ? wrapped : handler).fetch(request, env, ctx),
+    fetch(request, env, ctx) {
+      if (ctx === undefined || !monitoringEnabled(env)) return handler.fetch(request, env, ctx);
+      const pending: WorkerInvocation = { tags: {}, errors: [] };
+      return workerInvocation.run(pending, async () => {
+        try {
+          const response = await handler.fetch(request, env, ctx);
+          if (response.status === 500 && pending.errors.length === 0) {
+            reportServerError(new Error("Worker returned an internal error"), {
+              ref: response.headers.get("X-Request-Id"),
+            });
+          }
+          return response;
+        } catch (error) {
+          reportServerError(error, {});
+          throw error;
+        } finally {
+          if (pending.errors.length > 0) {
+            // Initialize the SDK only on failure. The synthetic request carries no headers or body.
+            const route = monitoringRoute(request);
+            pending.tags = { route, method: request.method, ...pending.tags };
+            const diagnostic = new Request(new URL(route, request.url), { method: "POST" });
+            ctx.waitUntil(
+              wrapped.fetch(diagnostic, env, ctx).then(
+                () => undefined,
+                (error: unknown) => {
+                  logError("monitoring_report_failed", {
+                    name: error instanceof Error ? error.name : typeof error,
+                  });
+                },
+              ),
+            );
+          }
+        }
+      });
+    },
     scheduled: (controller, env, ctx) =>
       (ctx !== undefined && monitoringEnabled(env) ? wrapped : handler).scheduled(
         controller,
@@ -109,7 +175,7 @@ export function monitorWorker<E extends MonitoringEnv>(handler: {
 export function monitorObject<E extends MonitoringEnv, T extends DurableObject<E>>(
   name: string,
   ObjectClass: new (ctx: DurableObjectState, env: E) => T,
-  transport?: CloudflareOptions["transport"],
+  testTransport?: MonitoringTransport,
 ): typeof ObjectClass {
   return new Proxy(ObjectClass, {
     construct(target, [ctx, env]: [DurableObjectState, E]) {
@@ -121,7 +187,7 @@ export function monitorObject<E extends MonitoringEnv, T extends DurableObject<E
             "do.class": name,
             "do.instance": ctx.id.toString(),
           }),
-          ...(transport && { transport }),
+          ...testTransport,
         }),
         target,
       );
@@ -134,22 +200,28 @@ export function monitorObject<E extends MonitoringEnv, T extends DurableObject<E
 export { isEnabled as isMonitoringActive };
 
 export function monitoringTags(tags: Tags): void {
-  if (isEnabled()) setTags(tags);
+  const pending = workerInvocation.getStore();
+  if (pending !== undefined) Object.assign(pending.tags, tags);
+  else if (isEnabled()) setTags(tags);
 }
 
 export function monitoringUser(userId: string): void {
-  if (isEnabled()) setUser({ id: userId });
+  const pending = workerInvocation.getStore();
+  if (pending !== undefined) pending.userId = userId;
+  else if (isEnabled()) setUser({ id: userId });
 }
 
 export function reportServerError(error: unknown, tags: Tags): void {
-  if (isEnabled()) {
-    captureException(error instanceof Error ? error : new Error("Non-Error exception"), { tags });
-  }
+  const pending = workerInvocation.getStore();
+  if (pending === undefined && !isEnabled()) return;
+  const exception = error instanceof Error ? error : new Error("Non-Error exception");
+  if (pending !== undefined) pending.errors.push({ error: exception, tags });
+  else captureException(exception, { tags });
 }
 
 export function reportVoiceProblem(event: string, tags: Tags, level: "warning" | "error"): void {
   if (isEnabled()) {
-    captureMessage(`Voice: ${event}`, {
+    captureMessage(`Voice ${event}`, {
       fingerprint: [event],
       tags: { ...tags, "voice.event": event },
       level,

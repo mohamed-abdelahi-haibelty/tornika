@@ -76,7 +76,7 @@ export function reportProblem(reason: ProblemReason, error?: string): void {
       : null;
   const couldNotConnect = !hasLiveVoice && ["gaveUp", "unavailable", "stuck"].includes(reason);
   reportBrowserProblem(
-    `Voice: ${reason}`,
+    `Voice ${reason}`,
     [kind],
     {
       "voice.event": kind,

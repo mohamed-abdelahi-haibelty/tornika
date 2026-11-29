@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { IntlProvider } from "use-intl";
 import en from "@/i18n/en.json";
 import { monitoringTags, monitoringUser } from "@/lib/monitoring";
 import { reportProblem } from "@/lib/voice/table-voice";
 import { ScreenErrorBoundary } from "@/screens/screen-error-boundary";
 
-function BrokenScreen(): never {
-  throw new Error("Tornika staging React probe password=fixture-redact-me");
+function BrokenScreen({ secret }: { secret: string }): never {
+  throw new Error(`Tornika staging React probe password=${secret}`);
 }
 
 export default function MonitoringProbe() {
@@ -17,7 +17,8 @@ export default function MonitoringProbe() {
     () => new URLSearchParams(location.search).has("probe"),
     () => false,
   );
-  const [broken, setBroken] = useState(false);
+  const [broken, setBroken] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!enabled) return;
     monitoringTags({ screen: "monitoring", "table.id": "SNTRYD", seat: 0 });
@@ -28,19 +29,19 @@ export default function MonitoringProbe() {
     <IntlProvider locale="en" messages={en} timeZone="UTC">
       <main>
         <label htmlFor="password">Replay masking probe</label>
-        <input id="password" type="password" />
+        <input id="password" type="password" ref={input} />
         <ScreenErrorBoundary
           screen="monitoring"
           onHome={() => {
-            setBroken(false);
+            setBroken(null);
           }}
         >
-          {broken ? (
-            <BrokenScreen />
+          {broken !== null ? (
+            <BrokenScreen secret={broken} />
           ) : (
             <button
               onClick={() => {
-                setBroken(true);
+                setBroken(input.current?.value ?? "empty");
               }}
             >
               Throw screen error
