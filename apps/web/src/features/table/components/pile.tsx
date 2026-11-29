@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
+import { LAND_ANIMATION, landKind } from "../motion/landing";
 import type { CardBack, Rank, Suit } from "../deck";
 import { DRAW_CARD, pilePlaces, type PilePlace } from "../table-geometry";
 import { Card } from "./card";
@@ -53,7 +54,7 @@ export function Pile({
   const backs = DRAW_BACKS.slice(0, Math.min(3, drawCount));
   return (
     <div className={cn("pointer-events-none absolute inset-0", className)}>
-      <div style={placeStyle(places.draw)}>
+      <div data-pile="draw" style={placeStyle(places.draw)}>
         {backs.map((level) => (
           <Card
             key={level}
@@ -84,7 +85,7 @@ export function Pile({
           {drawCount}
         </span>
       </div>
-      <div style={placeStyle(places.discard)}>
+      <div data-pile="discard" style={placeStyle(places.discard)}>
         {shown.map((card, index) => {
           const slot = slots[index];
           if (slot === undefined) return null;
@@ -132,5 +133,7 @@ function landVars(
     "--from-y": `${String(Math.round(land.y))}px`,
     "--from-r": `${String(rotate - 20)}deg`,
     "--to-r": `${String(rotate)}deg`,
+    // Hidden under the animation layer's flight until it lands, then the settle.
+    "--land": LAND_ANIMATION[landKind(land.duration)],
   } as CSSProperties;
 }

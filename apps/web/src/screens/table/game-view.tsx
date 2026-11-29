@@ -1,9 +1,9 @@
 "use client";
 
-import { mayDeclareSuit, type Rank as EngineRank } from "@tornika/engine";
-import { Crown, Layers, Moon, Play, Settings, TriangleAlert } from "lucide-react";
-import { type CSSProperties, useEffect, useState } from "react";
-import type { AnimationJob } from "@/features/table/animation-queue";
+import { cardOf, rankOf, suitOf, type Rank as EngineRank } from "@tornika/engine";
+import { canCallLastCard, canPass, pickerFor } from "@/features/table/controls";
+import { Crown, Layers, Play, Settings, TriangleAlert } from "lucide-react";
+import { type CSSProperties, useState } from "react";
 import { skipDeal, useAnimations } from "@/features/table/animations";
 import { dealArrivals } from "@/features/table/deal-timeline";
 import { useStageScale } from "@/features/table/use-stage-scale";
@@ -36,23 +36,25 @@ import { QuickTurnClock } from "@/features/quick-play/turn-clock";
 import { Pot } from "@/features/table/components/pot";
 import { CoinAmount } from "@/components/coin-amount";
 import { SuitPicker } from "@/features/table/components/suit-picker";
-import { TurnRing } from "@/features/table/components/turn-ring";
+import { TurnBanner } from "@/features/table/components/turn-banner";
 import { artSuit, cardFace, type EngineSuit } from "@/features/table/deck";
 import { type SeatPosition, sameTeam, seatPosition, seatsOf } from "@/features/table/seats";
 import { playCard, sendGameAction } from "@/features/table/session";
 import { type Lobby, type Projection, type Seat, useTable } from "@/features/table/store";
-import { LeaveButton, ResultsPanel, SeatStatus, SpectatorBar } from "./match-controls";
+import {
+  LeaveButton,
+  ResultsPanel,
+  type SeatActivity,
+  SeatStatus,
+  SpectatorBar,
+} from "./match-controls";
 import { CardBacks, seatBack, seated } from "./seat-parts";
 import { useCardLabel } from "@/features/table/use-card-label";
 import { useSeatExpressions } from "@/features/table/use-seat-expressions";
-import {
-  SEAT_ACTION_MS,
-  type SeatAction,
-  turnArrived,
-  useSeatActions,
-} from "@/features/table/seat-actions";
+import { SEAT_ACTION_MS, type SeatAction, useSeatActions } from "@/features/table/seat-actions";
 import { useResultsReady } from "@/features/table/results-delay";
 import { AnimationLayer, landFrom } from "./animation-layer";
+import { TableCaptions } from "./table-captions";
 import { useNavigator } from "../navigator";
 import { avatarSrc } from "@/lib/characters";
 import { playEffect } from "@/lib/audio";
@@ -133,14 +135,8 @@ export function GameView({
       event.type === "CardsDrawn" && event.seat === viewer ? (event.cards ?? []) : [],
     ),
   );
-  // The turn just came to this player from someone else: a pop in the middle, a chime and
-  // a light buzz. Not when it comes straight back after their own 7 or 9.
-  const turnCame = myTurn && turnArrived(events, viewer, eventsActor);
-  useEffect(() => {
-    if (!turnCame) return;
-    playEffect("turn");
-    haptic("turn", "self");
-  }, [turnCame, events]);
+  // The turn cues (section 3): the banner, ring and glow follow the queue's turn jobs; the
+  // sound and buzz start with the job (effects.ts), never after a sleep (R7.2).
   // The winning card stays in view before the results cover the table.
   const resultsReady = useResultsReady(view.winner);
   const misplay = events.find((event) => event.type === "MisplayPenalized");
@@ -151,12 +147,7 @@ export function GameView({
     // A Valet names a suit (R4.1), and so may a card of the top card's rank other than a
     // 7, 9 or Ace (R6.1, R6.3) unless the card is free (R15.4); a last card names none
     // (R11.1). The protocol schema bounds the rank to the engine's 0–12.
-    const requirement = {
-      requiredRank: view.requiredRank as EngineRank,
-      openPlay: view.openPlay,
-      pendingAttack: view.pendingAttack,
-    };
-    if (mayDeclareSuit(requirement, card, view.hand?.length ?? 0)) {
+    if (pickerFor(view, card, view.hand?.length ?? 0) !== null) {
       setPicking(card);
       return;
     }
@@ -181,6 +172,14 @@ export function GameView({
     playCard(picking, suit);
   };
 
+  const keepSuit = () => {
+    if (picking === null) return;
+    setPicking(null);
+    setLifted(null);
+    haptic("play", "tap");
+    playCard(picking);
+  };
+
   const pileCards = (optimistic === null ? discard : [...discard, optimistic.card])
     .slice(-3)
     .map((card) => ({ ...cardFace(card), label: cardLabel(card) }));
@@ -201,12 +200,22 @@ export function GameView({
     };
   })();
   const suitFlip = jobs.filter((job) => job.kind === "suit").at(-1);
-  const topFace = cardFace(view.topCard);
-  // After a misplay the top card is not the requirement (R14.2): the badge says so in red.
+  // After a misplay the top card is not the requirement (R14.2): the badge says so in red
+  // until a valid card is played on it.
   const requiredDiffers =
-    misplay !== undefined || (view.declaredBy === null && topFace.suitIndex !== view.requiredSuit);
+    view.declaredBy === null
+      ? suitOf(view.topCard) !== view.requiredSuit || rankOf(view.topCard) !== view.requiredRank
+      : misplay !== undefined;
+  /** The card to follow after a misplay, when no suit was declared ("Follow: 4 ♦"). */
+  const followCard =
+    requiredDiffers && view.declaredBy === null
+      ? cardLabel(cardOf(view.requiredSuit as EngineSuit, view.requiredRank as EngineRank))
+      : null;
+  /** R15: right after a pair, any card may be played (not while an attack is pending). */
+  const freeCard = view.openPlay && view.pendingAttack === null;
+  /** R9.4: the draw pile is empty and, recycling being instant, nothing is left to draw. */
+  const nothingToDraw = view.drawPileCount === 0;
 
-  const order = seatsOf(mode).map((seat) => seatPosition(seat, viewer, mode));
   // While the deal plays, each seat's cards appear as their flying backs land.
   const dealJob = jobs.find((job) => job.kind === "deal");
   const revealOf = (seat: Seat) =>
@@ -214,6 +223,31 @@ export function GameView({
       ? undefined
       : dealArrivals(mode, view.dealerSeat, seat).map((at) => dealJob.delay + at);
   const activeSeat = view.winner === null ? view.turnSeat : null;
+  /** The edge of the table frame that glows: yours at the bottom, theirs on their side. */
+  const glowEdge: GlowEdge | null =
+    activeSeat === null
+      ? null
+      : {
+          side: seatPosition(activeSeat, viewer, mode),
+          tone:
+            activeSeat === viewer ||
+            (mode === "2v2" && sameTeam(activeSeat, viewer ?? 0) && viewer !== null)
+              ? "copper"
+              : "cool",
+        };
+  /** Moment 14: this player's team lost. */
+  const lost = view.winner !== null && viewer !== null && viewer % 2 !== view.winner;
+  /** What a seat is doing now: drawing or passing (moment 5), or a bot thinking. */
+  const activityOf = (seat: Seat): SeatActivity | undefined => {
+    const now = active.find(
+      (job) =>
+        (job.kind === "draw" && job.event?.type === "CardsDrawn" && job.event.seat === seat) ||
+        (job.kind === "pass" && job.seat === seat),
+    );
+    if (now !== undefined) return now.kind === "pass" ? "passed" : "drawing";
+    const thinking = activeSeat === seat && lobby.seats[seat]?.bot === true && active.length === 0;
+    return thinking ? "thinking" : undefined;
+  };
   const piles = pilePlaces(mode);
   const discardCentre = pileCentre(piles.discard, DISCARD_CARD);
   /** The suit badge sits centred under the discard. */
@@ -265,6 +299,11 @@ export function GameView({
             size={size}
             team={team(seat)}
             turn={activeSeat === seat}
+            cue={
+              seat === viewer || (mode === "2v2" && viewer !== null && sameTeam(seat, viewer))
+                ? "copper"
+                : "cool"
+            }
             speaking={voice.speaking.includes(seat)}
             silent={voice.silentSeats[seat] === true}
             {...(mic !== undefined && { mic })}
@@ -301,6 +340,7 @@ export function GameView({
           variant="danger"
           size="bar"
           disabled={busy}
+          className="tk-attack-pulse"
           onClick={() => {
             sendGameAction({ type: "Draw" });
           }}
@@ -310,7 +350,8 @@ export function GameView({
         </Button>
       );
     }
-    if (myTurn && view.drewThisTurn && lifted === null) {
+    // R2.3, R9.4: Pass exists only after this turn's draw, or when nothing can be drawn.
+    if (canPass(view, viewer) && lifted === null) {
       return (
         <Button
           size="bar"
@@ -337,87 +378,14 @@ export function GameView({
     );
   })();
 
-  /** Reduced motion: each running animation's meaning in words (game-ux "Motion"). */
-  const captionOf = (job: AnimationJob): string | null => {
-    const event = job.event;
-    const you = (seat: Seat) => seat === viewer;
-    switch (event?.type) {
-      case undefined:
-        return job.kind === "deal" ? t("table.captions.deal") : null;
-      case "CardPlayed":
-        return you(event.seat)
-          ? t("table.captions.youPlay", { card: cardLabel(event.card) })
-          : t("table.captions.plays", { name: nameOf(event.seat), card: cardLabel(event.card) });
-      case "CardsDrawn":
-        if (job.penalty === true) {
-          return you(event.seat)
-            ? t("table.youPenalty", { count: event.count })
-            : t("table.penalty", { name: nameOf(event.seat), count: event.count });
-        }
-        return you(event.seat)
-          ? t("table.captions.youDraw", { count: event.count })
-          : t("table.captions.draws", { name: nameOf(event.seat), count: event.count });
-      case "PlayerSlept":
-        return you(event.seat)
-          ? t("table.youSleep")
-          : t("table.sleeps", { name: nameOf(event.seat) });
-      case "AttackStarted":
-        return you(event.target)
-          ? t("table.captions.attackOnYou")
-          : t("table.captions.attack", { name: nameOf(event.target) });
-      case "AttackPassed":
-        return you(event.target)
-          ? t("table.captions.counterOnYou")
-          : t("table.captions.counter", { name: nameOf(event.target) });
-      case "SuitDeclared":
-        return you(event.seat)
-          ? t("table.captions.youSuit", { suit: suitName(event.suit) })
-          : t("table.captions.suit", { name: nameOf(event.seat), suit: suitName(event.suit) });
-      // The turn and the win are already in words on the turn pill and results; a misplay
-      // is captioned by its penalty draw; the rest change nothing that moves.
-      case "TurnChanged":
-      case "MatchWon":
-      case "MisplayPenalized":
-      case "AttackResolved":
-      case "LastCardCalled":
-      case "PileRecycled":
-        return null;
-    }
-  };
-  const animated =
-    motion === "reduced"
-      ? active
-          .map(captionOf)
-          .filter((text) => text !== null)
-          .at(-1)
-      : undefined;
-  const caption: { text: string; tone: "red" | "sleep" | "plain" } | null =
-    animated !== undefined
-      ? { text: animated, tone: "plain" }
-      : misplay !== undefined
-        ? {
-            tone: "red",
-            text:
-              misplay.seat === viewer
-                ? t("table.youPenalty", { count: misplay.penalty })
-                : t("table.penalty", { name: nameOf(misplay.seat), count: misplay.penalty }),
-          }
-        : slept !== undefined
-          ? {
-              tone: "sleep",
-              text:
-                slept.seat === viewer
-                  ? t("table.youSleep")
-                  : t("table.sleeps", { name: nameOf(slept.seat) }),
-            }
-          : null;
-
   const hint = myTurn
     ? lifted !== null
       ? t("table.liftedHint")
       : view.drewThisTurn
         ? t("table.drewHint")
-        : null
+        : nothingToDraw && view.pendingAttack === null
+          ? t("table.nothingToDraw")
+          : null
     : null;
 
   return (
@@ -461,6 +429,7 @@ export function GameView({
         </header>
 
         <div className="absolute inset-x-2 top-51 h-84 rounded-table border border-line bg-background-2/40" />
+        <EdgeGlow edge={glowEdge} />
         <div className="absolute inset-x-9.5 top-57 h-72 rounded-table border border-line bg-background/60 shadow-card" />
 
         {paused && (
@@ -497,7 +466,7 @@ export function GameView({
                   <span dir="auto" className="max-w-28 truncate text-body-lg font-bold">
                     {who.name}
                   </span>
-                  <SeatStatus occupant={lobby.seats[seat] ?? null} />
+                  <SeatStatus occupant={lobby.seats[seat] ?? null} activity={activityOf(seat)} />
                   {activeSeat === seat && deadline !== null && (
                     <span className="absolute -bottom-3 left-1/2 z-10 -translate-x-1/2">
                       <QuickTurnClock deadline={deadline} />
@@ -564,12 +533,6 @@ export function GameView({
           )}
         </p>
 
-        <TurnRing
-          order={order}
-          active={activeSeat === null ? null : seatPosition(activeSeat, viewer, mode)}
-          className="absolute top-67 left-23.75 size-50"
-        />
-
         <Pile
           mode={mode}
           drawCount={view.drawPileCount}
@@ -582,7 +545,7 @@ export function GameView({
             <button
               type="button"
               aria-label={t("table.draw")}
-              disabled={!myTurn || view.drewThisTurn || busy}
+              disabled={!myTurn || view.drewThisTurn || nothingToDraw || busy}
               onClick={() => {
                 sendGameAction({ type: "Draw" });
               }}
@@ -613,18 +576,7 @@ export function GameView({
           </Badge>
         )}
 
-        {caption !== null && (
-          <p
-            role="status"
-            className={cn(
-              "absolute top-125 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border bg-background/95 px-3 py-0.5 text-small whitespace-nowrap",
-              caption.tone === "red" ? "border-red/60 text-red-text" : "border-line-2 text-ink",
-            )}
-          >
-            {caption.tone === "sleep" && <Moon aria-hidden className="size-3.5" />}
-            <span dir="auto">{caption.text}</span>
-          </p>
-        )}
+        <TableCaptions view={view} lobby={lobby} />
 
         {pot > 0 && (
           <Pot
@@ -639,10 +591,13 @@ export function GameView({
           className={cn("absolute -translate-x-1/2", attackOnMe && "hidden")}
           style={{ left: `${String(discardCentre.x)}px`, top: `${String(badgeTop)}px` }}
         >
-          {view.openPlay ? (
-            // R6.4: after a 7 or 9 on a 7 or 9, any card may follow.
-            <p className="inline-flex h-8.5 items-center rounded-full border border-copper/60 bg-background/95 px-3.5 text-body-lg whitespace-nowrap text-copper-text">
-              {t("table.openPlay")}
+          {freeCard ? (
+            // R15.2: after a pair, the next card is free (not a hint about anyone's hand).
+            <p
+              data-free-card=""
+              className="inline-flex h-8.5 items-center rounded-full border border-copper/60 bg-background/95 px-3.5 text-body-lg whitespace-nowrap text-copper-text"
+            >
+              <span dir="auto">{t("table.freeCard")}</span>
             </p>
           ) : (
             <SuitBadge
@@ -656,9 +611,11 @@ export function GameView({
               })}
               suit={artSuit(view.requiredSuit)}
               name={
-                requiredDiffers
-                  ? t("table.required", { suit: suitName(view.requiredSuit) })
-                  : suitName(view.requiredSuit)
+                followCard !== null
+                  ? t("table.follow", { card: followCard })
+                  : requiredDiffers
+                    ? t("table.required", { suit: suitName(view.requiredSuit) })
+                    : suitName(view.requiredSuit)
               }
               required={requiredDiffers}
               {...(view.declaredBy !== null &&
@@ -701,7 +658,11 @@ export function GameView({
             onLift={lift}
             onPlay={requestPlay}
             revealDelays={revealOf(viewer)}
-            className="absolute inset-x-0 top-137 h-43"
+            className={cn(
+              "absolute inset-x-0 top-137 h-43",
+              // Moment 14: after a loss your cards fade to 35 %.
+              lost && "opacity-35 transition-opacity duration-700",
+            )}
           />
         )}
 
@@ -749,7 +710,7 @@ export function GameView({
                 hint
               )}
             </span>
-            {hand.length === 1 && view.lastCardCalled[viewer] !== true && view.winner === null && (
+            {canCallLastCard(view, viewer, hand.length) && (
               <Button
                 variant="secondary"
                 size="sm"
@@ -792,15 +753,12 @@ export function GameView({
 
         <AnimationLayer mode={mode} viewer={viewer} dealerSeat={view.dealerSeat} />
 
-        {turnCame && (
-          <p
-            key={`your-turn-${String(version)}`}
-            aria-hidden
-            className="tk-anim tk-your-turn pointer-events-none absolute top-82 left-1/2 z-35 -ms-30 w-60 rounded-2xl border-2 border-copper bg-background/90 py-2.5 text-center font-display text-h1 font-bold text-copper-text shadow-glow-copper"
-            style={{ "--dur": "1600ms" } as CSSProperties}
-          >
-            {t("table.yourTurn")}
-          </p>
+        {view.winner === null && (
+          <TurnBanner
+            active={active}
+            mineText={t("table.yourTurn")}
+            otherText={(seat) => t("table.turnOf", { name: nameOf(seat as Seat) })}
+          />
         )}
 
         {view.winner !== null && resultsReady && (
@@ -821,7 +779,14 @@ export function GameView({
               title={t("table.chooseSuit")}
               names={[suitName(0), suitName(1), suitName(2), suitName(3)]}
               onChoose={choose}
-              className="absolute top-67 left-22.5 z-50 size-56"
+              {...(pickerFor(view, picking, view.hand?.length ?? 0) === "keep" && {
+                // R6.1, R6.2: a same-rank play may keep its own suit; that is the default.
+                keep: {
+                  label: t("table.keepSuit", { suit: suitName(suitOf(picking)) }),
+                  onKeep: keepSuit,
+                },
+              })}
+              className="absolute inset-x-0 top-74 z-50"
             />
           </>
         )}
@@ -885,4 +850,45 @@ function boxStyle(place: PilePlace, card: { width: number; height: number }): CS
     width: `${String(card.width * place.scale)}px`,
     height: `${String(card.height * place.scale)}px`,
   };
+}
+
+interface GlowEdge {
+  side: SeatPosition;
+  tone: "copper" | "cool";
+}
+
+/** Where each edge's glow sits on the table frame, and the direction it fades. */
+const GLOW_PLACE: Record<SeatPosition, string> = {
+  bottom: "inset-x-2 top-111 h-24 bg-linear-to-t",
+  top: "inset-x-2 top-51 h-24 bg-linear-to-b",
+  left: "left-2 top-51 h-84 w-20 bg-linear-to-r",
+  right: "right-2 top-51 h-84 w-20 bg-linear-to-l",
+};
+
+/**
+ * The table frame glows from the active seat's edge (section 3): copper from the bottom on
+ * your turn (and your partner's side), cool from theirs. The four layers cross-fade.
+ */
+function EdgeGlow({ edge }: { edge: GlowEdge | null }) {
+  return (
+    <>
+      {(Object.keys(GLOW_PLACE) as SeatPosition[]).map((side) => {
+        const on = edge?.side === side;
+        const tone = on ? edge.tone : "cool";
+        return (
+          <div
+            key={side}
+            aria-hidden
+            data-glow={on ? `${side}-${tone}` : undefined}
+            className={cn(
+              "tk-edge-glow pointer-events-none absolute rounded-table to-transparent",
+              GLOW_PLACE[side],
+              tone === "copper" ? "from-copper/35" : "from-team-b/30",
+              on ? "opacity-100" : "opacity-0",
+            )}
+          />
+        );
+      })}
+    </>
+  );
 }

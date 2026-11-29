@@ -19,7 +19,9 @@ export const useAnimations = create<{
   jobs: readonly AnimationJob[];
   /** The jobs running now (captions). */
   active: readonly AnimationJob[];
-}>(() => ({ jobs: [], active: [] }));
+  /** The queue's speed: 1, or 0.6 for "Rapide"; motions use it as their playback rate. */
+  speed: number;
+}>(() => ({ jobs: [], active: [], speed: 1 }));
 
 const queue = new AnimationQueue();
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -50,7 +52,7 @@ function refresh(): void {
     startEffects(job, viewer, won, queue.speed);
   }
   started = new Set(queue.jobs.map((job) => job.id).filter((id) => started.has(id)));
-  useAnimations.setState({ jobs: [...queue.jobs], active });
+  useAnimations.setState({ jobs: [...queue.jobs], active, speed: queue.speed });
   const next = queue.nextChange(now);
   if (next !== null) timer = setTimeout(refresh, Math.max(0, next - now));
 }

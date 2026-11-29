@@ -56,14 +56,36 @@ function asTapped(state: GameState, action: Action): Action {
   return { ...action, declareSuit: suitOf(action.card) };
 }
 
+/**
+ * R10.1: a seat (not the turn's) holding one card it has not announced; with
+ * `callOffTurn` it taps Last card at once, during the other player's turn.
+ */
+function offTurnCaller(state: GameState): Seat | null {
+  const seat = state.seats.find(
+    (s) => s !== state.turnSeat && state.hands[s]?.length === 1 && state.lastCardCalled[s] !== true,
+  );
+  return seat ?? null;
+}
+
 /** Plays `policy` from the seeded deal to a win; `null` if it runs too long. */
-export function simulate(seed: number, mode: Mode, policy: Policy, maxSteps = 120): Plan | null {
+export function simulate(
+  seed: number,
+  mode: Mode,
+  policy: Policy,
+  maxSteps = 120,
+  callOffTurn = false,
+): Plan | null {
   let state = dealt(seed, mode);
   const steps: Step[] = [];
   const seen = new Set<GameEvent["type"]>();
   while (state.winner === null) {
     if (steps.length >= maxSteps) return null;
-    const action = asTapped(state, policy(state, state.turnSeat, seen));
+    const caller = callOffTurn ? offTurnCaller(state) : null;
+    const chosen: Action =
+      caller === null
+        ? policy(state, state.turnSeat, seen)
+        : { type: "CallLastCard", seat: caller };
+    const action = asTapped(state, chosen);
     const result = apply(state, action, rngAt(seed, state.version + 1));
     if ("error" in result) throw new Error(`policy chose a refused action: ${result.error}`);
     for (const event of result.events) seen.add(event.type);
@@ -79,10 +101,11 @@ export function findPlan(
   policy: Policy,
   accept: (plan: Plan) => boolean,
   seeds = 3000,
+  callOffTurn = false,
 ): Plan {
   let best: Plan | null = null;
   for (let seed = 1; seed <= seeds; seed++) {
-    const plan = simulate(seed, mode, policy);
+    const plan = simulate(seed, mode, policy, 120, callOffTurn);
     if (plan !== null && accept(plan) && (best === null || plan.steps.length < best.steps.length)) {
       best = plan;
     }
@@ -135,6 +158,31 @@ export const journeyOnePolicy: Policy = (state, seat, seen) => {
       (m) => m.declareSuit !== undefined && m.declareSuit !== state.requiredSuit,
     );
     if (change !== undefined) return change;
+  }
+  return ordinary(seat, moves);
+};
+
+/**
+ * Table v2 (1v1): pairs are chained whenever possible (R15), and the free card that
+ * follows is a plain card when one is held; otherwise the ordinary policy.
+ */
+export const pairPolicy: Policy = (state, seat) => {
+  const moves = legalMoves(state, seat);
+  const forced = obligatory(state, seat, moves);
+  if (forced !== null) return forced;
+  const pair = plays(moves).find(
+    (m) =>
+      !state.openPlay &&
+      (isSleepRank(m.card) || isAce(m.card)) &&
+      rankOf(m.card) === state.requiredRank &&
+      m.declareSuit === undefined,
+  );
+  if (pair !== undefined) return pair;
+  if (state.openPlay) {
+    const plain = plays(moves).find(
+      (m) => !isSleepRank(m.card) && !isAce(m.card) && rankOf(m.card) !== 10,
+    );
+    if (plain !== undefined) return plain;
   }
   return ordinary(seat, moves);
 };
