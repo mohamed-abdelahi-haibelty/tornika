@@ -26,7 +26,13 @@ const entries = [...files, "manifest.webmanifest", "offline-shell.html"].map((fi
 await build({
   entryPoints: [fileURLToPath(new URL("../src/features/pwa/worker.ts", import.meta.url))],
   outfile: join(out, "sw.js"),
-  define: { PRECACHE_ENTRIES: JSON.stringify(entries), "process.env.NODE_ENV": '"production"' },
+  define: {
+    PRECACHE_ENTRIES: JSON.stringify(entries),
+    SERVICE_WORKER_RELEASE: JSON.stringify(
+      process.env["WORKERS_CI_COMMIT_SHA"] ?? process.env["TORNIKA_RELEASE"] ?? "dev",
+    ),
+    "process.env.NODE_ENV": '"production"',
+  },
   bundle: true,
   minify: true,
   target: "es2022",

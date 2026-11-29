@@ -198,6 +198,11 @@ export class CloudflareVoiceTransport implements VoiceTransport<MediaStreamTrack
     this.moderationMuted.clear();
   }
 
+  diagnosticState(): "waiting" | "joined" | "live" {
+    if (this.resume === undefined) return "waiting";
+    return this.iceIsLive() ? "live" : "joined";
+  }
+
   resumeKey(): string | undefined {
     return this.resume;
   }

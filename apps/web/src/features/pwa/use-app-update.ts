@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTable } from "@/features/table/store";
+import { reportBrowserError, reportBrowserProblem } from "@/lib/monitoring";
 import { topEntry, useNavigator } from "@/screens/navigator";
 import { CHECK_RESTART, REQUEST_RESTART } from "./update-messages";
 
@@ -22,6 +23,13 @@ function queryRestart(worker: ServiceWorker): Promise<boolean> {
       resolve(allowed);
     };
     const timeout = setTimeout(() => {
+      reportBrowserProblem(
+        "Service worker did not answer restart request",
+        ["pwa.restart.timeout"],
+        {
+          "pwa.event": "restart.timeout",
+        },
+      );
       finish(false);
     }, 3_000);
     port1.onmessage = (event) => {
@@ -29,7 +37,8 @@ function queryRestart(worker: ServiceWorker): Promise<boolean> {
     };
     try {
       worker.postMessage(REQUEST_RESTART, [port2]);
-    } catch {
+    } catch (error) {
+      reportBrowserError(error, { "pwa.event": "restart.message" });
       finish(false);
     }
   });
@@ -57,17 +66,29 @@ export function useAppUpdate(atTable: boolean) {
             setWaiting(registration.active === null ? null : registration.waiting);
           };
           function watchInstall() {
-            registration.installing?.addEventListener("statechange", update, {
-              signal: abort.signal,
-            });
+            const installing = registration.installing;
+            const replacing = registration.active !== null;
+            installing?.addEventListener(
+              "statechange",
+              () => {
+                if (installing.state === "redundant") {
+                  const phase = replacing ? "update" : "install";
+                  reportBrowserProblem(`Service worker ${phase} failed`, [`pwa.sw.${phase}`], {
+                    "pwa.event": `sw.${phase}`,
+                  });
+                }
+                update();
+              },
+              { signal: abort.signal },
+            );
           }
           watchInstall();
           update();
           registration.addEventListener("updatefound", watchInstall, { signal: abort.signal });
           service.addEventListener("controllerchange", update, { signal: abort.signal });
         })
-        .catch(() => {
-          // Installation can be unavailable in private browsing or while offline.
+        .catch((error: unknown) => {
+          reportBrowserError(error, { "pwa.event": "sw.register" });
         });
     };
 

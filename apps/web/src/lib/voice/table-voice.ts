@@ -2,6 +2,7 @@ import type { Seat } from "@tornika/engine";
 import type { MicAvailability, TableClientMessage, TableServerMessage } from "@tornika/protocol";
 import { create } from "zustand";
 import { audioContext, duckEffects, unlockAudio } from "@/lib/audio";
+import { monitoringBreadcrumb, reportBrowserProblem } from "@/lib/monitoring";
 import { useSettings, type Settings } from "@/lib/settings";
 import { problemReport } from "./problems";
 import { captureMicrophone, microphoneGranted } from "./rtc";
@@ -47,6 +48,8 @@ let degradation: ReturnType<typeof setTimeout> | null = null;
 let statsTimer: ReturnType<typeof setInterval> | null = null;
 let recoveryStarted: number | null = null;
 let recoveryMs: number | null = null;
+let latestVoiceReport: Awaited<ReturnType<typeof voiceReport>> = null;
+let hasLiveVoice = false;
 let shouldResume = false;
 let shouldRestart = false;
 let recovering = false;
@@ -62,9 +65,36 @@ type ProblemReason = NonNullable<ReturnType<typeof problemReport>>["reason"];
 
 /** Diagnostics for the table's logs (rate limited; no names or free text). */
 function reportProblem(reason: ProblemReason, error?: string): void {
+  const state = useTableVoice.getState().state;
+  const kind = `voice.client.${reason}`;
+  const network: unknown =
+    "connection" in navigator &&
+    navigator.connection !== null &&
+    typeof navigator.connection === "object" &&
+    "effectiveType" in navigator.connection
+      ? navigator.connection.effectiveType
+      : null;
+  const couldNotConnect = !hasLiveVoice && ["gaveUp", "unavailable", "stuck"].includes(reason);
+  reportBrowserProblem(
+    `Voice: ${reason}`,
+    [kind],
+    {
+      "voice.event": kind,
+      "voice.state": state,
+      "voice.error": error !== undefined && /^[A-Za-z]{1,40}$/.test(error) ? error : null,
+      "voice.role": membership,
+      "sfu.state": transport?.diagnosticState() ?? "none",
+      network:
+        typeof network === "string" && /^(slow-2g|2g|3g|4g)$/.test(network) ? network : "unknown",
+      rttMs: latestVoiceReport?.rttMs ?? null,
+      jitterMs: latestVoiceReport?.jitterMs ?? null,
+      packetsLost: latestVoiceReport?.packetsLost ?? null,
+    },
+    couldNotConnect ? "error" : "warning",
+  );
   const report = problemReport({
     reason,
-    state: useTableVoice.getState().state,
+    state,
     ...(error === undefined ? {} : { error }),
   });
   if (report !== null) send?.(report);
@@ -87,8 +117,14 @@ function watchForStuck(state: VoiceState): void {
 function advance(event: VoiceEvent): void {
   const state = useTableVoice.getState().state;
   const next = voiceTransition(state, event);
-  if (next !== state) useTableVoice.setState({ state: next });
-  if (next === "live") restarts = 0;
+  if (next !== state) {
+    monitoringBreadcrumb("voice", "state", { from: state, to: next, event });
+    useTableVoice.setState({ state: next });
+  }
+  if (next === "live") {
+    restarts = 0;
+    hasLiveVoice = true;
+  }
   watchForStuck(next);
   if (next === "live" && recoveryStarted !== null) {
     recoveryMs = Math.min(600_000, Math.round(performance.now() - recoveryStarted));
@@ -208,7 +244,10 @@ function reportVoice(): void {
   const peer = transport;
   if (peer === null || document.visibilityState === "hidden") return;
   void voiceReport(peer.statsPeers(), recoveryMs).then((report) => {
-    if (transport === peer && report !== null) send?.(report);
+    if (transport === peer && report !== null) {
+      latestVoiceReport = report;
+      send?.(report);
+    }
   });
 }
 
@@ -454,6 +493,8 @@ export function leaveTableVoice(): void {
   statsTimer = null;
   degradation = null;
   recoveryMs = null;
+  latestVoiceReport = null;
+  hasLiveVoice = false;
   recoveryStarted = null;
   shouldRestart = false;
   shouldResume = false;

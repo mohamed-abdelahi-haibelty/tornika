@@ -6,6 +6,7 @@ import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useTable } from "@/features/table/store";
 import { PRODUCT_NAME } from "@/lib/config";
 import { useNavigator } from "@/screens/navigator";
+import { reportBrowserError } from "@/lib/monitoring";
 import { isStandalone } from "./platform";
 
 interface InstallPrompt extends Event {
@@ -94,7 +95,11 @@ export function AndroidInstallSheet() {
           onClick={() => {
             const prompt = window.tornikaInstallPrompt;
             delete window.tornikaInstallPrompt;
-            if (prompt !== undefined) void prompt.prompt().catch(() => undefined);
+            if (prompt !== undefined) {
+              void prompt.prompt().catch((error: unknown) => {
+                reportBrowserError(error, { "pwa.event": "install.prompt" });
+              });
+            }
             closeSheet();
           }}
         >

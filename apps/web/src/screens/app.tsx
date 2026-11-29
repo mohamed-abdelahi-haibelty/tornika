@@ -8,6 +8,7 @@ import { AppFrame } from "@/components/app-frame";
 import { useTable } from "@/features/table/store";
 import { useAccount } from "@/features/account/store";
 import { InstallOffer } from "@/features/pwa/install-offer";
+import { completeLaunchMonitoring } from "@/features/pwa/monitoring";
 import { isStandalone } from "@/features/pwa/platform";
 import { guardTaps, removeSplash, unlockBody } from "@/features/pwa/tap-guard";
 import { UpdateNotice } from "@/features/pwa/update-notice";
@@ -122,10 +123,15 @@ export function App() {
   const messages = useI18n((state) => state.messages);
   const entry = useNavigator((state) => topEntry(state.stack));
   const suspension = useAccount((state) => state.suspension);
+  const accountLoaded = useAccount((state) => state.loaded);
+  const signedIn = useAccount((state) => state.me?.guest === false);
   const hasSheet = useNavigator((state) => state.sheets.length > 0);
   const ready = messages !== null && entry !== undefined;
 
   const screen = entry?.screen.name ?? "launch";
+  useEffect(() => {
+    if (ready) completeLaunchMonitoring(screen, accountLoaded, signedIn);
+  }, [ready, screen, accountLoaded, signedIn]);
   const inviteCode = entry?.screen.name === "table" ? entry.screen.code : null;
   useEffect(() => {
     monitoringTags({ screen, "table.id": inviteCode });

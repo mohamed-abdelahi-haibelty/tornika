@@ -10,6 +10,7 @@ import {
 } from "@sentry/react";
 import { monitoringUrl, scrubMonitoringStrings } from "@tornika/protocol/monitoring";
 import { isStandalone } from "@/features/pwa/platform";
+import { browserOf, platformOf } from "./voice/problems";
 import { createSessionDedupe } from "./monitoring-dedupe";
 
 const release = process.env["NEXT_PUBLIC_TORNIKA_RELEASE"];
@@ -119,7 +120,7 @@ function watchFetch(): void {
   };
 }
 
-export function initBrowserMonitoring(dsn: string): void {
+export function initBrowserMonitoring(dsn: string): boolean {
   if (
     enabled ||
     process.env.NODE_ENV !== "production" ||
@@ -127,7 +128,7 @@ export function initBrowserMonitoring(dsn: string): void {
     !release ||
     !dsn
   ) {
-    return;
+    return false;
   }
   let storage: Storage | undefined;
   try {
@@ -136,6 +137,9 @@ export function initBrowserMonitoring(dsn: string): void {
     // Some standalone and private modes disallow storage.
   }
   const accept = createSessionDedupe(storage);
+  const userAgent = navigator.userAgent;
+  const platform = platformOf(userAgent, navigator.maxTouchPoints);
+  const browser = browserOf(userAgent);
   init({
     dsn,
     release,
@@ -162,11 +166,15 @@ export function initBrowserMonitoring(dsn: string): void {
       return accept(fingerprintOf(safe))
         ? {
             ...safe,
+            contexts: { ...safe.contexts, client: { userAgent } },
             tags: {
               ...safe.tags,
               runtime: "browser",
               pwa: isStandalone() ? "standalone" : "browser",
               online: navigator.onLine,
+              platform,
+              browser,
+              device: platform === "ios" || platform === "android" ? "mobile" : "desktop",
               "app.version": release,
             },
           }
@@ -179,7 +187,8 @@ export function initBrowserMonitoring(dsn: string): void {
     },
   });
   enabled = true;
-  setTag("screen", "launch");
+  setTag("screen", location.pathname.startsWith("/how-to-play") ? "rules" : "launch");
+  setTag("sw.version", "unknown");
   window.addEventListener("offline", () => {
     monitoringBreadcrumb("network", "went offline");
   });
@@ -196,4 +205,5 @@ export function initBrowserMonitoring(dsn: string): void {
     .catch((error: unknown) => {
       reportBrowserError(error, { "monitoring.phase": "replay.load" });
     });
+  return true;
 }

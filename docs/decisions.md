@@ -1,14 +1,14 @@
 # Decisions
 
-## Error monitoring in one EU project
+Notable technical and product choices, newest first. One entry per decision: the date,
+the decision, the alternatives considered, and why.
+
+## 2026-11-29 — Error monitoring in one EU project
 
 Browser, Worker and Durable Object reports share the Sentry project. Runtime and
 environment tags support searches across one release, and all three use the same
 Developer-plan quota. New issues and regressions email the owner, as does a voice
 issue crossing ten events in an hour. The alert window controls notification only.
-
-Notable technical and product choices, newest first. One entry per decision: the date,
-the decision, the alternatives considered, and why.
 
 ## 2026-11-28 — Precache the static export and schedule restarts around matches
 

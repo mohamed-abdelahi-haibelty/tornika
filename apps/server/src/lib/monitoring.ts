@@ -1,5 +1,6 @@
 import {
   captureException,
+  captureMessage,
   instrumentDurableObjectWithSentry,
   isEnabled,
   setTags,
@@ -143,6 +144,16 @@ export function monitoringUser(userId: string): void {
 export function reportServerError(error: unknown, tags: Tags): void {
   if (isEnabled()) {
     captureException(error instanceof Error ? error : new Error("Non-Error exception"), { tags });
+  }
+}
+
+export function reportVoiceProblem(event: string, tags: Tags, level: "warning" | "error"): void {
+  if (isEnabled()) {
+    captureMessage(`Voice: ${event}`, {
+      fingerprint: [event],
+      tags: { ...tags, "voice.event": event },
+      level,
+    });
   }
 }
 

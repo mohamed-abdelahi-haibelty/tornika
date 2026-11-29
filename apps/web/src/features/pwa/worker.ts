@@ -3,9 +3,10 @@
 import { ExpirationPlugin, Serwist, StaleWhileRevalidate, type PrecacheEntry } from "serwist";
 import { cacheRoute, isAppEntry } from "./cache-rules";
 import { addPushListeners } from "./push-notice";
-import { CHECK_RESTART, REQUEST_RESTART } from "./update-messages";
+import { CHECK_RESTART, REQUEST_RESTART, REQUEST_SW_VERSION } from "./update-messages";
 
 declare const self: ServiceWorkerGlobalScope;
+declare const SERVICE_WORKER_RELEASE: string;
 declare const PRECACHE_ENTRIES: PrecacheEntry[];
 
 const OFFLINE_SHELL = "/offline-shell";
@@ -81,6 +82,7 @@ async function requestRestart(reply: MessagePort): Promise<void> {
 
 self.addEventListener("message", (event) => {
   const reply = event.ports[0];
+  if (event.data === REQUEST_SW_VERSION) reply?.postMessage(SERVICE_WORKER_RELEASE);
   if (event.data === REQUEST_RESTART && reply !== undefined) {
     event.waitUntil(requestRestart(reply));
   }

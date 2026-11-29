@@ -5,6 +5,7 @@ import {
   type TableServerMessage,
 } from "@tornika/protocol";
 import { z } from "zod";
+import { isMonitoringActive, reportVoiceProblem } from "../../lib/monitoring";
 import { logError, logWarn } from "../../lib/log";
 import { SfuError, TRACK_NOT_FOUND, type Sfu } from "./sfu-client";
 
@@ -36,6 +37,8 @@ export type VoiceState = z.infer<typeof voiceStateSchema>;
 type Subscription = z.infer<typeof subscription>;
 type Role = { type: "player"; seat: Seat } | { type: "spectator" };
 
+type VoiceMetrics = Omit<Extract<VoiceMessage, { type: "voice.telemetry" }>, "type">;
+
 interface BrokerOptions {
   sockets(): WebSocket[];
   role(socket: WebSocket): Role | null;
@@ -47,7 +50,7 @@ interface BrokerOptions {
   spectatorAudio: boolean;
   allowSpectatorAudio?(): Promise<boolean>;
   parked(): { seat: Seat; state: VoiceState }[];
-  report(metrics: Omit<Extract<VoiceMessage, { type: "voice.telemetry" }>, "type">): void;
+  report(metrics: VoiceMetrics): void;
 }
 
 /** Which SFU call failed, so a log line says the step and not only the provider's code. */
@@ -105,6 +108,7 @@ function isAudioOffer(sdp: string, mid: string): boolean {
  */
 export class VoiceBroker {
   private readonly queues = new Map<WebSocket, Promise<void>>();
+  private readonly latestMetrics = new WeakMap<WebSocket, VoiceMetrics>();
   private readonly refreshQueued = new Set<WebSocket>();
   private readonly sfu: Sfu | null;
 
@@ -147,7 +151,9 @@ export class VoiceBroker {
       switch (message.type) {
         case "voice.telemetry": {
           const { rttMs, jitterMs, packetsLost, concealedSamples, recoveryMs } = message;
-          this.options.report({ rttMs, jitterMs, packetsLost, concealedSamples, recoveryMs });
+          const metrics = { rttMs, jitterMs, packetsLost, concealedSamples, recoveryMs };
+          if (isMonitoringActive()) this.latestMetrics.set(socket, metrics);
+          this.options.report(metrics);
           return;
         }
         case "voice.away":
@@ -240,7 +246,14 @@ export class VoiceBroker {
   private enqueue(socket: WebSocket, operation: string, work: () => Promise<void>): Promise<void> {
     const previous = this.queues.get(socket) ?? Promise.resolve();
     const next = previous.then(work).catch(async (error: unknown) => {
-      logError("table_voice_failed", failureFields(operation, error));
+      const fields = failureFields(operation, error);
+      this.monitor(
+        socket,
+        `voice.sfu.failed.${operation}.${fields.step}`,
+        fields,
+        fields.step === "newSession",
+      );
+      logError("table_voice_failed", fields);
       this.unavailable(socket);
       if (this.sfu !== null) await this.cleanup(socket, this.sfu);
     });
@@ -256,8 +269,37 @@ export class VoiceBroker {
 
   /** Refused without an SFU call: logged apart from provider failures. */
   private refuse(socket: WebSocket, operation: string, reason: string): void {
+    this.monitor(
+      socket,
+      `voice.sfu.refused.${reason}`,
+      { operation, reason },
+      reason === "noProvider",
+    );
     logWarn("table_voice_refused", { operation, reason });
     this.unavailable(socket);
+  }
+
+  private monitor(
+    socket: WebSocket,
+    event: string,
+    fields: Record<string, string | number>,
+    fatal = false,
+  ): void {
+    if (!isMonitoringActive()) return;
+    const state = this.options.read(socket);
+    const metrics = this.latestMetrics.get(socket);
+    reportVoiceProblem(
+      event,
+      {
+        ...fields,
+        "sfu.state":
+          state === null ? "none" : state.pendingAnswer === null ? "joined" : "negotiating",
+        rttMs: metrics?.rttMs ?? null,
+        jitterMs: metrics?.jitterMs ?? null,
+        packetsLost: metrics?.packetsLost ?? null,
+      },
+      fatal ? "error" : "warning",
+    );
   }
 
   private async canListenAsSpectator(): Promise<boolean> {
@@ -276,6 +318,7 @@ export class VoiceBroker {
         (current.type === "player" && role.type === "player" && current.seat !== role.seat)
       ) {
         // The socket's next `welcome` makes the phone join again for its new role.
+        this.monitor(socket, "voice.sfu.refused.roleChanged", { operation: "voice.join" });
         logWarn("table_voice_refused", { operation: "voice.join", reason: "roleChanged" });
         return;
       }
@@ -409,7 +452,7 @@ export class VoiceBroker {
       return;
     }
 
-    const result = await this.subscribeAvailable(state.receive, sfu, missing);
+    const result = await this.subscribeAvailable(socket, state.receive, sfu, missing);
     if (result === null) {
       if (removed.length > 0) this.sendTracks(socket, active);
       return;
@@ -438,6 +481,7 @@ export class VoiceBroker {
    * `null` when none of the tracks exists any more.
    */
   private async subscribeAvailable<Track extends { sessionId: string; trackName: string }>(
+    socket: WebSocket,
     receive: string,
     sfu: Sfu,
     tracks: Track[],
@@ -445,6 +489,7 @@ export class VoiceBroker {
     let wanted = tracks;
     let result = await sfu.subscribe(receive, wanted);
     if (result.missing.length > 0) {
+      this.monitor(socket, "voice.sfu.trackMissing", { count: result.missing.length });
       logWarn("table_voice_track_missing", { count: result.missing.length });
       const gone = new Set(result.missing);
       wanted = wanted.filter((track) => !gone.has(track.trackName));
