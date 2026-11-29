@@ -36,6 +36,7 @@ it("continues to Home when the device only inherited a signed-in session", async
   expect(currentGuest()).toBeNull();
 
   await loadAccount();
+  expect(homeScreen()).toEqual({ name: "language" });
   useI18n.getState().confirmLocale();
   continueLaunch();
 
@@ -46,7 +47,7 @@ it("continues to Home when the device only inherited a signed-in session", async
 
 it("keeps the device identity when a signed-in account already has one", async () => {
   serveAccount();
-  const guest = chooseCharacter("yuki");
+  const guest = chooseCharacter("mika");
 
   await loadAccount();
 
