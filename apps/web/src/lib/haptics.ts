@@ -1,16 +1,18 @@
 import { flags } from "./config";
 import { useSettings } from "./settings";
 
-/**
- * game-ux "Haptics": a tick on lift, a firm tap on play, a double buzz, a long pulse, and
- * a light double tap when the turn comes to you.
- */
+/** The haptic patterns in milliseconds (task 047, section 6). */
 export const PATTERN = {
   lift: 8,
-  play: 22,
-  turn: [14, 50, 14],
-  misplay: [30, 60, 30],
-  attacked: 260,
+  play: 15,
+  yourTurn: 25,
+  misplay: [40, 60, 40],
+  ace: [60, 40, 60],
+  ko: [120, 60, 200],
+  sleep: 35,
+  sleepCombo: [30, 20, 50],
+  lastCard: [20, 40, 20],
+  win: [30, 50, 30, 50, 80],
 } as const;
 export type HapticKind = keyof typeof PATTERN;
 
@@ -33,16 +35,43 @@ export interface HapticDevice {
 /**
  * One haptic. Every call site pairs it with a visual and a sound cue. Android vibrates
  * for own taps and own-seat events; iPhone, which has no vibration API, gets the switch
- * tick on own taps only and only behind `flags.iosHaptics`.
+ * tick on own taps only and only behind `flags.iosHaptics`. A sleep in a combo (`combo`
+ * of 2 or more) uses the combo pattern.
  */
-export function haptic(kind: HapticKind, origin: HapticOrigin, device = currentDevice()): void {
+export function buzz(
+  kind: HapticKind,
+  origin: HapticOrigin,
+  options: { combo?: number } = {},
+  device = currentDevice(),
+): void {
   if (origin === "remote" || !device.enabled) return;
   if (device.iPhone) {
     if (device.iosFlag && origin === "tap") device.tick();
     return;
   }
-  const pattern = PATTERN[kind];
+  const name = kind === "sleep" && (options.combo ?? 1) >= 2 ? "sleepCombo" : kind;
+  const pattern: number | readonly number[] = PATTERN[name];
   device.vibrate?.(typeof pattern === "number" ? pattern : [...pattern]);
+}
+
+/** The earlier haptic names, still used by the table; each maps to its task 047 pattern. */
+export type LegacyHapticKind = "lift" | "play" | "turn" | "misplay" | "attacked";
+
+const LEGACY: Record<LegacyHapticKind, HapticKind> = {
+  lift: "lift",
+  play: "play",
+  turn: "yourTurn",
+  misplay: "misplay",
+  attacked: "ace",
+};
+
+/** `buzz` under an earlier name (see `LegacyHapticKind`). */
+export function haptic(
+  kind: LegacyHapticKind,
+  origin: HapticOrigin,
+  device = currentDevice(),
+): void {
+  buzz(LEGACY[kind], origin, {}, device);
 }
 
 let switchLabel: HTMLLabelElement | null = null;
