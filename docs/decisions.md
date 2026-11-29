@@ -1077,6 +1077,11 @@ guest used by explicit sign-in before publishing the restored account.
 Welcome navigates only once Home is available, which also prevents a self-reset if
 the local identity is missing.
 
+The first production smoke run rolled back after the guest lobby test's Ready
+button stayed unpressed. The trace showed that both players started signed out.
+The lobby spec passed on the restored release. The retry keeps the verified app
+code and requires a fresh production smoke run.
+
 ## 2026-11-28 — Moderation sessions and coin corrections
 
 The admin freshness check is tied to the verified passkey sign-in recorded on

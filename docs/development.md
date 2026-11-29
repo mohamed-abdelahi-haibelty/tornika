@@ -485,7 +485,10 @@ After every merge, run `pnpm smoke:production` (with `main` synced locally). It:
 current `HEAD`, rolling back with `--env staging`. `PROD_URL` and `STAGING_URL` are read
 from `.env.local`. The rollback uses the `wrangler login` session, or
 `CLOUDFLARE_API_TOKEN` when it is set. A rollback is the first response to a bad
-deployment; the fix then goes forward through a normal PR.
+deployment. After a rollback, compare the SHA from `GET /api/version` with `main`
+to see which release is live. Use the failed spec's trace to decide whether the
+release needs a code change. A fix or an approved retry goes through a normal PR,
+followed by the full production smoke test.
 
 `@prod` specs live in `tests/e2e/` and are never run by the gate. The gate refuses to
 start while `E2E_BASE_URL` is set, so it always tests the local build. The `@prod` check
