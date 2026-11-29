@@ -393,6 +393,11 @@ function useNudge(
   const speed = useAnimations((state) => state.speed);
   const frames = useRef(keyframes);
   const find = useRef(target);
+  const running = useRef<Animation | null>(null);
+  useEffect(() => {
+    // Reduced motion switched on mid-moment: the nudge stops at once.
+    if (motion === "reduced") running.current?.cancel();
+  }, [motion]);
   useEffect(() => {
     if (motion === "reduced" || frames.current === null) return;
     const element = find.current();
@@ -403,6 +408,7 @@ function useNudge(
       easing: "linear",
     });
     animation.playbackRate = 1 / speed;
+    running.current = animation;
     return () => {
       animation.cancel();
     };

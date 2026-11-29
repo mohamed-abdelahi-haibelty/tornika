@@ -89,17 +89,28 @@
   animation-name: tk-banner-other;
 }
 
-/* "Draw 3" pulses while you are attacked. */
+/* "Draw 3" pulses while you are attacked: a red ring around it fades in and out, so the
+   button itself never moves (it stays still under the finger). */
 .tk-attack-pulse {
+  position: relative;
+}
+.tk-attack-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px var(--color-red);
+  opacity: 0;
+  pointer-events: none;
   animation: tk-attack-pulse 1s ease-in-out infinite;
 }
 @keyframes tk-attack-pulse {
   0%,
   100% {
-    transform: scale(1);
+    opacity: 0;
   }
   50% {
-    transform: scale(1.04);
+    opacity: 0.8;
   }
 }
 
@@ -163,9 +174,12 @@
 }
 
 [data-motion="reduced"] .tk-turn-ring,
-[data-motion="reduced"] .tk-turn-halo,
-[data-motion="reduced"] .tk-attack-pulse {
+[data-motion="reduced"] .tk-turn-halo {
   animation: none;
+}
+[data-motion="reduced"] .tk-attack-pulse::after {
+  animation: none;
+  opacity: 0.6;
 }
 [data-motion="reduced"] .tk-confetto {
   display: none;

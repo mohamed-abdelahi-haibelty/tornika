@@ -68,8 +68,8 @@ test.describe("how to play", () => {
           name: t.howto.web.title.replace("{product}", "Tornika"),
         }),
       ).toBeVisible();
-      // Thirteen rules sections, the language switcher and the designer credit.
-      await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
+      // The rules sections (fourteen with pairs), the language switcher and the credit.
+      await expect(page.getByRole("heading", { level: 2 })).toHaveCount(14);
       await expect(page.locator('a[hreflang="fr"]')).toHaveAttribute("href", "/how-to-play/fr");
       const credit = page.getByRole("link", { name: /Mohamed Abdellahi Haibelty/ });
       await expect(credit).toHaveAttribute("href", "https://abdellahi.dev/en");

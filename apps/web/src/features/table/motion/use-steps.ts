@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { useMotion } from "@/lib/use-motion";
 import { useAnimations } from "../animations";
 import { isReduced, planSteps, runPlanned, type Step } from "./steps";
@@ -18,15 +18,43 @@ export function useSteps<T extends Element>(
   const motion = useMotion();
   const speed = useAnimations((state) => state.speed);
   const plan = useRef(steps);
+  const running = useRef<Animation[]>([]);
   useLayoutEffect(() => {
     const element = ref.current;
     if (element === null || typeof element.animate !== "function") return;
-    return runPlanned(
+    const cancel = runPlanned(
       element,
       planSteps(plan.current, { delay, speed, reduced: isReduced(motion) }),
     );
+    running.current = element.getAnimations();
+    return cancel;
     // Runs once per mount: the job's steps never change while it plays.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    // Reduced motion switched on mid-moment: whatever still moves jumps to its end.
+    if (!isReduced(motion)) return;
+    for (const animation of running.current) finishMoving(animation);
+  }, [motion]);
   return ref;
+}
+
+/**
+ * Stops an animation that moves something (its transform): the element keeps its end
+ * position as an inline style and the animation is removed, so nothing moves any more.
+ */
+export function finishMoving(animation: Animation): void {
+  const effect = animation.effect;
+  if (!(effect instanceof KeyframeEffect)) return;
+  const moves = effect
+    .getKeyframes()
+    .some((frame) => "transform" in frame || "translate" in frame || "rotate" in frame);
+  if (!moves) return;
+  try {
+    animation.finish();
+    animation.commitStyles();
+  } catch {
+    // A detached element cannot keep styles; cancelling is enough.
+  }
+  animation.cancel();
 }
