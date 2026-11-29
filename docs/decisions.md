@@ -1085,3 +1085,27 @@ Sampling lets the hot path avoid a new storage write for every action. The
 Realtime estimate uses subscribed tracks at 57 kbps. Spectator audio cuts out
 earlier to preserve headroom for seated players. The account analytics report
 is the check against Cloudflare's measured billable usage.
+
+## 2026-11-29 — Sessions keep no raw IP address
+
+Better Auth stores the client IP and browser string on each session by default.
+Nothing in the app reads them, and the privacy rules keep only salted hashes of
+IP addresses. The session hook now writes both as null and a migration cleared
+the stored values. Its rate-limit rows still key on the IP for their window, so
+the daily retention job deletes rows older than a day.
+
+## 2026-11-29 — Client bundle secret check
+
+The web build fails if its output holds a secret value from the local
+`.dev.vars`, a `NEXT_PUBLIC_` copy of a secret name or a private key. A bare
+secret name is allowed: Better Auth's shared code reads `BETTER_AUTH_SECRET` by
+name from an environment the browser does not have, and Next.js copies values
+into the client only for `NEXT_PUBLIC_` variables.
+
+## 2026-11-29 — Guest inactivity and the privacy page
+
+A guest counts as inactive when the user row, the profile's last presence and
+every session refresh are all older than 90 days. At most 50 such guests are
+removed per daily run to bound D1 writes. The privacy page keeps its detailed
+list of what is kept and for how long, styled like the approved design, and adds
+the design's coins section.

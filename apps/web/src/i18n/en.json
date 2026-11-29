@@ -347,6 +347,10 @@
         "voice": {
           "what": "Voice",
           "why": "Live only. Never recorded or stored."
+        },
+        "coins": {
+          "what": "Coins",
+          "why": "Coins are play money. They cannot be bought, sold or cashed out."
         }
       },
       "delete": "You can delete your account at any time in Settings: your personal data is removed and every device is signed out."

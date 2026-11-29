@@ -130,10 +130,13 @@ function createAuth(env: Env) {
               }
               throw new APIError("FORBIDDEN", { message: "BLOCKED" });
             }
+            // Raw IP addresses and browser strings are not kept (security-privacy: only
+            // hashed IPs, for abuse limits); the app never reads them.
+            const untracked = { ipAddress: null, userAgent: null };
             if (ctx?.path === "/passkey/verify-authentication") {
-              return { data: { passkeyAuthenticatedAt: Date.now() } };
+              return { data: { ...untracked, passkeyAuthenticatedAt: Date.now() } };
             }
-            return undefined;
+            return { data: untracked };
           },
           // Every sign-in makes sure the starting grant exists (once per account, by key),
           // so an interrupted sign-up or upgrade is completed by the next sign-in.

@@ -250,6 +250,26 @@ describe("sessions", () => {
     expect(attributes).toContain(`max-age=${String(SESSION.expiresInS)}`);
   });
 
+  it("keep no raw IP address or browser string (only hashed IPs are kept)", async () => {
+    const response = await exports.default.fetch(`${ORIGIN}/api/auth/sign-in/anonymous`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: ORIGIN,
+        "CF-Connecting-IP": "203.0.113.77",
+        "User-Agent": "Mozilla/5.0 (iPhone) privacy-test",
+      },
+      body: "{}",
+    });
+    const id = await userIdOf({ ...guest("x"), cookie: sessionCookie(response) });
+    const row = await env.DB.prepare(
+      "SELECT ip_address AS ip, user_agent AS agent FROM session WHERE user_id = ?",
+    )
+      .bind(id)
+      .first<{ ip: string | null; agent: string | null }>();
+    expect(row).toEqual({ ip: null, agent: null });
+  });
+
   it("sign-out-others ends every other session and keeps the caller's", async () => {
     const name = uniqueName("multi");
     const phone = sessionCookie(await testSignIn(name, randomIp()));

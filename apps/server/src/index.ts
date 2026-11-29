@@ -25,6 +25,7 @@ import { pruneQuickPairs } from "./features/matchmaking/service";
 import { getLeaderboard } from "./features/leaderboard/routes";
 import { getShop, patchEquipped, postPurchase } from "./features/shop/routes";
 import { pruneWeeklyScores } from "./features/leaderboard/service";
+import { runRetention } from "./features/auth/retention";
 import { getProgressRoute } from "./features/progression/routes";
 import { pushRoute } from "./features/push/routes";
 import { handleHubSocket, socialRoute } from "./features/social/routes";
@@ -214,8 +215,9 @@ async function handleSocket(request: Request, env: Env): Promise<Response | null
 }
 
 /**
- * The daily Cron Trigger (00:05 UTC): ledger reconciliation (Invariant 7). A failure is
- * logged and rethrown, so the invocation shows as failed in Workers Logs.
+ * The daily Cron Trigger (00:05 UTC): ledger reconciliation (Invariant 7), then the
+ * retention rules and the capacity snapshot. A failure is logged and rethrown, so the
+ * invocation shows as failed in Workers Logs.
  */
 export async function runDailyJobs(env: Env): Promise<void> {
   try {
@@ -224,6 +226,7 @@ export async function runDailyJobs(env: Env): Promise<void> {
     await db.delete(suspendedSession).where(lt(suspendedSession.expiresAt, new Date()));
     await pruneQuickPairs(db, Date.now());
     await pruneWeeklyScores(db, Date.now());
+    await runRetention(db, Date.now());
     await capacity(env).snapshot();
   } catch (error) {
     logError("daily_jobs_failed", { name: error instanceof Error ? error.name : typeof error });

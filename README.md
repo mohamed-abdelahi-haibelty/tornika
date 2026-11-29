@@ -118,6 +118,15 @@ ledger and matchmaking alerts at `/admin`. Access requires an allowlisted accoun
 and a passkey sign-in within the last 15 minutes. Suspended players can still read
 the rules and privacy information.
 
+### Security and privacy
+
+Every page and API reply carries the security headers (CSP, Permissions-Policy, HSTS).
+The web build fails if a secret reaches the browser files, and a source scan fails the
+tests if any audio-recording code appears. Sessions keep no raw IP address. A daily job
+deletes data past its retention period (old sign-up records, reviewed reports, inactive
+guests). Account deletion removes all personal data and keeps the ledger balanced. The
+threat-by-threat test list is in [docs/architecture.md](docs/architecture.md).
+
 ## Structure
 
 ```
