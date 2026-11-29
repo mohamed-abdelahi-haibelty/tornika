@@ -38,12 +38,14 @@ Screens are built from these pieces; they never invent their own colours or size
 
 ## Fonts
 
-EB Garamond (400–700), Cormorant Garamond (600/700, with italics for the wordmark),
-Noto Naskh Arabic (400–700) and Amiri (700), self-hosted as woff2 subsets (latin,
-latin-ext, arabic) in `apps/web/src/styles/fonts/` with `font-display: swap`. Next.js
-bundles them, so no font is fetched from a third party. All four are SIL Open Font
-License 1.1; the licence texts are next to the files. Arabic text uses Noto Naskh Arabic,
-and Amiri for `font-display`, through `:lang(ar)`.
+EB Garamond (400–700) and Cormorant Garamond (600/700, with italics for the wordmark)
+for Latin text, and Thmanyah Serif Text (400/500/700) and Thmanyah Serif Display (700)
+for Arabic, self-hosted as woff2 in `apps/web/src/styles/fonts/` with
+`font-display: swap`. The Thmanyah faces declare only the Arabic Unicode range, so Latin
+characters in Arabic text stay in Garamond. Next.js bundles the files, so no font is
+fetched from a third party. The Garamond licences (SIL Open Font License 1.1) are next to
+their files. Arabic text uses Thmanyah Serif Text, and Thmanyah Serif Display for
+`font-display`, through `:lang(ar)`.
 
 ## Components
 

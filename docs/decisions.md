@@ -1109,3 +1109,11 @@ every session refresh are all older than 90 days. At most 50 such guests are
 removed per daily run to bound D1 writes. The privacy page keeps its detailed
 list of what is kept and for how long, styled like the approved design, and adds
 the design's coins section.
+
+## 2026-11-29 — Arabic copy review and the Thmanyah typeface
+
+The owner reviewed every Arabic string (200 changed) and kept the French and English
+copy. Arabic text now uses Thmanyah Serif Text, and headings Thmanyah Serif Display,
+replacing Noto Naskh Arabic and Amiri at the owner's request. Only the regular, medium
+and bold text cuts and the bold display cut are shipped (about 80 KB each), and their
+`unicode-range` is Arabic only, so Latin text keeps the Garamond faces.
