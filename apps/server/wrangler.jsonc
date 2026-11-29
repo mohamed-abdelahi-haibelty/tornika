@@ -48,6 +48,8 @@
   // passkey host); locally `.dev.vars` and the test configs override it.
   "vars": {
     "BUILD_SHA": "dev",
+    "SENTRY_DSN": "https://4836c090dc4c34a3bd074d1aa54da2bd@o4511717069684736.ingest.de.sentry.io/4512516314955856",
+    "SENTRY_ENVIRONMENT": "production",
     "BUILT_AT": "dev",
     "BETTER_AUTH_URL": "https://tornika.maryass.workers.dev",
   },
@@ -75,6 +77,8 @@
       ],
       "vars": {
         "BUILD_SHA": "dev",
+        "SENTRY_DSN": "https://4836c090dc4c34a3bd074d1aa54da2bd@o4511717069684736.ingest.de.sentry.io/4512516314955856",
+        "SENTRY_ENVIRONMENT": "staging",
         "BUILT_AT": "dev",
         "BETTER_AUTH_URL": "https://tornika-staging.maryass.workers.dev",
       },
