@@ -30,7 +30,13 @@ export function Hand({ cards, label, className }: HandProps) {
       aria-label={label}
       dir="ltr"
       data-layout={geometry.layout}
-      className={cn("relative h-43 w-97.5", strip && "overflow-x-auto", className)}
+      // A scrolling strip of display-only cards takes focus itself, so the arrow keys scroll it.
+      {...(strip && { tabIndex: 0 })}
+      className={cn(
+        "relative h-43 w-97.5 outline-none focus-visible:ring-3 focus-visible:ring-copper",
+        strip && "overflow-x-auto",
+        className,
+      )}
     >
       <div className="relative h-full" style={{ width: `${String(geometry.contentWidth)}px` }}>
         {geometry.slots.map((slot, index) => {
