@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { type Browser, type Page, test } from "@playwright/test";
+import { type Browser, type BrowserContextOptions, type Page, test } from "@playwright/test";
 import { APP_READY, messages } from "./catalogues.ts";
 import { type Locale, seedDevice } from "./device.ts";
 
@@ -15,9 +15,11 @@ export async function newPlayer(
   locale: Locale,
   guest: Parameters<typeof seedDevice>[2] = {},
   options: Parameters<typeof seedDevice>[3] = {},
+  contextOptions: Pick<BrowserContextOptions, "serviceWorkers"> = {},
 ): Promise<Page> {
   const use = test.info().project.use;
   const context = await browser.newContext({
+    ...contextOptions,
     ...(use.viewport !== undefined && { viewport: use.viewport }),
     ...(use.userAgent !== undefined && { userAgent: use.userAgent }),
     ...(use.deviceScaleFactor !== undefined && { deviceScaleFactor: use.deviceScaleFactor }),

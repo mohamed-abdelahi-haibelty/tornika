@@ -199,14 +199,20 @@ export function PlayTab({ offline = false }: { offline?: boolean }) {
           <span className="text-small text-muted">{t("home.quickPlayHint")}</span>
         </span>
         <Button
-          disabled={offline || !flags.quickPlay}
+          disabled={offline || capacityFull || !flags.quickPlay}
           variant="secondary"
           onClick={() => {
             if (isAccount) push({ name: "quickPlay" });
             else openSheet({ name: "signIn" });
           }}
         >
-          {offline ? t("pwa.offline") : flags.quickPlay ? t("quick.find") : t("home.comingSoon")}
+          {offline
+            ? t("pwa.offline")
+            : capacityFull
+              ? t("capacity.short")
+              : flags.quickPlay
+                ? t("quick.find")
+                : t("home.comingSoon")}
         </Button>
       </Panel>
     </>

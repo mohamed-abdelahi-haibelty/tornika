@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useTranslations } from "use-intl";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
@@ -23,6 +24,20 @@ export function HomeScreen({ tab }: { tab: Tab }) {
   const online = useOnline();
   const banner = useNotices((state) => state.banner);
   const replace = useNavigator((state) => state.replace);
+  useEffect(() => {
+    if (banner !== "errors.full") return;
+    const now = Date.now();
+    const day = 86_400_000;
+    const timer = window.setTimeout(
+      () => {
+        useNotices.setState({ banner: null });
+      },
+      day - (now % day),
+    );
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [banner]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

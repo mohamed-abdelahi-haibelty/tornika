@@ -120,6 +120,7 @@
     "back": "Back"
   },
   "capacity": {
+    "short": "Full today",
     "title": "Tornika is full today",
     "retry": "Try again after midnight UTC."
   },

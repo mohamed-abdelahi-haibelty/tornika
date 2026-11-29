@@ -120,6 +120,7 @@
     "back": "Retour"
   },
   "capacity": {
+    "short": "Complet aujourd’hui",
     "title": "Tornika est complet aujourd’hui",
     "retry": "Réessaie après minuit UTC."
   },

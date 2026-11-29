@@ -19,6 +19,7 @@ import { avatarSrc, CHARACTERS } from "@/lib/characters";
 import { PRIVATE_STAKE, STAKE_TIERS } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-store";
 import { cn } from "@/lib/utils";
+import { useNotices } from "@/lib/notices-store";
 import { useNavigator } from "../navigator";
 import { usePresentError } from "../use-present-error";
 
@@ -54,6 +55,7 @@ export function NewTableSheet() {
         }
         return;
       }
+      useNotices.setState({ banner: null });
       openTable(result.code);
       // The host's Sit: the microphone is asked for here, like the Sit button does
       // (a browser needs no tap for the prompt, only for playback, unlocked above).

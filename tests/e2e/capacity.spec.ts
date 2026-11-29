@@ -6,7 +6,7 @@ for (const locale of ["ar", "fr", "en"] as const) {
   test(`capacity refusal returns to Home and identifies midnight UTC in ${locale}`, async ({
     browser,
   }) => {
-    const page = await newPlayer(browser, locale, { named: true });
+    const page = await newPlayer(browser, locale, { named: true }, {}, { serviceWorkers: "block" });
     const t = messages[locale];
     await page.route("**/api/tables", (route) =>
       route.fulfill({
@@ -21,6 +21,7 @@ for (const locale of ["ar", "fr", "en"] as const) {
     await page.getByRole("button", { name: t.newTable.create }).click();
     await expect(page.getByText(t.capacity.title, { exact: true })).toBeVisible();
     await expect(page.getByText(t.capacity.retry, { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: t.capacity.short, exact: true })).toBeDisabled();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
