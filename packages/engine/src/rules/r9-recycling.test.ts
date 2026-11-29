@@ -190,4 +190,17 @@ describe("worked examples: recycling", () => {
     expect(state.drawPile).toEqual(cards("4D 5D"));
     expect(state.discard).toEqual([card("AS")]);
   });
+
+  it("R9.4 nothing to draw: the player may pass without drawing", () => {
+    const start = scenario({
+      mode: "1v1",
+      turnSeat: 0,
+      hands: ["2C", "4S"],
+      top: "5H",
+      drawPile: "",
+      restTo: 1,
+    });
+    const passed = applyOk(start, { type: "Pass", seat: 0 });
+    expect(passed.state.turnSeat).toBe(1);
+  });
 });

@@ -8,6 +8,7 @@ import {
   type Card,
   type Suit,
 } from "./cards";
+import { ATTACK_PENALTY } from "./rules/r5-ace-attack";
 import { shuffle, type Rng } from "./rng";
 import { assertSeat, nextSeat, seatCount, seatsOf, type Mode, type Seat } from "./seats";
 import type { GameState } from "./state";
@@ -31,7 +32,7 @@ export function newMatch(options: { mode: Mode; dealerSeat: Seat; rng: Rng }): G
 /**
  * R1.2–R1.6 on an already shuffled deck (its top is the last element): deal 5 cards
  * each, one at a time, starting right of the dealer; flip the opening card; apply its
- * effect to the first player. A 7 or 9 makes them sleep, an Ace attacks them and counts
+ * effect to the first player. A 7 or 9 makes them sleep, an Ace makes them draw 3 and counts
  * as played (R1.5), a Valet does nothing (R1.6).
  */
 export function dealFromDeck(options: {
@@ -57,12 +58,14 @@ export function dealFromDeck(options: {
   const opening = takeTop(drawPile);
 
   let turnSeat = firstPlayer;
-  let pendingAttack: Seat | null = null;
   const playedAces: Suit[] = [];
   if (isSevenOrNine(opening)) {
     turnSeat = nextSeat(firstPlayer, mode);
   } else if (isAce(opening)) {
-    pendingAttack = firstPlayer;
+    // R1.5: nobody played the opening Ace, so it cannot be countered: the first player
+    // takes the 3 at once and the next player plays. It counts as played (R5.7).
+    for (let i = 0; i < ATTACK_PENALTY; i++) hands[firstPlayer]?.push(takeTop(drawPile));
+    turnSeat = nextSeat(firstPlayer, mode);
     playedAces.push(suitOf(opening));
   }
 
@@ -77,7 +80,7 @@ export function dealFromDeck(options: {
     requiredRank: rankOf(opening),
     declaredBy: null,
     openPlay: false,
-    pendingAttack,
+    pendingAttack: null,
     hands,
     playedAces,
     lastCardCalled: seats.map(() => false),

@@ -24,16 +24,19 @@ describe("R3 legal cards", () => {
     expect(legal({ top: "6H" }, "5C")).toBe(false);
   });
 
-  it("R3.2 a 9 is legal on a 7 of another suit, and a 7 on a 9", () => {
-    expect(legal({ top: "7H" }, "9C")).toBe(true);
-    expect(legal({ top: "9S" }, "7D")).toBe(true);
+  it("R3.2 7 and 9 are different ranks: a 9 on a 7 only by suit, a 7 on a 7 by rank", () => {
+    expect(legal({ top: "7H" }, "9C")).toBe(false);
+    expect(legal({ top: "9S" }, "7D")).toBe(false);
+    expect(legal({ top: "7D" }, "9D")).toBe(true);
+    expect(legal({ top: "7C" }, "7D")).toBe(true);
   });
 
   it("R3.3 after a declared suit: that suit, a Valet or the top card's rank, not the old suit", () => {
     const declared = { top: "9H", requiredSuit: 1 as const, declaredBy: 1 as const };
     expect(legal(declared, "KC")).toBe(true);
     expect(legal(declared, "JD")).toBe(true);
-    expect(legal(declared, "7S")).toBe(true);
+    expect(legal(declared, "9S")).toBe(true);
+    expect(legal(declared, "7S")).toBe(false);
     expect(legal(declared, "KH")).toBe(false);
   });
 

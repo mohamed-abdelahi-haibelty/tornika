@@ -48,11 +48,47 @@ describe("bot", () => {
     expect(chooseBotAction(viewOf(spec), rng)).toEqual({ type: "Draw", seat: 1 });
   });
 
+  it("R7.2 in 1v1 chains a sleep card, which brings the turn back", () => {
+    const spec: ScenarioSpec = { mode: "1v1", turnSeat: 0, hands: ["7H 5H 2D", "3S"], top: "6H" };
+    expect(chooseBotAction(viewOf(spec), rng)).toEqual({
+      type: "PlayCard",
+      seat: 0,
+      card: card("7H"),
+    });
+  });
+
+  it("R15.1 chains its own pair before anything else", () => {
+    const spec: ScenarioSpec = {
+      mode: "2v2",
+      turnSeat: 0,
+      hands: ["9C 5H 9H", "3S", "4S", "5S"],
+      top: "9D",
+    };
+    const choice = chooseBotAction(viewOf(spec), rng);
+    expect(choice).toMatchObject({ type: "PlayCard", seat: 0 });
+    expect([card("9C"), card("9H")]).toContain(choice?.type === "PlayCard" ? choice.card : -1);
+  });
+
+  it("R15.2 uses a free card to switch to the suit it holds most of", () => {
+    const spec: ScenarioSpec = {
+      mode: "2v2",
+      turnSeat: 0,
+      hands: ["KC 2S 3S 4S", "3D", "4D", "5D"],
+      top: "7H",
+      openPlay: true,
+    };
+    const choice = chooseBotAction(viewOf(spec), rng);
+    expect(choice?.type === "PlayCard" ? choice.card : -1).not.toBe(card("KC"));
+    expect([card("2S"), card("3S"), card("4S")]).toContain(
+      choice?.type === "PlayCard" ? choice.card : -1,
+    );
+  });
+
   it("prefers a plain legal card over a special one", () => {
     const spec: ScenarioSpec = {
-      mode: "1v1",
+      mode: "2v2",
       turnSeat: 0,
-      hands: ["7H JC 5H 2D", "3S"],
+      hands: ["7H JC 5H 2D", "3S", "4S", "5S"],
       top: "6H",
     };
     expect(chooseBotAction(viewOf(spec), rng)).toEqual({

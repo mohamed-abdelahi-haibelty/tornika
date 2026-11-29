@@ -46,6 +46,8 @@ export interface ScenarioSpec {
   partnerMayWin?: boolean;
   declaredBy?: Seat;
   drewThisTurn?: boolean;
+  /** R15: the next card is free (a pair was just played). */
+  openPlay?: boolean;
   /** Put the cards not named into this seat's hand instead of the piles. */
   restTo?: Seat;
 }
@@ -80,7 +82,7 @@ export function scenario(spec: ScenarioSpec): GameState {
     requiredSuit: spec.requiredSuit ?? suitOf(top),
     requiredRank: spec.requiredRank ?? rankOf(top),
     declaredBy: spec.declaredBy ?? null,
-    openPlay: false,
+    openPlay: spec.openPlay ?? false,
     pendingAttack: spec.pendingAttack ?? null,
     hands,
     playedAces: [...(spec.playedAces ?? [])],

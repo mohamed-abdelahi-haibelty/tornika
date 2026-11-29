@@ -51,10 +51,9 @@ describe("legalMoves", () => {
       pendingAttack: 1,
       playedAces: [2, 0],
     });
-    // An Ace on an Ace is a same-rank play, so the counter may also name a suit (R6.1).
+    // An Ace on an Ace is a pair, so the counter names no suit (R6.3).
     expect(legalMoves(state, 1)).toEqual([
       { type: "PlayCard", seat: 1, card: card("AH") },
-      ...[0, 1, 2, 3].map((s) => ({ type: "PlayCard", seat: 1, card: card("AH"), declareSuit: s })),
       { type: "Draw", seat: 1 },
     ]);
   });
