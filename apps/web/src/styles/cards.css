@@ -1,0 +1,64 @@
+/*
+ * Card faces (table v2). Each face is a size container, so the big index scales with
+ * the card: the rank is 0.27 × the card width, the suit 0.72 of the rank.
+ */
+.tk-card {
+  container-type: inline-size;
+}
+
+.tk-card-index {
+  position: absolute;
+  left: 2%;
+  top: 1.5%;
+  width: 28%;
+  height: 32%;
+  border-radius: 0 0 10px 0;
+  background: var(--color-card-cream);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 4%;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 27cqw;
+  line-height: 0.86;
+  letter-spacing: -0.04em;
+  pointer-events: none;
+}
+
+.tk-card-index[data-rank="10"] .tk-card-rank {
+  font-size: 0.86em;
+  letter-spacing: -0.1em;
+}
+
+.tk-card-index svg {
+  width: 0.72em;
+  height: 0.72em;
+  margin-top: 0.06em;
+  fill: currentColor;
+}
+
+/* "‹name› is playing" dots: opacity only; still when motion is reduced. */
+.tk-dots i {
+  animation: tk-dot 1.2s ease-in-out infinite;
+  opacity: 0.25;
+}
+.tk-dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.tk-dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes tk-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+[data-motion="reduced"] .tk-dots i {
+  animation: none;
+  opacity: 0.7;
+}

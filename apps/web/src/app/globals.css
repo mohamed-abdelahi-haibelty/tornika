@@ -3,6 +3,8 @@
 @import "../styles/theme-reset.css";
 @import "../styles/tokens.css";
 @import "../styles/motion.css";
+@import "../styles/cards.css";
+@import "../styles/turn-cues.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 

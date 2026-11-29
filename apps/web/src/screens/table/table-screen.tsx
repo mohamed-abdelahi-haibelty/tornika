@@ -29,6 +29,9 @@ import { usePresentError } from "../use-present-error";
 import { VoiceResumePill } from "./voice-controls";
 import { SitView } from "./sit-view";
 
+/** At the table, notices show at the top so they never cover the hand or the controls. */
+const TABLE_TOASTS = "top-center" as const;
+
 /** The name is asked once per device, unless this device already sits at the table. */
 function needsName(code: string): boolean {
   if (useAccount.getState().me?.guest === false) return false;
@@ -79,6 +82,7 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
   useEffect(() => {
     if (!permissionDenied || role !== "player") return;
     toast(t("voice.blocked"), {
+      position: TABLE_TOASTS,
       action: {
         label: t("voice.retest"),
         onClick: () => {
@@ -129,10 +133,10 @@ export function TableScreen({ code, watch }: { code: string; watch: boolean }) {
     if (error === null) return;
     useTable.setState({ error: null });
     if (error.code === "CHAT_MUTED" && error.until !== undefined) {
-      toast(t("chat.muted", { until: new Date(error.until) }));
+      toast(t("chat.muted", { until: new Date(error.until) }), { position: TABLE_TOASTS });
     } else if (error.code === "VOICE_UNAVAILABLE") {
       // Voice retries by itself; one notice per outage, not one per retry.
-      toast(t("voice.unavailable"), { id: "voice-unavailable" });
+      toast(t("voice.unavailable"), { id: "voice-unavailable", position: TABLE_TOASTS });
     } else if (error.code === "BLOCKED") {
       void loadAccount();
     } else if (error.code !== "TABLE_FULL") presentError(error.code);

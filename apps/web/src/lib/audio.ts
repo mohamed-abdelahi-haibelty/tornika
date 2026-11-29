@@ -1,12 +1,11 @@
 import { type Settings, useSettings } from "./settings";
 
-/** The app's one Web Audio context: game sounds (and later voice levels) share it. */
+/** The app's one Web Audio context: game sounds and voice levels share it. */
 let context: AudioContext | null = null;
 /** The window that unlocked audio, to rebuild the context on it. */
 let owner: (Window & typeof globalThis) | null = null;
 /** The effects bus: every effect goes through this gain (volume, mute, ducking). */
 let bus: GainNode | null = null;
-let noise: AudioBuffer | null = null;
 let ducked = false;
 
 interface AudioSessionNavigator {
@@ -46,14 +45,14 @@ export function duckEffects(on: boolean): void {
 
 /**
  * Coming back to the app: a suspended or interrupted context resumes; a closed one (iOS
- * can close it in the background) is rebuilt, with a fresh bus.
+ * can close it in the background) is rebuilt, with a fresh bus. Decoded buffers are not
+ * tied to a context, so they are kept.
  */
 export function reviveAudio(): void {
   if (owner === null || context === null) return;
   if (context.state === "closed") {
     context = new owner.AudioContext();
     bus = null;
-    noise = null;
   }
   if (context.state !== "running") context.resume().catch(() => undefined);
 }
@@ -62,8 +61,8 @@ let listening = false;
 
 /**
  * Must run synchronously inside a tap: browsers allow audio only after a user gesture,
- * and iPhone sets its audio session for the page here. Creates the context on first use
- * and resumes it (a suspended or interrupted context comes back too).
+ * and iPhone sets its audio session for the page here. Creates the context on first use,
+ * resumes it, and starts decoding the effect files once.
  */
 export function unlockAudio(win: Window & typeof globalThis = window): void {
   const session = (win.navigator as Navigator & AudioSessionNavigator).audioSession;
@@ -81,6 +80,7 @@ export function unlockAudio(win: Window & typeof globalThis = window): void {
     });
     useSettings.subscribe(applyGain);
   }
+  if (typeof win.fetch === "function") void loadSounds(unlocked, win.fetch.bind(win));
 }
 
 /** The shared context, once a tap has unlocked it. */
@@ -88,8 +88,187 @@ export function audioContext(): AudioContext | null {
   return context;
 }
 
-/** The short game effects (game-ux "Sound"); coins join with the wallet. */
-export type Effect = "deal" | "place" | "draw" | "sleep" | "attack" | "win" | "tap" | "turn";
+/** Every file in `public/sfx/` (task 047, section 6). */
+export const SFX_FILES = [
+  "lift",
+  "place-1",
+  "place-2",
+  "place-3",
+  "place-4",
+  "slide-1",
+  "slide-2",
+  "slide-3",
+  "slide-4",
+  "slide-5",
+  "slide-6",
+  "slide-7",
+  "shuffle",
+  "fan",
+  "flip",
+  "opp-card-whip",
+  "your-turn",
+  "opp-turn",
+  "misplay",
+  "misplay-stamp",
+  "penalty",
+  "ace",
+  "ko",
+  "sleep",
+  "suit",
+  "suit-shimmer",
+  "pass",
+  "last-card",
+  "win-jingle",
+  "win-cheers",
+  "lose",
+  "coins",
+] as const;
+export type SfxFile = (typeof SFX_FILES)[number];
+
+const PLACE: readonly SfxFile[] = ["place-1", "place-2", "place-3", "place-4"];
+const SLIDE: readonly SfxFile[] = [
+  "slide-1",
+  "slide-2",
+  "slide-3",
+  "slide-4",
+  "slide-5",
+  "slide-6",
+  "slide-7",
+];
+
+/** One sound of a cue: a file (or a set of variations), its gain, and its delay. */
+interface Layer {
+  files: readonly SfxFile[];
+  gain: number;
+  /** Seconds after the cue starts. */
+  delay?: number;
+  /** A card sound: playback rate 0.95–1.05. */
+  card?: boolean;
+}
+
+/** The table moments with a sound, and their files and gains (task 047, section 6). */
+const CUES = {
+  lift: [{ files: ["lift"], gain: 0.35, card: true }],
+  place: [{ files: PLACE, gain: 0.9, card: true }],
+  slide: [{ files: SLIDE, gain: 0.65, card: true }],
+  deal: [{ files: SLIDE, gain: 0.55, card: true }],
+  shuffle: [{ files: ["shuffle"], gain: 0.9 }],
+  fan: [{ files: ["fan"], gain: 0.7 }],
+  flip: [{ files: ["flip"], gain: 0.55, card: true }],
+  oppWhip: [{ files: ["opp-card-whip"], gain: 0.45, card: true }],
+  yourTurn: [{ files: ["your-turn"], gain: 0.75 }],
+  oppTurn: [{ files: ["opp-turn"], gain: 0.35 }],
+  misplay: [
+    { files: ["misplay"], gain: 0.8 },
+    { files: ["misplay-stamp"], gain: 0.6 },
+  ],
+  penalty: [{ files: ["penalty"], gain: 0.55 }],
+  ace: [{ files: ["ace"], gain: 0.85 }],
+  ko: [{ files: ["ko"], gain: 1 }],
+  sleep: [{ files: ["sleep"], gain: 0.75 }],
+  suit: [
+    { files: ["suit"], gain: 0.7 },
+    { files: ["suit-shimmer"], gain: 0.5 },
+  ],
+  pass: [{ files: ["pass"], gain: 0.55 }],
+  lastCard: [{ files: ["last-card"], gain: 0.8 }],
+  win: [
+    { files: ["win-jingle"], gain: 0.8 },
+    { files: ["win-cheers"], gain: 0.6, delay: 0.7 },
+  ],
+  lose: [{ files: ["lose"], gain: 0.6 }],
+  coins: [{ files: ["coins"], gain: 0.7 }],
+} as const satisfies Record<string, readonly Layer[]>;
+
+export type SfxCue = keyof typeof CUES;
+
+/** A source to start: what `playCue` hands to Web Audio. */
+export interface PlannedSound {
+  file: SfxFile;
+  gain: number;
+  rate: number;
+  /** Seconds after now. */
+  delay: number;
+}
+
+/**
+ * Picks one of the variations at random, never the one played last (with more than one
+ * to choose from).
+ */
+export function pickVariation(
+  files: readonly SfxFile[],
+  last: SfxFile | undefined,
+  random: () => number,
+): SfxFile {
+  const choices = files.length > 1 ? files.filter((file) => file !== last) : files;
+  const index = Math.min(choices.length - 1, Math.floor(random() * choices.length));
+  const file = choices[index];
+  if (file === undefined) throw new RangeError("a cue needs at least one file");
+  return file;
+}
+
+/** A card sound's playback rate: 0.95–1.05. */
+export function cardRate(random: () => number): number {
+  return 0.95 + random() * 0.1;
+}
+
+/** R7 combo (task 047): the n-th sleep in a row plays faster and louder, capped. */
+export function sleepComboTuning(combo: number): { rate: number; gain: number } {
+  const step = Math.max(0, Math.floor(combo) - 1);
+  return { rate: Math.min(1.36, 1 + 0.12 * step), gain: Math.min(1, 0.75 + 0.1 * step) };
+}
+
+/**
+ * The sources one cue starts. `last` remembers the variation each set played last; it is
+ * updated so the next call never repeats it.
+ */
+export function planCue(
+  cue: SfxCue,
+  options: { combo?: number },
+  random: () => number,
+  last: Map<readonly SfxFile[], SfxFile>,
+): PlannedSound[] {
+  const layers: readonly Layer[] = CUES[cue];
+  return layers.map((layer) => {
+    const file = pickVariation(layer.files, last.get(layer.files), random);
+    if (layer.files.length > 1) last.set(layer.files, file);
+    let { gain } = layer;
+    let rate = layer.card === true ? cardRate(random) : 1;
+    if (cue === "sleep") ({ rate, gain } = sleepComboTuning(options.combo ?? 1));
+    return { file, gain, rate, delay: layer.delay ?? 0 };
+  });
+}
+
+const buffers = new Map<SfxFile, AudioBuffer>();
+let loading: Promise<void> | null = null;
+const lastPlayed = new Map<readonly SfxFile[], SfxFile>();
+
+/**
+ * Fetches and decodes every effect once. A file that fails (offline, tests) stays silent;
+ * this never throws.
+ */
+export function loadSounds(
+  ctx: Pick<BaseAudioContext, "decodeAudioData">,
+  fetcher: (url: string) => Promise<Pick<Response, "ok" | "arrayBuffer">>,
+): Promise<void> {
+  loading ??= Promise.all(
+    SFX_FILES.map(async (file) => {
+      try {
+        const response = await fetcher(`/sfx/${file}.mp3`);
+        if (!response.ok) return;
+        buffers.set(file, await ctx.decodeAudioData(await response.arrayBuffer()));
+      } catch {
+        // A missing effect is silent; the visual cue and caption still carry the moment.
+      }
+    }),
+  ).then(() => undefined);
+  return loading;
+}
+
+/** How many effect files are decoded (diagnostics and tests). */
+export function loadedSoundCount(): number {
+  return buffers.size;
+}
 
 function effectsBus(ctx: AudioContext): GainNode {
   if (bus === null) {
@@ -100,112 +279,49 @@ function effectsBus(ctx: AudioContext): GainNode {
   return bus;
 }
 
-function noiseBuffer(ctx: AudioContext): AudioBuffer {
-  if (noise === null) {
-    const length = Math.floor(ctx.sampleRate * 0.25);
-    noise = ctx.createBuffer(1, length, ctx.sampleRate);
-    const data = noise.getChannelData(0);
-    // Deterministic noise (no Math.random): a simple LCG is plenty for a card swish.
-    let seed = 22_695_477;
-    for (let i = 0; i < length; i++) {
-      seed = (seed * 1_103_515_245 + 12_345) >>> 0;
-      data[i] = seed / 2_147_483_648 - 1;
-    }
+/**
+ * Plays one table moment's sound (task 047, section 6) through the effects bus, so the
+ * effects volume, mute, silent mode and voice ducking apply. Silent until a tap unlocked
+ * audio, while the context is not running, before the files are decoded, and when muted.
+ * `combo` is the sleep combo count (1 for a single sleep).
+ */
+export function playCue(cue: SfxCue, options: { combo?: number } = {}): void {
+  const ctx = context;
+  if (ctx?.state !== "running") return;
+  if (effectsGain(useSettings.getState()) === 0) return;
+  const out = effectsBus(ctx);
+  const now = ctx.currentTime + 0.005;
+  for (const sound of planCue(cue, options, Math.random, lastPlayed)) {
+    const buffer = buffers.get(sound.file);
+    if (buffer === undefined) continue;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = sound.rate;
+    const gain = ctx.createGain();
+    gain.gain.value = sound.gain;
+    source.connect(gain).connect(out);
+    source.start(now + sound.delay);
   }
-  return noise;
-}
-
-/** A tone with a fast attack and exponential decay. */
-function tone(
-  ctx: AudioContext,
-  out: AudioNode,
-  at: number,
-  options: { freq: number; to?: number; length: number; type?: OscillatorType; level?: number },
-): void {
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = options.type ?? "sine";
-  osc.frequency.setValueAtTime(options.freq, at);
-  if (options.to !== undefined)
-    osc.frequency.exponentialRampToValueAtTime(options.to, at + options.length);
-  gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(options.level ?? 0.6, at + 0.005);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + options.length);
-  osc.connect(gain).connect(out);
-  osc.start(at);
-  osc.stop(at + options.length + 0.02);
-}
-
-/** A filtered noise burst (card swish, felt thump). */
-function swish(
-  ctx: AudioContext,
-  out: AudioNode,
-  at: number,
-  options: { filter: BiquadFilterType; freq: number; to?: number; length: number; level?: number },
-): void {
-  const source = ctx.createBufferSource();
-  source.buffer = noiseBuffer(ctx);
-  const filter = ctx.createBiquadFilter();
-  filter.type = options.filter;
-  filter.frequency.setValueAtTime(options.freq, at);
-  if (options.to !== undefined)
-    filter.frequency.exponentialRampToValueAtTime(options.to, at + options.length);
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(options.level ?? 0.8, at);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + options.length);
-  source.connect(filter).connect(gain).connect(out);
-  source.start(at);
-  source.stop(at + options.length + 0.02);
 }
 
 /**
- * Plays one effect, synthesised on the spot (no audio files to download). Silent until a
- * tap unlocked audio, while the context is not running, and when muted.
+ * The earlier effect names, still used by the table's event effects and game view; each
+ * maps to its task 047 cue.
  */
+export type Effect = "deal" | "place" | "draw" | "sleep" | "attack" | "win" | "tap" | "turn";
+
+const EFFECT_CUES: Record<Effect, SfxCue> = {
+  deal: "deal",
+  place: "place",
+  draw: "slide",
+  sleep: "sleep",
+  attack: "ace",
+  win: "win",
+  tap: "lift",
+  turn: "yourTurn",
+};
+
+/** Plays an earlier-named effect as its recorded cue (see `playCue`). */
 export function playEffect(effect: Effect): void {
-  const ctx = context;
-  if (ctx?.state !== "running") return;
-  const settings = useSettings.getState();
-  if (effectsGain(settings) === 0) return;
-  const out = effectsBus(ctx);
-  const at = ctx.currentTime + 0.005;
-  switch (effect) {
-    case "tap":
-      tone(ctx, out, at, { freq: 880, length: 0.04, level: 0.35 });
-      return;
-    case "place":
-      swish(ctx, out, at, { filter: "lowpass", freq: 1800, length: 0.07 });
-      tone(ctx, out, at, { freq: 190, to: 120, length: 0.07, level: 0.5 });
-      return;
-    case "draw":
-      swish(ctx, out, at, { filter: "bandpass", freq: 1200, to: 2600, length: 0.12, level: 0.7 });
-      return;
-    case "deal":
-      for (let i = 0; i < 6; i++) {
-        swish(ctx, out, at + i * 0.07, {
-          filter: "highpass",
-          freq: 2400,
-          length: 0.045,
-          level: 0.5,
-        });
-      }
-      return;
-    case "sleep":
-      tone(ctx, out, at, { freq: 660, length: 0.14, level: 0.4 });
-      tone(ctx, out, at + 0.14, { freq: 440, length: 0.22, level: 0.4 });
-      return;
-    case "attack":
-      tone(ctx, out, at, { freq: 190, to: 110, length: 0.16, type: "square", level: 0.25 });
-      tone(ctx, out, at, { freq: 90, length: 0.2, level: 0.6 });
-      return;
-    case "turn":
-      tone(ctx, out, at, { freq: 587, length: 0.12, level: 0.35 });
-      tone(ctx, out, at + 0.11, { freq: 880, length: 0.2, level: 0.35 });
-      return;
-    case "win":
-      [523, 659, 784, 1047].forEach((freq, i) => {
-        tone(ctx, out, at + i * 0.09, { freq, length: 0.3, level: 0.4 });
-      });
-      return;
-  }
+  playCue(EFFECT_CUES[effect]);
 }

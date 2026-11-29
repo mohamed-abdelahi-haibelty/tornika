@@ -32,9 +32,9 @@ describe("R6.1 a same-rank card may name the suit", () => {
     expect(events.map((e) => e.type)).not.toContain("SuitDeclared");
   });
 
-  it("R6.1 a Dame on a Dame and an Ace on an Ace may name the suit; a card of another rank may not", () => {
+  it("R6.1 R6.3 a Dame on a Dame may name the suit; an Ace on an Ace or another rank may not", () => {
     expect(mayDeclareSuit(onTop("QD", "QC"), card("QC"), 2)).toBe(true);
-    expect(mayDeclareSuit(onTop("AD", "AC"), card("AC"), 2)).toBe(true);
+    expect(mayDeclareSuit(onTop("AD", "AC"), card("AC"), 2)).toBe(false);
     expect(mayDeclareSuit(onTop("8D", "3D"), card("3D"), 2)).toBe(false);
     const { state, events } = applyOk(onTop("8D", "3D"), {
       type: "PlayCard",
@@ -94,22 +94,42 @@ describe("R6.4 a 7 or 9 on a 7 or 9 opens the next play", () => {
     expect([next.requiredSuit, next.requiredRank]).toEqual([2, 7]);
   });
 
-  it("R6.4 a 9 on a 7 opens the play too, and no suit is asked", () => {
-    const state = onTop("7H", "9C");
+  it("R15.1 a 9 on a 7 of its suit is no pair: no suit is asked and the play stays closed", () => {
+    const state = onTop("7C", "9C");
+    expect(mayDeclareSuit(state, card("9C"), 2)).toBe(false);
+    const after = applyOk(state, { type: "PlayCard", seat: 1, card: card("9C") }).state;
+    expect(after.openPlay).toBe(false);
+    expect(after.turnSeat).toBe(3);
+    expect(isLegalCard(after, card("4S"))).toBe(false);
+  });
+
+  it("R6.3 R15.1 a 9 on a 9 is a pair: no suit is asked and the next card is free", () => {
+    const state = onTop("9H", "9C");
     expect(mayDeclareSuit(state, card("9C"), 2)).toBe(false);
     const after = applyOk(state, { type: "PlayCard", seat: 1, card: card("9C") }).state;
     expect(after.openPlay).toBe(true);
-    expect(after.turnSeat).toBe(3);
     expect(isLegalCard(after, card("4S"))).toBe(true);
   });
 
-  it("R6.4 a 7 on a plain card of its suit does not open the play", () => {
+  it("R15.4 a free 8 on an 8 names no suit: the free card relates to nothing under it", () => {
+    const free = scenario({
+      mode: "1v1",
+      turnSeat: 0,
+      hands: ["8C 2D", "3S"],
+      top: "8H",
+      openPlay: true,
+    });
+    expect(mayDeclareSuit(free, card("8C"), 2)).toBe(false);
+    expect(mayDeclareSuit(free, card("JC"), 2)).toBe(true);
+  });
+
+  it("R15.1 a 7 on a plain card of its suit does not open the play", () => {
     const after = applyOk(onTop("3C", "7C"), { type: "PlayCard", seat: 1, card: card("7C") }).state;
     expect(after.openPlay).toBe(false);
     expect(isLegalCard(after, card("4S"))).toBe(false);
   });
 
-  it("R6.4 the open play lasts through a draw and a pass until a card is played", () => {
+  it("R15.5 the free card passes on through a draw and a pass until a card is played", () => {
     const open = scenario({
       mode: "2v2",
       turnSeat: 1,

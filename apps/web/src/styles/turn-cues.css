@@ -1,0 +1,186 @@
+/*
+ * Table v2 turn cues and end of match (task 047 sections 3 and 5, moments 13–14). Only
+ * transform and opacity animate. Loops (the turn ring, the halo, the attacked button)
+ * stop under reduced motion; one-shot moments use `.tk-anim`, so reduced motion turns
+ * them into fades and their text stays.
+ */
+
+/* The active seat's ring turns, and its halo breathes. */
+.tk-turn-ring {
+  animation: tk-spin 2.4s linear infinite;
+}
+@keyframes tk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.tk-turn-halo {
+  animation: tk-breathe 1.8s ease-in-out infinite;
+}
+@keyframes tk-breathe {
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+/* The edge glow of the table frame cross-fades to the active seat's side in 250 ms. */
+.tk-edge-glow {
+  transition: opacity 250ms var(--ease-out);
+}
+
+/*
+ * The centre banner (section 3): 0.55 → 1.08 → 1 in 380 ms, a hold, out in 240 ms. Yours
+ * lasts 1140 ms (hold 520), someone else's 920 ms (hold 300).
+ */
+@keyframes tk-banner-mine {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  23% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  33% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  79% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+@keyframes tk-banner-other {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  28% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  41% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  74% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+.tk-banner-mine {
+  animation-name: tk-banner-mine;
+}
+.tk-banner-other {
+  animation-name: tk-banner-other;
+}
+
+/* "Draw 3" pulses while you are attacked: a red ring around it fades in and out, so the
+   button itself never moves (it stays still under the finger). */
+.tk-attack-pulse {
+  position: relative;
+}
+.tk-attack-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px var(--color-red);
+  opacity: 0;
+  pointer-events: none;
+  animation: tk-attack-pulse 1s ease-in-out infinite;
+}
+@keyframes tk-attack-pulse {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+/* Win title: each letter springs in (420 ms, 55 ms apart). */
+.tk-letter {
+  display: inline-block;
+  animation-name: tk-letter;
+  animation-timing-function: var(--ease-spring);
+}
+@keyframes tk-letter {
+  0% {
+    transform: translateY(18px) scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: translateY(-4px) scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* Loss title and late lines: a calm fade up. */
+.tk-rise {
+  animation-name: tk-rise;
+}
+@keyframes tk-rise {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.tk-letter-fade {
+  display: inline-block;
+  animation-name: tk-rise;
+}
+
+/* A confetto flies out to (--to-x, --to-y), turning, and fades. */
+.tk-confetto {
+  animation-name: tk-confetto;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes tk-confetto {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.6);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--to-x), var(--to-y)) rotate(var(--to-r)) scale(1);
+    opacity: 0;
+  }
+}
+
+[data-motion="reduced"] .tk-turn-ring,
+[data-motion="reduced"] .tk-turn-halo {
+  animation: none;
+}
+[data-motion="reduced"] .tk-attack-pulse::after {
+  animation: none;
+  opacity: 0.6;
+}
+[data-motion="reduced"] .tk-confetto {
+  display: none;
+}

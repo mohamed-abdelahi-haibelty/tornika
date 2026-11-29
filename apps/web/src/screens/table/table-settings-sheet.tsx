@@ -1,6 +1,6 @@
 "use client";
 
-import { Layers, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
+import { Gauge, Layers, Sparkles, Vibrate, Volume2, VolumeX } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { useTranslations } from "use-intl";
 import { ListGroup } from "@/components/list-row";
@@ -12,6 +12,7 @@ import { flags } from "@/lib/config";
 import { type Settings, updateSettings, useSettings } from "@/lib/settings";
 
 const MOTION: readonly Settings["motion"][] = ["system", "reduced", "full"];
+const SPEED: readonly Settings["animationSpeed"][] = ["normal", "fast"];
 
 function Row({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
@@ -106,6 +107,27 @@ export function TableSettingsSheet() {
             {MOTION.map((option) => (
               <ToggleGroupItem key={option} value={option} className="grow">
                 {t(`motionOptions.${option}`)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
+        <div className="flex flex-col gap-2 px-3.5 py-3">
+          <span className="flex items-center gap-3 text-body-lg font-semibold [&>svg]:size-5.5 [&>svg]:text-ink-2">
+            <Gauge aria-hidden />
+            {t("speed")}
+          </span>
+          <ToggleGroup
+            type="single"
+            value={settings.animationSpeed}
+            aria-label={t("speed")}
+            onValueChange={(value) => {
+              const animationSpeed = SPEED.find((option) => option === value);
+              if (animationSpeed !== undefined) updateSettings({ animationSpeed });
+            }}
+          >
+            {SPEED.map((option) => (
+              <ToggleGroupItem key={option} value={option} className="grow">
+                {t(`speedOptions.${option}`)}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>

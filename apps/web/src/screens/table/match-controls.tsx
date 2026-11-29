@@ -80,9 +80,43 @@ export function LeaveButton({ stake }: { stake: number }) {
   );
 }
 
-/** Under a seat's name: "Away" while disconnected, "Bot playing" once the bot took over. */
-export function SeatStatus({ occupant }: { occupant: Lobby["seats"][number] }) {
+/** What a seat is doing right now, shown under its name (section 3, moment 5). */
+export type SeatActivity = "thinking" | "drawing" | "passed";
+
+/**
+ * Under a seat's name: what it is doing now (a bot thinking, drawing a card, passing),
+ * else "Away" while disconnected, "Bot playing" once the bot took over.
+ */
+export function SeatStatus({
+  occupant,
+  activity,
+}: {
+  occupant: Lobby["seats"][number];
+  activity?: SeatActivity | undefined;
+}) {
   const t = useTranslations("table");
+  if (activity !== undefined) {
+    return (
+      <span
+        data-activity={activity}
+        dir="auto"
+        className="flex items-center gap-1 text-small whitespace-nowrap text-ink-2"
+      >
+        {activity === "thinking"
+          ? t("thinking")
+          : activity === "drawing"
+            ? t("status.drawing")
+            : t("moves.passed")}
+        {activity === "thinking" && (
+          <span aria-hidden className="tk-dots inline-flex gap-0.5">
+            <i className="size-1 rounded-full bg-current" />
+            <i className="size-1 rounded-full bg-current" />
+            <i className="size-1 rounded-full bg-current" />
+          </span>
+        )}
+      </span>
+    );
+  }
   if (occupant === null) return null;
   if (occupant.bot) {
     return (
@@ -171,12 +205,17 @@ export function ResultsPanel({
     winning === undefined
       ? undefined
       : events.find((event) => event.type === "CardPlayed" && event.seat === winning.seat);
+  const left = viewer === null ? 0 : (view.handCounts[viewer] ?? 0);
   const subtitle =
     lastCard?.type === "CardPlayed" && view.winner !== null && (won || viewer === null)
       ? t("lastCardWin", { card: cardLabel(lastCard.card) })
       : won
         ? null
-        : t("goodGame");
+        : viewer !== null
+          ? t("lossSubtitle", { count: left })
+          : t("goodGame");
+  // Moment 13: "Victory!" for the winners (a team title in 2v2); moment 14 the winner's name.
+  const headline = won && mode === "1v1" ? t("victory") : title;
 
   const progress = useTable((state) => state.progress);
   const voted = votedAt !== null && votedAt === version;
@@ -185,98 +224,206 @@ export function ResultsPanel({
   const net = stake === 0 || viewer === null ? null : won ? stake : -stake;
   const others = seatsOf(mode).filter((seat) => seat !== viewer);
 
+  const late = (ms: number) =>
+    ({ "--dur": "360ms", "--delay": `${String(ms)}ms` }) as CSSProperties;
   return (
-    <section
-      aria-labelledby="results-title"
-      className="absolute inset-x-0 top-62 bottom-0 z-30 flex flex-col gap-3 rounded-t-2xl border-t border-line-2 bg-linear-to-b from-surface-2 to-background-2 px-4.5 pt-6 pb-8 shadow-sheet"
-    >
-      {stake > 0 && motion !== "reduced" && <FlyingCoins />}
-      <div aria-hidden className="flex justify-center -space-x-5">
-        {winners.map((seat) => (
-          <span key={seat} className="rounded-full bg-linear-160 from-copper to-copper-deep p-1">
-            <img
-              src={avatarSrc(seated(lobby, seat).character, "laughing")}
-              alt=""
-              width={256}
-              height={256}
-              className="size-18 rounded-full border-2 border-background bg-surface object-cover"
-            />
-          </span>
-        ))}
-      </div>
-      <h2
-        id="results-title"
-        dir="auto"
-        className="text-center font-display text-h1 leading-tight font-bold"
+    <>
+      <div
+        aria-hidden
+        data-end={won ? "win" : "loss"}
+        className={cn(
+          "tk-anim tk-rise pointer-events-none absolute inset-0 z-30",
+          won
+            ? "bg-linear-to-b from-copper-deep/35 via-background/70 to-background/90"
+            : "bg-linear-to-b from-team-b/25 via-background/75 to-background/92",
+        )}
+        style={{ "--dur": "420ms" } as CSSProperties}
+      />
+      {won && motion !== "reduced" && <Confetti />}
+      <section
+        aria-labelledby="results-title"
+        className="absolute inset-x-0 top-62 bottom-0 z-30 flex flex-col gap-3 rounded-t-2xl border-t border-line-2 bg-linear-to-b from-surface-2 to-background-2 px-4.5 pt-6 pb-8 shadow-sheet"
       >
-        {title}
-      </h2>
-      {subtitle !== null && (
-        <p dir="auto" className="text-center text-body text-ink-2">
-          {subtitle}
-        </p>
-      )}
-      {(net !== null || progress !== null) && (
-        <div className="flex items-center justify-center gap-5">
-          {net !== null && <CoinResult net={net} motion={motion} />}
-          {net !== null && progress !== null && (
-            <span aria-hidden className="h-12 w-px bg-line-2" />
-          )}
-          {progress !== null && <XpResult progress={progress} />}
-        </div>
-      )}
-      {progress !== null && <MissionsDone progress={progress} />}
-      {progress !== null && <ProgressMoments progress={progress} />}
-      <h3 className="mt-2 text-small tracking-wider text-muted uppercase">{t("hands")}</h3>
-      <ul className="flex flex-col gap-2">
-        {others.map((seat) => (
-          <li key={seat} className="flex items-center gap-3">
-            <img
-              src={avatarSrc(seated(lobby, seat).character)}
-              alt=""
-              width={256}
-              height={256}
-              className="size-9 rounded-full bg-surface"
-            />
-            <span dir="auto" className="flex-1 text-body">
-              {nameOf(seat)}
+        {stake > 0 && motion !== "reduced" && <FlyingCoins />}
+        <div aria-hidden className="flex justify-center -space-x-5">
+          {winners.map((seat) => (
+            <span key={seat} className="rounded-full bg-linear-160 from-copper to-copper-deep p-1">
+              <img
+                src={avatarSrc(seated(lobby, seat).character, "laughing")}
+                alt=""
+                width={256}
+                height={256}
+                className="size-18 rounded-full border-2 border-background bg-surface object-cover"
+              />
             </span>
-            <CardBacks
-              back={seatBack(lobby, seat)}
-              count={view.handCounts[seat] ?? 0}
-              size="seat-top"
-            />
-          </li>
-        ))}
-      </ul>
-      <div className="mt-auto flex flex-col gap-1">
-        {viewer !== null && (
+          ))}
+        </div>
+        <h2
+          id="results-title"
+          dir="auto"
+          aria-label={headline}
+          className={cn(
+            "text-center font-display text-h1 leading-tight font-bold",
+            won && "text-copper-text",
+          )}
+        >
+          <LetterByLetter text={headline} gap={won ? 55 : 30} spring={won} />
+        </h2>
+        {subtitle !== null && (
+          <p
+            dir="auto"
+            className="tk-anim tk-rise text-center text-body text-ink-2"
+            style={late(900)}
+          >
+            {subtitle}
+          </p>
+        )}
+        {(net !== null || progress !== null) && (
+          <div className="tk-anim tk-rise flex items-center justify-center gap-5" style={late(900)}>
+            {net !== null && <CoinResult net={net} motion={motion} />}
+            {net !== null && progress !== null && (
+              <span aria-hidden className="h-12 w-px bg-line-2" />
+            )}
+            {progress !== null && <XpResult progress={progress} />}
+          </div>
+        )}
+        {progress !== null && <MissionsDone progress={progress} />}
+        {progress !== null && <ProgressMoments progress={progress} />}
+        <h3 className="mt-2 text-small tracking-wider text-muted uppercase">{t("hands")}</h3>
+        <ul className="flex flex-col gap-2">
+          {others.map((seat) => (
+            <li key={seat} className="flex items-center gap-3">
+              <img
+                src={avatarSrc(seated(lobby, seat).character)}
+                alt=""
+                width={256}
+                height={256}
+                className="size-9 rounded-full bg-surface"
+              />
+              <span dir="auto" className="flex-1 text-body">
+                {nameOf(seat)}
+              </span>
+              <CardBacks
+                back={seatBack(lobby, seat)}
+                count={view.handCounts[seat] ?? 0}
+                size="seat-top"
+              />
+            </li>
+          ))}
+        </ul>
+        <div className="tk-anim tk-rise mt-auto flex flex-col gap-1" style={late(1100)}>
+          {viewer !== null && (
+            <Button
+              disabled={voted}
+              onClick={() => {
+                setVotedAt(version);
+                sendTable({ type: "rematch" });
+              }}
+            >
+              {!voted && <Play aria-hidden />}
+              {voted ? t("waitingOthers") : t("playAgain")}
+            </Button>
+          )}
           <Button
-            disabled={voted}
+            variant="ghost"
             onClick={() => {
-              setVotedAt(version);
-              sendTable({ type: "rematch" });
+              if (viewer === null) {
+                closeTable();
+                goHome();
+                return;
+              }
+              void leaveTable();
             }}
           >
-            {!voted && <Play aria-hidden />}
-            {voted ? t("waitingOthers") : t("playAgain")}
+            {t("home")}
           </Button>
-        )}
-        <Button
-          variant="ghost"
-          onClick={() => {
-            if (viewer === null) {
-              closeTable();
-              goHome();
-              return;
+        </div>
+      </section>
+    </>
+  );
+}
+
+/**
+ * The end title, letter by letter: a spring for a win (55 ms apart), a calm fade for a
+ * loss (30 ms apart). Arabic letters join, so Arabic text comes in word by word instead.
+ * The heading keeps the whole text as its accessible name.
+ */
+function LetterByLetter({ text, gap, spring }: { text: string; gap: number; spring: boolean }) {
+  const joined = /[\u0600-\u06FF]/.test(text);
+  const parts = joined ? text.split(/(\s+)/) : Array.from(text);
+  return (
+    <span aria-hidden>
+      {parts.map((part, index) =>
+        /^\s+$/.test(part) ? (
+          <span key={index}>{part}</span>
+        ) : (
+          <span
+            key={index}
+            className={cn("tk-anim", spring ? "tk-letter" : "tk-letter-fade")}
+            style={
+              {
+                "--dur": spring ? "420ms" : "320ms",
+                "--delay": `${String(index * gap)}ms`,
+              } as CSSProperties
             }
-            void leaveTable();
-          }}
-        >
-          {t("home")}
-        </Button>
-      </div>
-    </section>
+          >
+            {part}
+          </span>
+        ),
+      )}
+    </span>
+  );
+}
+
+/** Confetti colours: the table's copper, gold, sage, team blue and card red. */
+const CONFETTI_COLOURS = [
+  "var(--color-copper)",
+  "var(--color-gold)",
+  "var(--color-sage)",
+  "var(--color-team-b)",
+  "var(--color-red)",
+];
+/** Pieces per burst (moment 13). */
+export const CONFETTI_PER_BURST = 46;
+
+/**
+ * Two bursts of confetti for a win: from your avatar row first, then from the centre of
+ * the table 350 ms later. Positions are spread by index, so the burst is the same on every
+ * render.
+ */
+function Confetti() {
+  const bursts = [
+    { x: 195, y: 760, delay: 0 },
+    { x: 195, y: 360, delay: 350 },
+  ];
+  return (
+    <div aria-hidden data-confetti="" className="pointer-events-none absolute inset-0 z-40">
+      {bursts.flatMap((burst, b) =>
+        Array.from({ length: CONFETTI_PER_BURST }, (_, i) => {
+          const angle = (i / CONFETTI_PER_BURST) * Math.PI * 2 + b * 0.37;
+          const reach = 110 + ((i * 37) % 120);
+          const rise = b === 0 ? -140 : -40;
+          return (
+            <span
+              key={`${String(b)}-${String(i)}`}
+              className="tk-anim tk-confetto absolute h-3 w-1.5 rounded-xs"
+              style={
+                {
+                  left: `${String(burst.x)}px`,
+                  top: `${String(burst.y)}px`,
+                  background: CONFETTI_COLOURS[i % CONFETTI_COLOURS.length],
+                  "--dur": `${String(1100 + ((i * 53) % 500))}ms`,
+                  "--delay": `${String(burst.delay + ((i * 11) % 90))}ms`,
+                  "--to-x": `${(Math.cos(angle) * reach).toFixed(1)}px`,
+                  "--to-y": `${(Math.sin(angle) * reach + rise + 160).toFixed(1)}px`,
+                  "--to-r": `${String(180 + ((i * 97) % 540))}deg`,
+                } as CSSProperties
+              }
+            />
+          );
+        }),
+      )}
+    </div>
   );
 }
 

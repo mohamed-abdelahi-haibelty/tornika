@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { REMOTE_PLAY_MS } from "./animation-queue";
+import { DWELL } from "./animation-queue";
 
 /**
  * How long the winning card stays in view before the results cover the table: the
- * card's flight to the pile, then time for every player to read it.
+ * other players' showcase of it, then a short beat on the pile.
  */
-export const RESULTS_DELAY_MS = REMOTE_PLAY_MS + 1_400;
+export const RESULTS_DELAY_MS = DWELL.remotePlay + 450;
 
 /**
  * Whether the results may show. A win seen live waits `RESULTS_DELAY_MS`, so the other

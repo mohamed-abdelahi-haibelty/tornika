@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { avatarSrc, type CharacterKey, type Expression } from "@/lib/characters";
 import { cn } from "@/lib/utils";
 
-const SIZE = { top: "size-18", side: "size-17.5", me: "size-16", small: "size-12" } as const;
+const SIZE = { top: "size-17", side: "size-17.5", me: "size-11", small: "size-12" } as const;
 
 export interface SeatAvatarLabels {
   micOn?: string;
@@ -25,8 +25,10 @@ interface SeatAvatarProps {
   size?: keyof typeof SIZE;
   /** Your team copper, the opponents blue-grey; neutral in 1v1 and lobbies. */
   team?: "a" | "b" | "neutral";
-  /** Whose turn it is: copper glow. */
+  /** Whose turn it is: a turning ring and a breathing halo (section 3). */
   turn?: boolean;
+  /** The ring's colour: copper for you and your partner, cool for the others. */
+  cue?: "copper" | "cool";
   /** Speaking on voice: sage ring. */
   speaking?: boolean;
   /** Under an Ace attack: red ring. */
@@ -57,6 +59,7 @@ export function SeatAvatar({
   size = "side",
   team = "neutral",
   turn = false,
+  cue = "copper",
   speaking = false,
   attacked = false,
   mic,
@@ -72,6 +75,7 @@ export function SeatAvatar({
   return (
     // A table piece: badges keep their physical corner even when shown in Arabic chrome.
     <div dir="ltr" className={cn("relative inline-flex shrink-0 flex-col items-center", className)}>
+      {turn && <TurnCue cue={cue} />}
       <Avatar team={team} state={state} dim={dim} className={SIZE[size]}>
         <AvatarImage src={avatarSrc(character, expression)} alt={name} width={256} height={256} />
         {presence === "away" && (
@@ -117,10 +121,45 @@ export function SeatAvatar({
         </span>
       )}
       {lastCard !== undefined && (
-        <Badge dir="auto" variant="copper" className="absolute -bottom-3">
-          {lastCard}
-        </Badge>
+        <>
+          <span
+            aria-hidden
+            data-last-card-count=""
+            className="num absolute -end-1.5 -top-1.5 grid size-6 place-items-center rounded-full border-2 border-background bg-copper text-small font-bold text-background"
+          >
+            1
+          </span>
+          <Badge dir="auto" variant="copper" className="absolute -bottom-3 whitespace-nowrap">
+            {lastCard}
+          </Badge>
+        </>
       )}
     </div>
+  );
+}
+
+/**
+ * The active seat's cue: a halo that breathes behind the avatar and a ring of light that
+ * turns around it. Both stop under reduced motion (the static ring stays).
+ */
+function TurnCue({ cue }: { cue: "copper" | "cool" }) {
+  const colour = cue === "copper" ? "var(--color-copper)" : "var(--color-team-b)";
+  return (
+    <span aria-hidden data-turn-cue={cue} className="pointer-events-none absolute inset-0">
+      <span
+        className="tk-turn-halo absolute -inset-3 rounded-full"
+        style={{
+          background: `radial-gradient(circle, ${colour} 0%, transparent 68%)`,
+          opacity: 0.8,
+        }}
+      />
+      <span
+        className="tk-turn-ring absolute -inset-1.5 rounded-full"
+        style={{
+          background: `conic-gradient(from 0deg, transparent 0deg, ${colour} 120deg, transparent 200deg, ${colour} 300deg, transparent 360deg)`,
+          mask: "radial-gradient(farthest-side, transparent calc(100% - 3px), black calc(100% - 3px))",
+        }}
+      />
+    </span>
   );
 }

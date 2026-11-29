@@ -1,6 +1,7 @@
 import type { ApplyError } from "../actions";
 import type { Card } from "../cards";
 import { nextSeat, type Seat } from "../seats";
+import type { GameState } from "../state";
 import { handOf, type Draft } from "./draft";
 import { recyclePile } from "./r9-recycling";
 
@@ -46,9 +47,17 @@ export function drawForTurn(draft: Draft, seat: Seat): ApplyError | null {
   return null;
 }
 
-/** R2.2: after the turn's draw the player may pass, even while holding a legal card. */
+/** R9.4: nothing can be drawn: the draw pile is empty and only the top discard is left. */
+export function nothingToDraw(state: Pick<GameState, "drawPile" | "discard">): boolean {
+  return state.drawPile.length === 0 && state.discard.length <= 1;
+}
+
+/**
+ * R2.2, R2.3, R9.4: the player passes only after the turn's draw (even while holding a
+ * legal card), or when there is nothing at all to draw.
+ */
 export function passAfterDraw(draft: Draft, seat: Seat): ApplyError | null {
-  if (!draft.state.drewThisTurn) return "INVALID_ACTION";
+  if (!draft.state.drewThisTurn && !nothingToDraw(draft.state)) return "INVALID_ACTION";
   passTurnTo(draft, nextSeat(seat, draft.state.mode));
   return null;
 }

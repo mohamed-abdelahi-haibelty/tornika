@@ -532,17 +532,23 @@ function TableSection({ t, locale }: { t: GalleryText; locale: Locale }) {
         />
 
         <h3 className="text-title font-semibold">{t.piles}</h3>
-        <Pile
-          drawCount={21}
-          drawLabel={t.drawPile}
-          discard={(
-            [
-              ["8", "diamonds"],
-              ["5", "hearts"],
-              ["5", "diamonds"],
-            ] as const
-          ).map(([rank, suit]) => ({ rank, suit, label: label(rank, suit) }))}
-        />
+        {/* The piles sit at their stage places; this window shows that part of the stage. */}
+        <div className="relative h-48 w-97.5 overflow-hidden">
+          <div className="absolute inset-x-0 -top-68 h-115">
+            <Pile
+              mode="1v1"
+              drawCount={21}
+              drawLabel={t.drawPile}
+              discard={(
+                [
+                  ["8", "diamonds"],
+                  ["5", "hearts"],
+                  ["5", "diamonds"],
+                ] as const
+              ).map(([rank, suit]) => ({ rank, suit, label: label(rank, suit) }))}
+            />
+          </div>
+        </div>
 
         <h3 className="text-title font-semibold">{t.suitBadge}</h3>
         <div className="flex flex-wrap items-center gap-3">

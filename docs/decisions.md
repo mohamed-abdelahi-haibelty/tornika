@@ -1142,3 +1142,48 @@ Another player's card now takes 750 ms to land (this phone's own tap stays at 42
 a misplay holds for a second before its penalty card, so everyone can read what was
 played and what went wrong. The "Your turn" pop no longer fires when the turn comes
 straight back after the player's own 7 or 9, so a run of sleep cards is not interrupted.
+
+## 2026-11-29 — Rule corrections: 7 and 9, pairs and the free card (owner)
+
+7 and 9 are now different ranks with the same sleep effect: a 9 goes on a 7 only by suit.
+A 7 on a 7, a 9 on a 9 or an Ace on an Ace is a pair, and the card played after it is
+free (any suit and rank, with its own effect). The free card never pairs with the card
+under it, and if its holder draws and passes, the next player gets it. The existing
+`openPlay` field carries the free card, so the table protocol and stored matches are
+unchanged; renaming it would have refused older phones for no change in behaviour. A
+free normal card names no suit (it relates to nothing under it), and pairs never show the
+suit picker. An opening Ace cannot be countered: the first player takes 3 at the deal and
+the next player plays. A player may pass without drawing only when nothing at all is left
+to draw.
+
+## 2026-11-29 — Table v2 pacing and sounds (owner)
+
+Other players' actions now stay on screen for a minimum time (a card played is shown face
+up for 1.55 s, a pass 1.2 s, a K.O. 0.8 s plus 0.35 s per card). The animation queue snaps
+forward only when three or more moments wait and the backlog is over 3 s, and the newest
+card played by someone else is always shown in full; a resync still cancels everything.
+A "Rapide" speed runs every motion and dwell at 0.6. The synthesised beeps are replaced
+by recorded effects decoded once into Web Audio buffers; a valid sleep card makes only
+the sleep sound and the turn that comes back after it is silent.
+
+## 2026-11-29 — Local card names in every language (owner copy review)
+
+English and Arabic now use their own card names (Ace, Jack, Queen, King and Diamonds,
+Clubs, Spades, Hearts; آس، ولد، ملكة، ملك and ألماس، زهرة، بستوني، قلب) instead of the
+French ones; French keeps As, Valet, Dame, Roi. The corner index on the cards stays A, J,
+Q, K as printed on the art. All French and English text was reviewed with the owner, and
+French uses "tu" throughout.
+
+## 2026-11-29 — Motion with the Web Animations API
+
+Table moments run with the browser's `element.animate()`, as in the reference prototype:
+timings carry over exactly, an animation can be sped up (`playbackRate`) for the speed
+setting and the deal skip, awaited and cancelled, and nothing is downloaded. Simple loops
+(turn ring, halo) stay CSS keyframes. A motion library was rejected: it is built on the
+same API and adds weight.
+
+## 2026-11-29 — Lint with a 4 GB heap
+
+Type-aware ESLint over the whole workspace grew past Node's default heap (it peaks near
+3 GB) and aborted. `pnpm lint`, which the gate now runs, sets `--max-old-space-size=4096`;
+the rules and the zero-warning limit are unchanged.

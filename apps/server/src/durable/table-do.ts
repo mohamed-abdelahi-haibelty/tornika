@@ -69,6 +69,7 @@ import { allHumansGoneAt, nextSeatState } from "../features/table/lib/seat-state
 import { getDb } from "../lib/db";
 import { readUpgradeUser, resolveUser, upgradeUserSchema } from "../lib/identity";
 import { setGuestName } from "../features/auth/service";
+import { botThinkMs } from "../lib/bot-pacing";
 import { flags, STAKE_TIMERS } from "../lib/config";
 import { VoiceBroker, voiceStateSchema } from "../features/voice/broker";
 import { createSfu } from "../features/voice/sfu-client";
@@ -1710,7 +1711,7 @@ export class TableDO extends DurableObject<Env> {
     return createSeededRng((meta.seed + version * 2 + stream) >>> 0);
   }
 
-  /** When the bot plays the turn: after the pacing delay if a bot holds the turn seat. */
+  /** When the bot plays the turn: after it "thinks" 0.8–1.3 s if a bot holds the turn seat. */
   private botDueAt(
     state: GameState,
     seats: readonly SeatRow[],
@@ -1718,7 +1719,11 @@ export class TableDO extends DurableObject<Env> {
     kind: TableMeta["kind"],
   ): number | null {
     if (state.winner !== null) return null;
-    if (botPlays(seats.find((s) => s.seat === state.turnSeat))) return now + TIMERS.botTurnDelayMs;
+    if (botPlays(seats.find((s) => s.seat === state.turnSeat))) {
+      const meta = this.store.meta();
+      const rng = meta === null ? createCryptoRng() : this.rngFor(meta, state.version, 1);
+      return now + botThinkMs(rng);
+    }
     return kind === "quick" ? now + TIMERS.quickPlayTurnMs : null;
   }
 

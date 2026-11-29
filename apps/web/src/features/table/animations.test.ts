@@ -1,6 +1,6 @@
 import type { TableServerMessage } from "@tornika/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DURATION, REMOTE_PLAY_MS } from "./animation-queue";
+import { DWELL } from "./animation-queue";
 import { animateOwnPlay, resetAnimations, skipDeal, useAnimations } from "./animations";
 import { receiveTableMessage } from "./session";
 import { INITIAL_TABLE, type Projection, useTable } from "./store";
@@ -67,9 +67,9 @@ describe("table animations", () => {
     expect(useTable.getState().version).toBe(5);
     expect(useTable.getState().discard.at(-1)).toBe(20);
     expect(kinds()).toEqual(["play"]);
-    vi.advanceTimersByTime(REMOTE_PLAY_MS);
+    vi.advanceTimersByTime(DWELL.remotePlay);
     expect(kinds()).toEqual(["turn"]);
-    vi.advanceTimersByTime(DURATION.turn);
+    vi.advanceTimersByTime(DWELL.turn);
     expect(kinds()).toEqual([]);
     // Finished animations leave the screen too, not only the running list.
     expect(useAnimations.getState().jobs).toEqual([]);
@@ -95,7 +95,7 @@ describe("table animations", () => {
     // A reconnect or STALE answer: a snapshot at another version than the last events.
     receiveTableMessage(snapshot(9, { handCounts: [7, 3] }));
     expect(kinds()).toEqual([]);
-    vi.advanceTimersByTime(DURATION.attack);
+    vi.advanceTimersByTime(DWELL.attack);
     expect(kinds()).toEqual([]);
   });
 
@@ -127,7 +127,7 @@ describe("table animations", () => {
         { type: "TurnChanged", seat: 1 },
       ],
     });
-    vi.advanceTimersByTime(DURATION.play);
+    vi.advanceTimersByTime(DWELL.ownPlay);
     expect(kinds()).toEqual(["turn"]);
   });
 });

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { haptic, type HapticDevice, PATTERN } from "./haptics";
+import { buzz, haptic, type HapticDevice, PATTERN } from "./haptics";
 
 function device(overrides: Partial<HapticDevice> = {}): HapticDevice & {
   vibrate: ReturnType<typeof vi.fn>;
@@ -25,7 +25,7 @@ describe("haptic", () => {
     haptic("play", "tap", android);
     haptic("attacked", "self", android);
     expect(android.vibrate).toHaveBeenNthCalledWith(1, PATTERN.play);
-    expect(android.vibrate).toHaveBeenNthCalledWith(2, PATTERN.attacked);
+    expect(android.vibrate).toHaveBeenNthCalledWith(2, [...PATTERN.ace]);
   });
 
   it("never vibrates for remote events", () => {
@@ -57,5 +57,31 @@ describe("haptic", () => {
     const android = device({ enabled: false });
     haptic("play", "tap", android);
     expect(android.vibrate).not.toHaveBeenCalled();
+  });
+
+  it("uses the task 047 patterns, and the combo pattern for a chained sleep", () => {
+    const android = device();
+    buzz("lift", "tap", {}, android);
+    buzz("play", "tap", {}, android);
+    buzz("yourTurn", "self", {}, android);
+    buzz("misplay", "self", {}, android);
+    buzz("ace", "self", {}, android);
+    buzz("ko", "self", {}, android);
+    buzz("sleep", "tap", {}, android);
+    buzz("sleep", "tap", { combo: 2 }, android);
+    buzz("lastCard", "tap", {}, android);
+    buzz("win", "self", {}, android);
+    expect(android.vibrate.mock.calls.map((call: unknown[]) => call[0])).toEqual([
+      8,
+      15,
+      25,
+      [40, 60, 40],
+      [60, 40, 60],
+      [120, 60, 200],
+      35,
+      [30, 20, 50],
+      [20, 40, 20],
+      [30, 50, 30, 50, 80],
+    ]);
   });
 });

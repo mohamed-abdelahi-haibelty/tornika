@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ACE, JACK, NINE, SEVEN, cardOf, fullDeck, type Card } from "./cards";
+import { ACE, DECK_SIZE, JACK, NINE, SEVEN, cardOf, fullDeck, type Card } from "./cards";
 import { createSeededRng, type Rng } from "./rng";
 import { seatCount, seatsOf, type Mode, type Seat } from "./seats";
-import { apply } from "./apply";
-import { dealFromDeck, firstDealer, newMatch, rematch } from "./setup";
+import { HAND_SIZE, dealFromDeck, firstDealer, newMatch, rematch } from "./setup";
 import type { GameState } from "./state";
 
 const MODES: Mode[] = ["1v1", "2v2"];
@@ -99,38 +98,16 @@ describe("R1 setup", () => {
     expect(state.pendingAttack).toBeNull();
   });
 
-  it("EX13 R1.5 an opening Ace attacks the first player and counts as played", () => {
-    const state = dealFromDeck({
-      mode: "2v2",
-      dealerSeat: 2,
-      deck: deckWithOpening("2v2", cardOf(3, ACE)),
-    });
-    expect(state.turnSeat).toBe(3);
-    expect(state.pendingAttack).toBe(3);
+  it("EX13 R1.5 an opening Ace cannot be countered: the first player draws 3 and the next plays", () => {
+    const deck = deckWithOpening("2v2", cardOf(3, ACE));
+    const state = dealFromDeck({ mode: "2v2", dealerSeat: 2, deck });
+    expect(state.hands[3]).toHaveLength(HAND_SIZE + 3);
+    expect(state.turnSeat).toBe(0);
+    expect(state.pendingAttack).toBeNull();
     expect(state.playedAces).toEqual([3]);
     expect(state.requiredSuit).toBe(3);
     expect(state.requiredRank).toBe(ACE);
-  });
-
-  it("EX13 R5.3 the first player counters an opening Ace with a live Ace", () => {
-    const dealt = dealFromDeck({
-      mode: "1v1",
-      dealerSeat: 1,
-      deck: deckWithOpening("1v1", cardOf(3, ACE)),
-    });
-    const counter = cardOf(0, ACE);
-    const hands = dealt.hands.map((hand) => hand.filter((card) => card !== counter));
-    hands[0] = [counter, ...(hands[0] ?? []).slice(1)];
-    const state = { ...dealt, hands, drawPile: dealt.drawPile.filter((c) => c !== counter) };
-    const result = apply(state, { type: "PlayCard", seat: 0, card: counter }, identityRng);
-    if ("error" in result) throw new Error(result.error);
-    expect(result.events.map((event) => event.type)).toEqual([
-      "CardPlayed",
-      "AttackPassed",
-      "TurnChanged",
-    ]);
-    expect(result.state.pendingAttack).toBe(1);
-    expect(result.state.turnSeat).toBe(1);
+    expect(state.drawPile).toHaveLength(DECK_SIZE - 4 * HAND_SIZE - 1 - 3);
   });
 
   it("EX14 R1.6 an opening Valet of Cœur has no effect; the first player follows Cœur", () => {

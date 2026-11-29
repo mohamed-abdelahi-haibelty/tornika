@@ -34,7 +34,7 @@ test.describe("design system gallery", () => {
 
   test("every card face loads with its label, and the design fonts load", async ({ page }) => {
     await openGallery(page, "en");
-    const faces = page.locator("[data-table] img[data-suit]");
+    const faces = page.locator("[data-table] [data-suit] > img");
     // The 52-card deck, plus the states, the hands and the discard pile.
     expect(await faces.count()).toBeGreaterThanOrEqual(52);
     await expect(page.getByRole("img", { name: "Valet Cœur", exact: true }).first()).toBeVisible();

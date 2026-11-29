@@ -8,6 +8,7 @@ import { Wordmark } from "@/components/wordmark";
 import { APP_VERSION, CREDIT_NAME, CREDIT_URL, PRODUCT_NAME } from "@/lib/config";
 import { useNavigator } from "../navigator";
 import { ScreenHeader } from "../screen-header";
+import { SOUND_CREDITS } from "./sound-credits";
 
 /** About (P40): the app, its version, and who designed and built it, with his website. */
 export function AboutScreen() {
@@ -56,6 +57,18 @@ export function AboutScreen() {
         />
       </ListGroup>
       <p className="text-center text-small text-muted">{t("coins")}</p>
+      <section aria-labelledby="sound-credits" className="flex flex-col gap-2">
+        <h2 id="sound-credits" className="text-small tracking-wider text-muted uppercase">
+          {t("soundCredits")}
+        </h2>
+        <ul dir="ltr" className="flex flex-col gap-1 text-small text-ink-2">
+          {SOUND_CREDITS.map((credit) => (
+            <li key={credit.source} className="text-start">
+              {credit.source} · <span className="text-muted">{credit.licence}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
   );
 }

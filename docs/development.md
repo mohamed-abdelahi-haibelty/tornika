@@ -134,9 +134,9 @@ dev` does not. A new inline script needs no manual step: the next build hashes i
   timers (`features/table/animations.test.ts`). In e2e, reduced motion is
   `page.emulateMedia({ reducedMotion: "reduce" })`; `tests/e2e/motion.spec.ts` records
   every animation on the table and fails on any that moves.
-- New table moments: add the kind and duration in `animation-queue.ts`, the element in
-  `animation-layer.tsx` (transform/opacity only, `tk-anim` classes from `motion.css`), a
-  caption in `game-view.tsx` and the sound in `effects.ts`.
+- New table moments: add the kind and dwell in `animation-queue.ts`, the element in
+  `animation-layer.tsx` (steps from `features/table/motion/`, transform/opacity only), a
+  caption in `table-captions.tsx` and the cues in `effects.ts` (`planEffects`).
 - Rules copy lives in `features/howto/content.ts`; each section names the rule IDs it
   states, and a test checks that each ID is named in the engine, protocol or table code.
 - The first-launch prompt shows once per device (`localStorage` `tornika.howto.v1`);

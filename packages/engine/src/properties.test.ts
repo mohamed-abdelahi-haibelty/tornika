@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, it } from "vitest";
 import type { Action } from "./actions";
 import { apply } from "./apply";
-import { DECK_SIZE } from "./cards";
+import { DECK_SIZE, NINE, SEVEN, rankOf, suitOf } from "./cards";
 import { legalMoves } from "./legal-moves";
 import { project, projectEvent } from "./project";
 import { createSeededRng, type Rng } from "./rng";
@@ -85,6 +85,33 @@ function assertInvariants(before: GameState, after: GameState): void {
   }
 }
 
+/**
+ * R3.2, R15.2, R15.4, R9.1: a 9 is accepted on a 7 of another suit only when the card is
+ * free; a free card is consumed by exactly one played card; the draw pile is never left
+ * empty while cards lie under the top discard after any action.
+ */
+function assertPairsAndRecycling(
+  before: GameState,
+  action: Action,
+  after: GameState,
+  events: readonly { type: string }[],
+): void {
+  const played = events.some((event) => event.type === "CardPlayed");
+  if (action.type === "PlayCard" && played) {
+    const nineOnSeven =
+      rankOf(action.card) === NINE &&
+      before.requiredRank === SEVEN &&
+      suitOf(action.card) !== before.requiredSuit;
+    if (nineOnSeven && !before.openPlay) throw new Error("R3.2: a 9 was accepted on a 7");
+    if (before.openPlay && before.pendingAttack === null && after.openPlay) {
+      throw new Error("R15.4: the free card was not consumed");
+    }
+  }
+  if (after.winner === null && after.drawPile.length === 0 && after.discard.length > 1) {
+    throw new Error("R9.1: the pile was not recycled at once");
+  }
+}
+
 /** Invariant 2: a viewer's projection holds its own hand only; a spectator's none. */
 function assertNoLeak(state: GameState): void {
   for (const viewer of [...state.seats, "spectator" as const]) {
@@ -107,6 +134,7 @@ function playGame(spec: GameSpec): void {
     const result = apply(state, action, dealRng);
     if ("error" in result) continue;
     assertInvariants(state, result.state);
+    assertPairsAndRecycling(state, action, result.state, result.events);
     for (const event of result.events) {
       if (event.type === "MisplayPenalized") {
         const same =
@@ -130,7 +158,7 @@ function playGame(spec: GameSpec): void {
 }
 
 describe("engine properties over random games", () => {
-  it(`Invariants 1, 2, 3, R5.7, R14.2 hold over ${String(GAMES)} random games, each ending or capped`, () => {
+  it(`Invariants 1, 2, 3, R3.2, R5.7, R9.1, R14.2, R15 hold over ${String(GAMES)} random games, each ending or capped`, () => {
     fc.assert(
       fc.property(gameArb, (spec) => {
         playGame(spec);

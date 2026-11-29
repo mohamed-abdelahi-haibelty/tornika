@@ -4,7 +4,7 @@ import type { ProjectedEvent } from "./events";
 import type { Projection } from "./project";
 import type { Rng } from "./rng";
 import { isLegalCard, type LegalityView } from "./rules/r3-legal";
-import { mayDeclareSuit } from "./rules/r6-suit-change";
+import { mayDeclareSuit, opensPlay } from "./rules/r6-suit-change";
 
 /**
  * What one seat remembers from public events: the suits whose Ace it saw hit the table.
@@ -39,9 +39,11 @@ export function rememberEvents(memory: BotMemory, events: readonly ProjectedEven
 /**
  * A simple, honest player for one seat (Invariant 18): it sees only its projection and
  * memory, and never misplays knowingly. It calls Last card while holding one card (R10);
- * under an attack it counters with a live Ace or takes the penalty (R5); otherwise it
- * plays a legal plain card, else a legal special (Valet, 7, 9, Ace), else draws, then
- * passes (R2). Where it may declare a suit, it names the suit it holds most of.
+ * under an attack it counters with a live Ace or takes the penalty (R5). With a free card
+ * (R15) it switches to the suit it holds most of. Otherwise it chains a pair (R15.1), then,
+ * in 1v1, a sleep card that brings the turn back (R7.2), then a plain card, then any legal
+ * special (Valet, 7, 9, Ace); else it draws, then passes (R2.3). Where it may declare a
+ * suit, it names the suit it holds most of.
  * Returns `null` when the seat has nothing to do.
  */
 export function chooseBotAction(view: BotView, rng: Rng): Action | null {
@@ -61,10 +63,37 @@ export function chooseBotAction(view: BotView, rng: Rng): Action | null {
   };
   const legal = hand.filter((card) => isLegalCard(rules, card));
   const plain = legal.filter((card) => !isSpecial(card));
-  const choice = pick(plain, rng) ?? pick(legal, rng);
+  const choice =
+    (p.openPlay && p.pendingAttack === null
+      ? freeCardChoice(hand, plain, legal, rng)
+      : undefined) ??
+    pick(
+      legal.filter((card) => opensPlay(rules, card)),
+      rng,
+    ) ??
+    (p.mode === "1v1" ? pick(legal.filter(isSleepRank), rng) : undefined) ??
+    pick(plain, rng) ??
+    pick(legal, rng);
   if (choice !== undefined) return play(seat, hand, choice, rules);
   if (p.pendingAttack !== null || !p.drewThisTurn) return { type: "Draw", seat };
   return { type: "Pass", seat };
+}
+
+/** A 7 or 9: a sleep card the bot knows without memory (spent Aces are left to chance). */
+function isSleepRank(card: Card): boolean {
+  return isSevenOrNine(card);
+}
+
+/** R15.2: a free card of the suit the bot holds most of, a plain one if it can. */
+function freeCardChoice(
+  hand: readonly Card[],
+  plain: readonly Card[],
+  legal: readonly Card[],
+  rng: Rng,
+): Card | undefined {
+  const suit = mostHeldSuit(hand);
+  const ofSuit = (cards: readonly Card[]): Card[] => cards.filter((card) => suitOf(card) === suit);
+  return pick(ofSuit(plain), rng) ?? pick(ofSuit(legal), rng);
 }
 
 function isSpecial(card: Card): boolean {

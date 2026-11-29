@@ -11,7 +11,7 @@ it("localizes an Arabic invite and links directly to its validated table code", 
     mode: "2v2",
   });
   expect(notificationCopy(notice)).toEqual({
-    title: "يدعوك seira إلى طاولته",
+    title: "دعاك seira إلى طاولته",
     body: "اضغط للانضمام إلى طاولة seira · 2 ضد 2",
   });
   expect(noticeTarget(notice)).toBe("/r/ABCDEF");

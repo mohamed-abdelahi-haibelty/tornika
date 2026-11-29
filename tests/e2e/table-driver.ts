@@ -141,10 +141,12 @@ export async function perform(player: Player, step: Step): Promise<void> {
       const card = page
         .getByRole("group", { name: text.hand })
         .getByRole("button", { name: cardName(locale, action.card), exact: true });
-      // Lift, then tap again: one tap alone never plays (R14.6).
-      await card.click();
+      // Lift, then tap again: one tap alone never plays (R14.6). Cards overlap in the fan,
+      // so the finger taps the big index in the corner, which always stays in view.
+      const corner = { position: { x: 12, y: 22 } };
+      await card.click(corner);
       await expect(card).toHaveAttribute("aria-pressed", "true");
-      await card.click();
+      await card.click(corner);
       // A Valet, or a same-rank card other than 7 or 9, opens the suit picker (R4.1, R6.1).
       const handSize = before.hands[action.seat]?.length ?? 0;
       if (mayDeclareSuit(before, action.card, handSize)) {

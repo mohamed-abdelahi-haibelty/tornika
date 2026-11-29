@@ -1,4 +1,4 @@
-import { ACE, NINE, SEVEN, isAce, isJack, rankOf, suitOf, type Card, type Rank } from "../cards";
+import { isAce, isJack, rankOf, suitOf, type Card, type Rank } from "../cards";
 import type { GameState } from "../state";
 
 /**
@@ -25,18 +25,16 @@ export function isSpentAce(state: Pick<GameState, "playedAces">, card: Card): bo
   return isAce(card) && state.playedAces.includes(suitOf(card));
 }
 
-/** R3.1, R3.2, R3.5: same rank, with 7 and 9 counting as one rank; an Ace only matches an Ace. */
+/** R3.1, R3.2, R3.5: the same rank; 7 and 9 are different ranks, and an Ace only matches an Ace. */
 export function matchesRank(card: Card, rank: Rank): boolean {
-  const own = rankOf(card);
-  if (own === rank) return true;
-  const sleepRanks: Rank[] = [SEVEN, NINE];
-  return own !== ACE && sleepRanks.includes(own) && sleepRanks.includes(rank);
+  return rankOf(card) === rank;
 }
 
 /**
- * R3.1–R3.5, R6.4: is `card` legal against the requirement? Under an attack only a live
- * Ace is (R3.4); after a 7 or 9 on a 7 or 9 any card is (R6.4); otherwise the active suit (declared or not, R3.3), the requirement's rank (7 and
- * 9 alike, R3.2; a spent Ace only as an Ace, R3.5), or a Valet.
+ * R3.1–R3.6: is `card` legal against the requirement? Under an attack only a live Ace is
+ * (R3.4); right after a pair any card is (R3.6, R15.2); otherwise the active suit
+ * (declared or not, R3.3), the requirement's rank (R3.2; a spent Ace only as an Ace,
+ * R3.5), or a Valet.
  */
 export function isLegalCard(state: LegalityView, card: Card): boolean {
   if (state.pendingAttack !== null) return isLiveAce(state, card);

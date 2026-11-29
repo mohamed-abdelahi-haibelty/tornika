@@ -1,6 +1,6 @@
 {
   "app": {
-    "tagline": "Cartes, voix et amis"
+    "tagline": "Des cartes, des voix, des amis"
   },
   "language": {
     "title": "Choisis ta langue",
@@ -12,9 +12,9 @@
       "en": "English"
     },
     "descriptions": {
-      "ar": "Arabic · RTL",
-      "fr": "French",
-      "en": "English"
+      "ar": "Arabe · de droite à gauche",
+      "fr": "Français",
+      "en": "Anglais"
     }
   },
   "tabs": {
@@ -37,7 +37,7 @@
     "leaderboard": {
       "title": "Classement",
       "emptyTitle": "Le classement est vide",
-      "emptyBody": "Les parties terminées rempliront le classement de la semaine."
+      "emptyBody": "Les résultats apparaîtront ici dès qu’une partie sera terminée cette semaine."
     },
     "shop": {
       "title": "Boutique"
@@ -47,8 +47,8 @@
     }
   },
   "push": {
-    "inviteTitle": "{from} t’invite à une table",
-    "inviteBody": "Touche pour t’asseoir à la table de {from} · {mode}",
+    "inviteTitle": "{from} t’invite à sa table",
+    "inviteBody": "Rejoins la table de {from} · {mode}",
     "requestTitle": "Nouvelle demande d’ami",
     "requestBody": "{from} veut être ton ami",
     "transferTitle": "Tu as reçu des pièces",
@@ -74,14 +74,14 @@
   },
   "quick": {
     "find": "Trouver une partie",
-    "stakeTier": "Niveau de mise",
+    "stakeTier": "Montant de la mise",
     "win": "Gagne +{amount}",
-    "rules": "30 secondes par tour. Des amis ne sont jamais adversaires.",
+    "rules": "30 secondes par tour. Les amis ne jouent jamais les uns contre les autres.",
     "searching": "Recherche de joueurs…",
-    "waiting": "{count} sur {total} assis",
+    "waiting": "{count} joueurs sur {total}",
     "offerTitle": "Pas encore de partie",
-    "offerBody": "Entraîne-toi contre des robots en attendant ? Pas de mise, pas d’XP. Les robots sont signalés comme tels.",
-    "offerPlay": "Jouer contre des robots",
+    "offerBody": "Une partie d’entraînement contre des robots en attendant ? Sans mise ni XP.",
+    "offerPlay": "Jouer une partie d’entraînement",
     "keepWaiting": "Continuer à attendre",
     "practice": "Entraînement",
     "botName": "Robot {number}",
@@ -91,11 +91,11 @@
   },
   "pwa": {
     "androidTitle": "Installer {product}",
-    "androidBody": "S’ouvre comme une appli, direct sur tes tables.",
+    "androidBody": "Installe le jeu pour l’ouvrir comme une appli et retrouver directement tes tables.",
     "later": "Pas maintenant",
     "install": "Installer",
     "iosTitle": "Ajoute {product} à l’écran d’accueil",
-    "iosBody": "Installe l’appli pour les notifications d’invitation. Joue dans l’onglet Safari pour utiliser la voix.",
+    "iosBody": "Installe l’appli pour recevoir les invitations. Pour le vocal, joue dans Safari.",
     "iosShare": "Touche Partager dans Safari",
     "iosAdd": "Choisis « Sur l’écran d’accueil »",
     "iosOpen": "Ouvre {product} depuis son icône",
@@ -111,7 +111,7 @@
   },
   "connection": {
     "offlineTitle": "Tu es hors ligne",
-    "offlineBody": "Les tables ont besoin d’une connexion. On se reconnecte dès que possible.",
+    "offlineBody": "Les parties nécessitent Internet. On essaie de te reconnecter automatiquement.",
     "lost": "Pas de connexion — ta place est gardée"
   },
   "common": {
@@ -121,7 +121,7 @@
   },
   "capacity": {
     "short": "Complet aujourd’hui",
-    "title": "Tornika est complet aujourd’hui",
+    "title": "Tornika a atteint sa capacité pour aujourd’hui",
     "retry": "Réessaie après minuit UTC."
   },
   "suspension": {
@@ -139,15 +139,15 @@
   "errors": {
     "screen": {
       "title": "Un problème est survenu",
-      "body": "Tes pièces et ta place sont en sécurité. Réessaie dans un instant.",
+      "body": "Ta place et tes pièces sont conservées. Réessaie dans un instant.",
       "retry": "Réessayer",
       "reference": "Référence {ref}"
     },
     "generic": "Un problème est survenu. Référence {ref}",
     "validation": "Vérifie ce que tu as saisi et réessaie.",
     "signIn": "Connecte-toi pour continuer.",
-    "forbidden": "Tu ne peux pas faire ça.",
-    "notFound": "Introuvable.",
+    "forbidden": "Tu ne peux pas faire cette action.",
+    "notFound": "Nous n’avons pas trouvé ce que tu cherches.",
     "conflict": "Quelque chose a changé entre-temps. Actualise et réessaie.",
     "rateLimited": "Trop d’essais. Attends un instant et réessaie.",
     "tableClosed": "Cette table est fermée",
@@ -170,7 +170,7 @@
     "bonusClaimed": "Récupéré · à demain",
     "rescueTitle": "Pièces de secours",
     "rescueCollect": "Récupérer +{amount}",
-    "rescueHint": "Quand vous avez moins de {amount}",
+    "rescueHint": "Disponible si ton solde est inférieur à {amount}",
     "rescueClaimed": "Récupéré · à demain",
     "history": "Historique",
     "historyEmpty": "Aucun mouvement de pièces pour l’instant.",
@@ -181,18 +181,18 @@
       "start_grant": "Pièces de départ",
       "daily_bonus": "Bonus du jour",
       "rescue": "Pièces de secours",
-      "stake_lock": "Mise à une table",
+      "stake_lock": "Mise réservée",
       "payout": "Gains d’une table",
       "forfeit": "Mise perdue",
-      "transfer": "Échange avec un ami",
+      "transfer": "Transfert de pièces",
       "purchase": "Achat en boutique",
       "mission_reward": "Récompense de mission",
       "admin_correction": "Correction par le support",
       "account_closure": "Compte fermé"
     },
     "greetingTitle": "{greeting}, {name}",
-    "greetingBonus": "Bonus du jour · série de {day} jours",
-    "greetingStreak": "Série : jour {day} sur 7",
+    "greetingBonus": "Bonus quotidien · {day} jours de suite",
+    "greetingStreak": "Série : {day} jours sur 7",
     "collect": "Récupérer"
   },
   "transfer": {
@@ -200,7 +200,7 @@
     "sendNamed": "Envoyer des pièces à {name}",
     "sendTo": "Envoyer des pièces à",
     "amount": "Montant",
-    "limit": "De {min} à {max} par jour, par paliers de {step}. Envoyé aujourd’hui : {sent}",
+    "limit": "De {min} à {max} par jour, par tranches de {step}. Déjà envoyé : {sent}",
     "continue": "Continuer",
     "confirm": "Envoyer {amount} à {name} ?",
     "balanceAfter": "Ton solde après l’envoi : {amount}",
@@ -211,16 +211,16 @@
     "received": "{name} t’a envoyé {amount} pièces",
     "refusal": "Tu ne peux pas encore envoyer de pièces",
     "ageRequired": "Ton compte doit avoir au moins {days} jours pour envoyer des pièces.",
-    "matchesRequired": "Tu peux envoyer des pièces après {count} parties terminées contre d’autres joueurs. Tu en as {played}.",
+    "matchesRequired": "Termine {count} parties contre de vrais joueurs pour envoyer des pièces. Parties terminées : {played}.",
     "invalidAmount": "Entre de 100 à 10 000 pièces par paliers de 100.",
     "progress": "Parties terminées",
     "ok": "OK",
     "loading": "Vérification de ta limite d’envoi…"
   },
   "friends": {
-    "notFriends": "Possible seulement avec des amis.",
+    "notFriends": "Possible seulement avec tes amis.",
     "requests": "Demandes",
-    "wantsToBeFriends": "veut devenir ton ami",
+    "wantsToBeFriends": "veut t’ajouter à ses amis",
     "accept": "Accepter",
     "decline": "Refuser",
     "online": "En ligne",
@@ -238,11 +238,11 @@
     "search": "Rechercher un pseudo",
     "sent": "Demande d’amitié envoyée.",
     "pending": "Demande en attente",
-    "alreadyFriend": "Amis",
+    "alreadyFriend": "Déjà ami",
     "myQr": "Mon code QR",
     "scanQr": "Scanner le code d’un ami",
     "stopScan": "Arrêter le scan",
-    "scanImage": "Scanner une image",
+    "scanImage": "Scanner un code dans une image",
     "cameraUnavailable": "La caméra est indisponible. Tu peux scanner une image.",
     "invalidQr": "Ce code ami est invalide ou a expiré.",
     "noMatches": "Aucun pseudo correspondant.",
@@ -265,13 +265,13 @@
     "usernameTaken": "Ce nom d’utilisateur est déjà pris.",
     "usernameInvalid": "Ce nom d’utilisateur n’est pas accepté.",
     "signIn": {
-      "button": "Connexion",
+      "button": "Se connecter",
       "title": "Connexion à {product}",
-      "body": "Garde tes pièces, amis et progrès sur chaque téléphone.",
+      "body": "Retrouve tes pièces, tes amis et ta progression sur tous tes appareils.",
       "google": "Continuer avec Google",
       "passkey": "Utiliser une clé d’accès",
       "create": "Créer un compte",
-      "note": "Tes pièces et progrès d’invité passent sur ton compte.",
+      "note": "Tes pièces et ta progression d’invité seront transférées sur ton compte.",
       "privacy": "Confidentialité",
       "passkeyFailed": "La clé d’accès n’a pas fonctionné. Réessaie.",
       "googleFailed": "La connexion Google n’a pas abouti. Réessaie."
@@ -281,8 +281,8 @@
       "chooseTitle": "Choisis ton nom d’utilisateur",
       "username": "Nom d’utilisateur",
       "available": "Disponible",
-      "rules": "3 à 20 lettres, chiffres ou _.",
-      "passkeyNote": "Ton compte est protégé par une clé d’accès : Face ID, ton empreinte ou le verrouillage de ton téléphone. Aucun mot de passe à retenir.",
+      "rules": "De 3 à 20 lettres, chiffres ou tirets bas (_).",
+      "passkeyNote": "Protège ton compte avec Face ID, ton empreinte ou le verrouillage de ton appareil. Pas de mot de passe à retenir.",
       "submit": "Créer le compte",
       "save": "Enregistrer"
     },
@@ -290,7 +290,7 @@
       "edit": "Modifier le profil",
       "level": "Niv. {level}",
       "guestTitle": "Tu joues en invité",
-      "guestBody": "Connecte-toi pour garder tes progrès sur chaque téléphone."
+      "guestBody": "Connecte-toi pour garder tes progrès sur tous tes téléphones."
     },
     "edit": {
       "title": "Modifier le profil",
@@ -309,9 +309,9 @@
     },
     "delete": {
       "title": "Supprimer ton compte ?",
-      "body": "Ton profil, tes amis et tes messages sont supprimés et tous tes appareils déconnectés. C’est définitif.",
-      "confirmLabel": "Tape DELETE pour confirmer",
-      "word": "DELETE",
+      "body": "Ton profil, tes amis et tes messages seront supprimés. Tous tes appareils seront déconnectés. Cette action est irréversible.",
+      "confirmLabel": "Tape SUPPRIMER pour confirmer",
+      "word": "SUPPRIMER",
       "submit": "Supprimer le compte",
       "cancel": "Annuler",
       "done": "Ton compte est supprimé."
@@ -350,7 +350,7 @@
         },
         "coins": {
           "what": "Pièces",
-          "why": "Les pièces sont de l’argent fictif. Elles ne peuvent être ni achetées, ni vendues, ni encaissées."
+          "why": "Les pièces sont virtuelles : impossible d’en acheter, d’en vendre ou de les convertir en argent réel."
         }
       },
       "delete": "Tu peux supprimer ton compte à tout moment dans les Réglages : tes données personnelles sont effacées et tous tes appareils déconnectés."
@@ -372,10 +372,10 @@
     "items": {
       "back-classic": "Tornika classique",
       "back-midnight": "Minuit",
-      "back-sage": "Sauge",
+      "back-sage": "Vert sauge",
       "back-ember": "Braise",
       "frame-copper": "Cuivre",
-      "frame-sage": "Sauge",
+      "frame-sage": "Vert sauge",
       "frame-night": "Nuit",
       "frame-gold": "Or"
     },
@@ -390,12 +390,12 @@
     "bought": "{item} est à toi.",
     "equipNow": "Équiper maintenant",
     "soonTitle": "Bientôt",
-    "soonBody": "Les nouvelles tables et les packs de stickers arrivent avec leurs illustrations.",
+    "soonBody": "Bientôt : de nouvelles tables et des packs de stickers illustrés.",
     "signInTitle": "Connecte-toi pour acheter",
     "signInBody": "Les dos de cartes et les cadres s’achètent avec tes pièces."
   },
   "chat": {
-    "muted": "Tu es en sourdine jusqu’à {until, time, short}.",
+    "muted": "Tu ne peux pas envoyer de messages avant {until, time, short}.",
     "title": "Chat",
     "unread": "Chat, {count, plural, one {# message non lu} other {# messages non lus}}",
     "channels": "Canaux de discussion",
@@ -405,20 +405,20 @@
     "compose": "Écris un message…",
     "send": "Envoyer",
     "reactions": "Réactions",
-    "stickers": "Autocollants",
+    "stickers": "Stickers",
     "reaction": "Réagir {emoji}",
-    "sticker": "Autocollant {count}",
+    "sticker": "Sticker {count}",
     "typing": "{name} écrit…",
     "reasons": {
       "abuse": "Propos abusifs à l’écrit ou à l’oral",
-      "cheating": "Triche ou entente",
-      "offensive_name": "Nom ou personnage offensant",
+      "cheating": "Triche ou collusion",
+      "offensive_name": "Pseudo ou personnage offensant",
       "spam": "Spam",
       "other": "Autre chose"
     },
     "openPlayer": "Options pour {name}",
-    "muteForMe": "Couper pour moi",
-    "unmuteForMe": "Rétablir pour moi",
+    "muteForMe": "Couper le son de ce joueur pour moi",
+    "unmuteForMe": "Rétablir le son de ce joueur pour moi",
     "block": "Bloquer",
     "unblock": "Débloquer",
     "report": "Signaler",
@@ -437,13 +437,13 @@
   },
   "silent": {
     "title": "Mode silencieux",
-    "hint": "Maintiens ou appuie sur Maj+Entrée pour couper les voix",
-    "enabled": "Mode silencieux activé. Micro et sons du jeu coupés.",
+    "hint": "Maintiens le bouton, ou appuie sur Maj+Entrée, pour couper les autres voix",
+    "enabled": "Mode silencieux activé : micro et sons du jeu coupés.",
     "fullyEnabled": "Mode silencieux activé. Les voix sont aussi coupées."
   },
   "voice": {
-    "unavailable": "La voix est indisponible. La partie continue.",
-    "title": "Voix",
+    "unavailable": "Le chat vocal est indisponible. Tu peux continuer à jouer.",
+    "title": "Chat vocal",
     "connected": "Connectée",
     "connecting": "Connexion vocale…",
     "away": "Absent",
@@ -457,9 +457,9 @@
     "mutePlayer": "Couper le son de {name}",
     "unmutePlayer": "Rétablir le son de {name}",
     "retest": "Retester le micro",
-    "muteMe": "Me couper",
-    "unmuteMe": "Rétablir mon micro",
-    "resume": "Appuie pour reprendre la voix",
+    "muteMe": "Couper mon micro",
+    "unmuteMe": "Réactiver mon micro",
+    "resume": "Appuie pour reprendre le chat vocal",
     "onCall": "En appel",
     "resuming": "Reprise de la voix…",
     "blocked": "Ton micro est bloqué",
@@ -468,14 +468,14 @@
   },
   "welcome": {
     "title": "Bienvenue",
-    "body": "Connecte-toi pour garder tes pièces, amis et progrès sur chaque téléphone, ou joue tout de suite en invité.",
-    "signIn": "Connexion",
+    "body": "Connecte-toi pour garder tes pièces, tes amis et tes progrès sur tous tes téléphones, ou joue tout de suite en invité.",
+    "signIn": "Se connecter",
     "guest": "Continuer en invité",
     "guestNote": "Tu pourras te connecter plus tard depuis ton profil."
   },
   "character": {
     "title": "Choisis ton personnage",
-    "body": "Ton visage à chaque table. Tes amis le voient près de ton nom.",
+    "body": "Ton personnage apparaît à côté de ton nom à chaque table.",
     "expressions": "Expressions en jeu",
     "all": "Tous les personnages",
     "playAs": "Jouer avec {name}",
@@ -490,10 +490,10 @@
     "guestName": "Invité · {name}",
     "newTable": "Nouvelle table",
     "newTableHint": "Invite tes amis",
-    "join": "Rejoindre",
+    "join": "Rejoindre avec un code",
     "joinHint": "6 lettres ou QR",
     "quickPlay": "Partie rapide",
-    "quickPlayHint": "Joue contre des inconnus à ta mise",
+    "quickPlayHint": "Affronte d’autres joueurs avec la mise de ton choix",
     "comingSoon": "Bientôt disponible",
     "backTitle": "Retour à ta table",
     "backTable": "Table de {host} · {mode}",
@@ -504,24 +504,24 @@
     "title": "Nouvelle table",
     "step": "{step} / {total}",
     "oneVsOne": "Toi contre un joueur",
-    "twoVsTwo": "Les partenaires face à face",
+    "twoVsTwo": "Deux équipes de deux, partenaires face à face",
     "next": "Suivant",
     "stakeTitle": "Mise",
     "friendly": "Amicale",
     "staked": "Avec mise",
-    "stakedGuest": "Connecte-toi pour jouer des pièces.",
+    "stakedGuest": "Connecte-toi pour jouer avec des pièces.",
     "create": "Créer la table",
     "stakeAmount": "Mise en pièces",
     "multiples": "multiples de 100",
-    "stakeInvalid": "Saisissez un multiple de 100, de 100 à 1 000 000.",
-    "needCoins": "Il vous faut {amount} pièces pour cette mise.",
+    "stakeInvalid": "Saisis une mise de 100 à 1 000 000, multiple de 100.",
+    "needCoins": "Il te faut {amount} pièces pour cette mise.",
     "walletLink": "Portefeuille",
     "payoutOneVsOne": "Le gagnant remporte les deux mises.",
-    "payoutTwoVsTwo": "En 2v2, chaque gagnant récupère sa mise plus celle d’un adversaire.",
-    "locked": "{amount}, plus que ce que vous avez"
+    "payoutTwoVsTwo": "En 2 contre 2, chaque gagnant récupère sa mise et celle d’un adversaire.",
+    "locked": "{amount} pièces · solde insuffisant"
   },
   "invite": {
-    "title": "Invite à ta table",
+    "title": "Inviter à ta table",
     "share": "Partager",
     "copy": "Copier",
     "copied": "Lien copié",
@@ -542,7 +542,7 @@
     "nameInvalid": "Utilise de 2 à 20 caractères.",
     "character": "Ton personnage",
     "continue": "Continuer",
-    "signIn": "J’ai un compte · Connexion"
+    "signIn": "J’ai un compte · Se connecter"
   },
   "lobby": {
     "tableOf": "Table de {name}",
@@ -557,13 +557,13 @@
     "notReady": "Pas prêt",
     "imReady": "Je suis prêt",
     "start": "Commencer",
-    "startWaiting": "Commencer · en attente",
-    "waitingHost": "En attente de l’hôte",
+    "startWaiting": "En attente des joueurs",
+    "waitingHost": "En attente du lancement par l’hôte",
     "invitedBy": "{name} t’invite",
     "mode": "Mode",
     "stake": "Mise",
     "sit": "S’asseoir à la table",
-    "watch": "Juste regarder",
+    "watch": "Regarder",
     "playingAs": "Tu joues en invité · {name}",
     "full": "Cette table est complète",
     "fullBody": "Tu peux quand même regarder la partie.",
@@ -577,8 +577,8 @@
     "leave": "Quitter",
     "cancel": "Annuler",
     "seats": "Places",
-    "needCoins": "Il vous faut {amount}",
-    "signInToSit": "Connectez-vous pour jouer des pièces",
+    "needCoins": "Il te faut {amount}",
+    "signInToSit": "Connecte-toi pour jouer avec des pièces",
     "stakeAmount": "{amount} pièces"
   },
   "closed": {
@@ -604,16 +604,16 @@
     "drawThree": "Piocher 3",
     "pass": "Passer",
     "liftedHint": "Touche encore ou glisse vers la pile",
-    "drewHint": "Tu as pioché — joue ou passe",
+    "drewHint": "Joue une carte valide ou passe",
     "attackTitle": "Attaque d’As !",
-    "attackBody": "Contre avec un As vivant ou pioche 3",
+    "attackBody": "Contre avec un As actif ou pioche 3 cartes",
     "chooseSuit": "Choisis une couleur",
     "misplay": "Faute",
     "penalty": "{name} pioche {count}",
-    "required": "Requis : {suit}",
+    "required": "Couleur à suivre : {suit}",
     "openPlay": "N’importe quelle carte",
-    "declaredBy": "annoncé par {name}",
-    "sleeps": "{name} dort",
+    "declaredBy": "choisie par {name}",
+    "sleeps": "{name} passe son tour",
     "lastCard": "Dernière carte",
     "lastCardCalled": "Dernière carte !",
     "stripCount": "{count} cartes",
@@ -624,23 +624,23 @@
     "yourTeamWins": "Ton équipe gagne",
     "seats": "Joueurs",
     "controls": "Commandes du jeu",
-    "youSleep": "Tu dors",
+    "youSleep": "Tu passes ton tour",
     "youPenalty": "Tu pioches {count}",
-    "declaredByYou": "annoncé par toi",
+    "declaredByYou": "choisie par toi",
     "leave": "Quitter",
     "leaveTitle": "Quitter la table ?",
-    "leaveBody": "Un bot jouera ta place jusqu’à la fin.",
+    "leaveBody": "Un robot jouera à ta place jusqu’à la fin.",
     "stay": "Rester à la table",
     "away": "Absent",
-    "botPlaying": "Le bot joue",
+    "botPlaying": "Un robot joue",
     "paused": "En pause",
-    "watching": "Spectateur",
+    "watching": "Tu regardes la partie",
     "spectatorCount": "{count, plural, one {# spectateur} other {# spectateurs}}",
-    "stopWatching": "Arrêter",
+    "stopWatching": "Arrêter de regarder",
     "youAndPartnerWin": "{name} et toi gagnez",
     "lastCardWin": "{card} en dernière carte",
-    "goodGame": "Bien joué.",
-    "hands": "Mains",
+    "goodGame": "Bien joué !",
+    "hands": "Cartes restantes",
     "playAgain": "Rejouer",
     "waitingOthers": "En attente des autres…",
     "home": "Accueil",
@@ -649,7 +649,7 @@
     "newTable": "Nouvelle table",
     "moves": {
       "drew": "+{count}",
-      "passed": "A passé"
+      "passed": "A passé son tour"
     },
     "captions": {
       "deal": "Distribution des cartes",
@@ -661,14 +661,46 @@
       "counterOnYou": "L’attaque passe à toi",
       "suit": "{name} a choisi {suit}",
       "youSuit": "Tu as choisi {suit}",
-      "draws": "{name} pioche {count}",
-      "youDraw": "Tu pioches {count}"
+      "draws": "{name} pioche {count, plural, one {# carte} other {# cartes}}",
+      "youDraw": "Tu pioches {count, plural, one {# carte} other {# cartes}}",
+      "played": "{name} a joué {card}",
+      "drawsOne": "{name} pioche",
+      "recycled": "Pioche vide · remélangée tout de suite",
+      "misplay": "{card} ne va pas sur {top} · pioche 1",
+      "misplayOther": "{card} ne va pas sur {top} · {name} pioche 1",
+      "misplayAttack": "{card} ne contre pas l’attaque · pioche 4",
+      "ko": "{name} a pioché 3 · tour perdu",
+      "koYou": "Tu as pioché 3 · tour perdu",
+      "openingAce": "Partie ouverte sur un As · {name} pioche 3",
+      "sleepPlayAgain": "{name} passe son tour · tu rejoues",
+      "sleepNext": "{name} passe son tour · {next} rejoue",
+      "newSuit": "Nouvelle couleur : {suit}",
+      "pair": "Paire ! · carte libre ensuite"
     },
     "pot": "Pot",
     "leaveStakedTitle": "Partir et perdre {amount} ?",
-    "leaveStakedBody": "Un bot jouera votre place jusqu’à la fin de la partie. Votre mise est perdue.",
-    "coinsWon": "Vous gagnez {amount} pièces",
-    "coinsLost": "Vous perdez {amount} pièces"
+    "leaveStakedBody": "Un robot finira la partie à ta place. Tu perdras ta mise.",
+    "coinsWon": "Tu gagnes {amount} pièces",
+    "coinsLost": "Tu perds {amount} pièces",
+    "turnPlaying": "{name} joue",
+    "thinking": "réfléchit",
+    "skipDeal": "Touche pour passer la distribution",
+    "status": {
+      "drawing": "pioche une carte"
+    },
+    "passBubble": "Je passe",
+    "nothingToDraw": "Plus de cartes à piocher",
+    "unannounced": "Pas annoncée ! La carte est perdue · pioche 1",
+    "unannouncedOther": "{name} ne l’a pas annoncée ! La carte est perdue · {name} pioche 1",
+    "follow": "Suivre : {card}",
+    "attackBanner": "Attaque !",
+    "counterBanner": "Contre !",
+    "ko": "K.O.",
+    "sleepCombo": "Tour sauté ! ×{n}",
+    "keepSuit": "Garder {suit}",
+    "freeCard": "★ Carte libre",
+    "victory": "Victoire !",
+    "lossSubtitle": "{count, plural, one {Il te restait # carte. Une revanche ?} other {Il te restait # cartes. Une revanche ?}}"
   },
   "cards": {
     "name": "{rank} {suit}",
@@ -706,11 +738,16 @@
       "system": "Comme mon téléphone",
       "reduced": "Réduites",
       "full": "Complètes"
+    },
+    "speed": "Vitesse des animations",
+    "speedOptions": {
+      "normal": "Normale",
+      "fast": "Rapide"
     }
   },
   "howto": {
     "title": "Comment jouer",
-    "intro": "Un jeu de cartes rapide pour 2 ou 4 joueurs. Appris en deux minutes.",
+    "intro": "Un jeu de cartes rapide à 2 ou 4 joueurs. Apprends en deux minutes.",
     "pages": {
       "0": "Comment jouer",
       "1": "Cartes spéciales",
@@ -738,23 +775,23 @@
     },
     "steps": {
       "1": {
-        "title": "Suis la carte du dessus",
-        "body": "Le 5 de Carreau est sur la pile. Joue un Carreau, un 5 ou un Valet."
+        "title": "Joue une carte correspondante",
+        "body": "Le 5 de carreau est sur la pile. Joue un carreau, un 5 ou un valet."
       },
       "2": {
         "title": "Soulève, puis joue",
         "body": "Touche une carte pour la soulever. Touche-la encore, appuie sur Jouer ou glisse-la vers la pile. Rien ne part par erreur."
       },
       "3": {
-        "title": "Le Valet change la couleur",
-        "body": "Un Valet se pose sur tout. Puis tu choisis la couleur à suivre."
+        "title": "Le valet change la couleur",
+        "body": "Un valet peut être joué sur n’importe quelle carte. Choisis ensuite la couleur à suivre."
       },
       "4": {
         "title": "Attaque d’As",
         "body": "Un As vivant attaque le joueur suivant. Contre avec ton propre As vivant, ou pioche 3 et perds ton tour."
       },
       "5": {
-        "title": "Le 7 et le 9 endorment le suivant",
+        "title": "Le 7 et le 9 font passer un tour",
         "body": "Tu as joué un 7 : Mika passe son tour et Seira, ta partenaire, joue."
       },
       "6": {
@@ -763,13 +800,13 @@
       },
       "7": {
         "title": "Annonce ta dernière carte",
-        "body": "Avec une seule carte, touche Dernière carte avant de la jouer. Sinon la carte est perdue et tu pioches 1."
+        "body": "Quand il te reste une carte, annonce « Dernière carte » avant de la jouer. Sinon, elle est perdue et tu en pioches une."
       }
     },
     "ready": {
       "title": "Tu es prêt",
-      "body": "Les mauvaises cartes sont permises mais coûtent une carte — sans indices, comme à une vraie table. Toutes les règles sont dans Profil › Comment jouer.",
-      "practice": "S’entraîner contre des bots",
+      "body": "Tu peux tenter n’importe quelle carte, mais un coup interdit te coûte une carte. Pas d’indices, comme à une vraie table. Toutes les règles sont dans Profil › Comment jouer.",
+      "practice": "S’entraîner contre des robots",
       "home": "Aller à l’accueil"
     },
     "web": {
@@ -790,10 +827,11 @@
     "version": "Version {version}",
     "by": "Conçu et développé par",
     "visit": "Voir le site",
-    "coins": "Les pièces sont fictives. Elles ne s’achètent pas et ne s’échangent pas.",
+    "coins": "Les pièces sont fictives. Elles ne s’achètent pas et ne s’encaissent pas.",
     "language": "Langue",
     "howToPlay": "Comment jouer",
-    "settings": "Réglages"
+    "settings": "Réglages",
+    "soundCredits": "Crédits des sons"
   },
   "progress": {
     "level": "Niveau {level}",
@@ -818,14 +856,14 @@
     "newInHours": "Nouvelles missions dans {hours} h",
     "newInMinutes": "Nouvelles missions dans {minutes} min",
     "missionComplete": "Mission accomplie : {mission}",
-    "practiceNote": "Les parties d’entraînement contre les bots ne comptent jamais pour les missions ni l’XP.",
-    "levelUp": "Niveau supérieur",
+    "practiceNote": "Les entraînements contre les robots ne comptent ni pour les missions ni pour l’XP.",
+    "levelUp": "Niveau supérieur !",
     "unlocked": "Débloqué : {item}",
     "unlockedBody": "Équipe-le depuis ton profil ou la boutique.",
     "continue": "Continuer",
     "badgeUnlocked": "Badge débloqué : {badge}",
     "missions": {
-      "valet_win": "Gagner avec un Valet en dernière carte",
+      "valet_win": "Gagne avec un valet comme dernière carte",
       "counter_ace": "Contrer une attaque d’As",
       "play_3": "Jouer 3 parties",
       "win_2": "Gagner 2 parties",
@@ -836,7 +874,7 @@
       "first_win": "Première victoire",
       "wins_10": "10 victoires",
       "wins_100": "100 victoires",
-      "four_aces": "Survivant des 4 As",
+      "four_aces": "A survécu à quatre As",
       "big_table": "Table à 100 000",
       "streak_7": "Série de 7 jours",
       "friends_10": "10 amis"
@@ -854,11 +892,11 @@
     "alltime": "Victoires au total",
     "global": "Mondial",
     "friends": "Amis",
-    "weeklyHint": "Pièces gagnées · remise à zéro le lundi",
+    "weeklyHint": "Pièces gagnées · réinitialisation chaque lundi",
     "alltimeHint": "Victoires en parties terminées",
     "you": "Toi",
     "yourRank": "Ton rang",
-    "hiddenNote": "Tu es masqué des classements. Modifie-le dans les Réglages.",
+    "hiddenNote": "Tu es masqué du classement. Modifie ce choix dans les réglages.",
     "showMe": "M’afficher dans les classements"
   }
 }

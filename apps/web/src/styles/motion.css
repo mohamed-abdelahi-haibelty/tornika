@@ -13,10 +13,74 @@
   animation-timing-function: var(--ease-out);
 }
 
-/* A card that lands where it rests (the pile's top card): from the seat, with a spring. */
+/*
+ * The pile's top card while its flight runs in the animation layer (task 047 moments 2,
+ * 3, 7): hidden until the flight lands, then it settles (1.06 → 1) or, for a misplay,
+ * shakes ±10 px. The job's length is the animation's, so the offsets hold at any speed.
+ */
 .tk-land {
-  animation-name: tk-land;
-  animation-timing-function: var(--ease-spring);
+  animation-name: var(--land, tk-land);
+  animation-timing-function: linear;
+}
+@keyframes tk-land-remote {
+  0%,
+  89% {
+    opacity: 0;
+    transform: rotate(var(--to-r, 0deg)) scale(1.06);
+  }
+  89.1% {
+    opacity: 1;
+    transform: rotate(var(--to-r, 0deg)) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(var(--to-r, 0deg));
+  }
+}
+@keyframes tk-land-own {
+  0%,
+  64% {
+    opacity: 0;
+    transform: rotate(var(--to-r, 0deg)) scale(1.06);
+  }
+  64.1% {
+    opacity: 1;
+    transform: rotate(var(--to-r, 0deg)) scale(1.06);
+  }
+  82% {
+    transform: rotate(var(--to-r, 0deg)) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(var(--to-r, 0deg));
+  }
+}
+@keyframes tk-land-misplay {
+  0%,
+  46% {
+    opacity: 0;
+    transform: rotate(var(--to-r, 0deg));
+  }
+  46.1% {
+    opacity: 1;
+    transform: translateX(10px) rotate(var(--to-r, 0deg));
+  }
+  58% {
+    transform: translateX(-8.6px) rotate(var(--to-r, 0deg));
+  }
+  70% {
+    transform: translateX(7.1px) rotate(var(--to-r, 0deg));
+  }
+  82% {
+    transform: translateX(-5.7px) rotate(var(--to-r, 0deg));
+  }
+  91% {
+    transform: translateX(4.3px) rotate(var(--to-r, 0deg));
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(var(--to-r, 0deg));
+  }
 }
 @keyframes tk-land {
   from {
@@ -331,4 +395,156 @@
   to {
     transform: scale(1);
   }
+}
+
+/* ---------- Table v2 moments (task 047 section 5; prototype design/prototypes/table-v2) ---------- */
+
+/* The deal covers the piles until the deck arrives and the opening card lands (moment 1). */
+[data-table]:has([data-deal-cover="deck"]) [data-pile="draw"],
+[data-table]:has([data-deal-cover="pile"]) [data-pile="discard"] {
+  opacity: 0;
+}
+
+.tk-plus {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffb3aa;
+  text-shadow: 0 0 14px rgb(228 99 86 / 0.9);
+  white-space: nowrap;
+  z-index: 62;
+}
+.tk-plus-green {
+  color: #c6e6c9;
+  text-shadow: 0 0 14px rgb(134 179 140 / 0.9);
+}
+.tk-plus-big {
+  font-size: 46px;
+}
+
+.tk-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 26px;
+  border-radius: 20px;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.05;
+  white-space: nowrap;
+  z-index: 60;
+}
+.tk-banner-red {
+  background: linear-gradient(180deg, #3d1e1b, #2a1513);
+  border: 1.5px solid var(--color-red);
+  color: #ffd2cc;
+  box-shadow:
+    0 0 40px rgb(228 99 86 / 0.5),
+    0 20px 40px -10px rgb(0 0 0 / 0.8);
+}
+.tk-banner-gold {
+  background: linear-gradient(180deg, #e88a52, #c95e2f);
+  color: #fff8f0;
+  font-size: 36px;
+  box-shadow:
+    0 0 50px rgb(226 118 63 / 0.7),
+    0 20px 40px -10px rgb(0 0 0 / 0.8);
+}
+.tk-banner-hint {
+  display: block;
+  margin-top: 2px;
+  font-family: "EB Garamond", serif;
+  font-size: 16px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.tk-glow {
+  background: radial-gradient(closest-side, rgb(226 118 63 / 0.45), transparent);
+}
+.tk-glow-night {
+  background: radial-gradient(closest-side, rgb(143 166 201 / 0.45), transparent);
+}
+
+.tk-bubble {
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: var(--color-card-cream);
+  color: #1d1f26;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 10px 22px -8px rgb(0 0 0 / 0.9);
+  z-index: 60;
+}
+
+.tk-misplay-tint {
+  background: rgb(40 10 10 / 0.28);
+  box-shadow: 0 0 0 3px var(--color-red);
+}
+.tk-stamp {
+  background: rgb(228 99 86 / 0.95);
+  color: #fff;
+  box-shadow: 0 0 30px rgb(228 99 86 / 0.8);
+}
+
+.tk-vignette-bottom {
+  background: radial-gradient(120% 45% at 50% 100%, rgb(228 99 86 / 0.55), transparent 70%);
+}
+.tk-vignette-top {
+  background: radial-gradient(120% 45% at 50% 0%, rgb(228 99 86 / 0.55), transparent 70%);
+}
+.tk-vignette-left {
+  background: radial-gradient(45% 120% at 0% 50%, rgb(228 99 86 / 0.55), transparent 70%);
+}
+.tk-vignette-right {
+  background: radial-gradient(45% 120% at 100% 50%, rgb(228 99 86 / 0.55), transparent 70%);
+}
+
+.tk-ko {
+  font-family: var(--font-display);
+  font-size: 96px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: #fff1ea;
+  text-shadow:
+    0 0 30px rgb(228 99 86),
+    0 4px 0 #7a1d14,
+    0 0 2px #000;
+  white-space: nowrap;
+  z-index: 70;
+}
+
+.tk-sleep-dim {
+  background: rgb(10 12 18 / 0.55);
+}
+.tk-moon {
+  color: #c9d6ea;
+  filter: drop-shadow(0 0 12px rgb(143 166 201 / 0.8));
+}
+.tk-zz {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  color: #c9d6ea;
+  z-index: 60;
+}
+.tk-combo {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  color: #ffd9bf;
+  text-shadow:
+    0 0 18px rgb(226 118 63 / 0.9),
+    0 2px 0 #7a3412;
+  white-space: nowrap;
+  z-index: 63;
+}
+.tk-bigsuit {
+  background: var(--color-card-cream);
+  font-family: Georgia, serif;
+  font-size: 76px;
+  box-shadow: 0 0 50px rgb(226 118 63 / 0.6);
 }

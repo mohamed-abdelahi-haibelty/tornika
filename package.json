@@ -12,7 +12,7 @@
     "build": "tsc -b packages/protocol && pnpm --filter @tornika/web build && pnpm --filter @tornika/server build",
     "dev:worker": "pnpm --filter @tornika/server dev:worker",
     "typecheck": "tsc -b",
-    "lint": "eslint --max-warnings 0 .",
+    "lint": "NODE_OPTIONS=--max-old-space-size=4096 eslint --max-warnings 0 .",
     "format:check": "node scripts/prettier.ts --check",
     "format": "node scripts/prettier.ts --write",
     "test:related": "node scripts/gate.ts related",

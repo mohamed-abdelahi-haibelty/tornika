@@ -26,6 +26,30 @@ export function cardFaceSrc(rank: Rank, suit: Suit): string {
 
 export const CARD_BACK_SRC = "/cards/card_back.webp";
 
+/** Decoded card images, kept so the browser holds their bitmaps for the whole visit. */
+const decoded: HTMLImageElement[] = [];
+
+/**
+ * Decodes every card face and the back once, off the main thread, so a card that appears
+ * mid-animation (another player's showcase, a draw) never stalls a frame decoding it.
+ */
+export function predecodeCards(win: Window & typeof globalThis = window): void {
+  if (decoded.length > 0 || typeof win.Image !== "function") return;
+  const sources = [
+    CARD_BACK_SRC,
+    ...RANKS.flatMap((rank) => SUITS.map((suit) => cardFaceSrc(rank, suit))),
+  ];
+  for (const src of sources) {
+    const image = new win.Image();
+    image.decoding = "async";
+    image.src = src;
+    decoded.push(image);
+    image.decode().catch(() => {
+      // Offline or missing: the card decodes when it first shows, as before.
+    });
+  }
+}
+
 /** Card backs: the classic art and the shop's hue-tinted placeholders (`Deck-Backs`). */
 export const CARD_BACKS = ["classic", "midnight", "sage", "ember"] as const;
 export type CardBack = (typeof CARD_BACKS)[number];

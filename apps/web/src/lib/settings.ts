@@ -13,6 +13,8 @@ const settingsSchema = z.object({
   fourColourDeck: z.boolean(),
   /** `system` follows `prefers-reduced-motion`; the others override it. */
   motion: z.enum(["system", "reduced", "full"]),
+  /** "Vitesse des animations": Rapide runs every motion and dwell at × 0.6. */
+  animationSpeed: z.enum(["normal", "fast"]),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -23,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   haptics: true,
   fourColourDeck: false,
   motion: "system",
+  animationSpeed: "normal",
 };
 
 function read(): Settings {

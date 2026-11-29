@@ -159,6 +159,16 @@
     "apps/server/src/durable",
     "packages/protocol/src"
   ],
+  "tests/e2e/table-v2.spec.ts": [
+    "apps/web/src/screens/table",
+    "apps/web/src/features/table",
+    "apps/web/src/lib",
+    "apps/web/src/styles",
+    "apps/web/src/i18n",
+    "apps/server/src",
+    "packages/engine/src",
+    "packages/protocol/src"
+  ],
   "tests/e2e/table.spec.ts": [
     "apps/web/src/screens/table",
     "apps/web/src/features/table",

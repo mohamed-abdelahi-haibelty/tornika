@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { at, closeAll, has, play, seatPlayers, suitName, t } from "./table-driver.ts";
+import { cardOf } from "@tornika/engine";
+import { at, cardName, closeAll, has, play, seatPlayers, suitName, t } from "./table-driver.ts";
 import { aceChainPolicy, findPlan, journeyOnePolicy, longestAceChain } from "./script.ts";
 
 test.describe("playing at the table", () => {
@@ -30,29 +31,23 @@ test.describe("playing at the table", () => {
         if (has(step, "MisplayPenalized")) {
           // Everyone sees the misplay; the requirement stays that of the last valid card.
           const offender = at(players, step.action.seat);
-          const penalty = step.events.find((event) => event.type === "MisplayPenalized");
-          const count = String(penalty?.type === "MisplayPenalized" ? penalty.penalty : 1);
-          await expect(
-            offender.page.getByText(t(offender.locale).table.youPenalty.replace("{count}", count)),
-          ).toBeVisible();
           const watcher = at(players, (step.action.seat + 1) % 2);
-          await expect(
-            watcher.page.getByText(
-              t(watcher.locale)
-                .table.penalty.replace("{name}", offender.name)
-                .replace("{count}", count),
-            ),
-          ).toBeVisible();
+          // Both phones name the wrong card in a red caption before the penalty card.
+          for (const { page } of [offender, watcher]) {
+            await expect(page.locator('[data-caption-tone="error"]')).toBeVisible();
+          }
           for (const { page, locale } of players) {
             await expect(page.getByText(t(locale).table.misplay, { exact: true })).toBeVisible();
-            await expect(
-              page.getByText(
-                t(locale).table.required.replace(
-                  "{suit}",
-                  suitName(locale, step.before.requiredSuit),
-                ),
-              ),
-            ).toBeVisible();
+            // The badge names the card to follow, or the declared suit (R14.2).
+            const { requiredSuit, requiredRank, declaredBy } = step.before;
+            const badge =
+              declaredBy === null
+                ? t(locale).table.follow.replace(
+                    "{card}",
+                    cardName(locale, cardOf(requiredSuit, requiredRank)),
+                  )
+                : t(locale).table.required.replace("{suit}", suitName(locale, requiredSuit));
+            await expect(page.getByText(badge)).toBeVisible();
           }
         }
         const actor = at(players, step.action.seat);
@@ -67,8 +62,9 @@ test.describe("playing at the table", () => {
           ).toBeVisible();
         }
         if (has(step, "LastCardCalled")) {
+          // The ribbon and the tag on the avatar both say it; the tag stays.
           await expect(
-            other.page.getByText(otherText.lastCardCalled, { exact: true }),
+            other.page.getByText(otherText.lastCardCalled, { exact: true }).last(),
           ).toBeVisible();
         }
       });
@@ -77,7 +73,7 @@ test.describe("playing at the table", () => {
       for (const [seat, { page, locale }] of players.entries()) {
         const expected =
           seat === winner
-            ? t(locale).table.youWin
+            ? t(locale).table.victory
             : t(locale).table.wins.replace("{name}", players[winner]?.name ?? "");
         await expect(page.getByRole("heading", { name: expected, exact: true })).toBeVisible();
       }

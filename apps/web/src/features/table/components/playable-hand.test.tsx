@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fanStep, GESTURE, PlayableHand } from "./playable-hand";
+import { GESTURE, PlayableHand } from "./playable-hand";
 
 const CARDS = [
   { card: 0, label: "As Carreau" },
@@ -17,7 +17,6 @@ function Harness({ myTurn, onPlay }: { myTurn: boolean; onPlay: (card: number) =
       label="Your hand"
       lifted={lifted}
       myTurn={myTurn}
-      minSlice={44}
       onLift={setLifted}
       onPlay={onPlay}
     />
@@ -123,12 +122,50 @@ describe("PlayableHand", () => {
     for (const { label } of CARDS) expect(card(label).getAttribute("aria-label")).toBe(label);
   });
 
-  it("keeps a fan while each slice can stay at least the minimum, then becomes a strip", () => {
-    expect(fanStep(5, 44)).toBe(56);
-    // A table scaled to 0.78 needs 56.4 stage px per slice: the fan widens instead of
-    // switching to the strip.
-    expect(fanStep(5, 56.4)).toBeCloseTo(56.4);
-    expect(fanStep(7, 44)).toBeCloseTo(45.33, 1);
-    expect(fanStep(8, 44)).toBeNull();
+  it("fans up to 7 cards, sits 8–12 in one row and scrolls 13 or more", () => {
+    const hand = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        card: index,
+        label: `card ${String(index)}`,
+      }));
+    for (const [count, layout] of [
+      [7, "fan"],
+      [8, "row"],
+      [12, "row"],
+      [13, "strip"],
+    ] as const) {
+      const { container, unmount } = render(
+        <PlayableHand
+          cards={hand(count)}
+          label="Your hand"
+          lifted={null}
+          myTurn
+          onLift={vi.fn()}
+          onPlay={vi.fn()}
+        />,
+      );
+      expect(container.querySelector("[data-layout]")?.getAttribute("data-layout")).toBe(layout);
+      unmount();
+    }
+  });
+
+  it("rests lower and dimmed on someone else's turn, and its cards still lift", () => {
+    const onLift = vi.fn();
+    const { container } = render(
+      <PlayableHand
+        cards={CARDS}
+        label="Your hand"
+        lifted={null}
+        myTurn={false}
+        dimmed
+        onLift={onLift}
+        onPlay={vi.fn()}
+      />,
+    );
+    const group = container.querySelector("[data-layout]");
+    expect(group?.getAttribute("data-dimmed")).toBe("true");
+    expect(group?.className).toContain("opacity-50");
+    tap(card("2 Trèfle"));
+    expect(onLift).toHaveBeenCalledWith(14);
   });
 });

@@ -1,6 +1,6 @@
 {
   "app": {
-    "tagline": "Cards, voice and friends"
+    "tagline": "Cards, voice chat, friends"
   },
   "language": {
     "title": "Choose your language",
@@ -12,7 +12,7 @@
       "en": "English"
     },
     "descriptions": {
-      "ar": "Arabic · RTL",
+      "ar": "Arabic · right to left",
       "fr": "French",
       "en": "English"
     }
@@ -37,7 +37,7 @@
     "leaderboard": {
       "title": "Leaderboard",
       "emptyTitle": "The board is empty",
-      "emptyBody": "Finished matches will fill this week’s board."
+      "emptyBody": "Results will appear here after the first match of the week ends."
     },
     "shop": {
       "title": "Shop"
@@ -47,8 +47,8 @@
     }
   },
   "push": {
-    "inviteTitle": "{from} invites you to a table",
-    "inviteBody": "Tap to sit at {from}’s table · {mode}",
+    "inviteTitle": "{from} invited you to a table",
+    "inviteBody": "Tap to join {from}’s table · {mode}",
     "requestTitle": "New friend request",
     "requestBody": "{from} wants to be friends",
     "transferTitle": "You received coins",
@@ -56,8 +56,8 @@
     "notifications": "Notifications",
     "enable": "Enable notifications",
     "disable": "Disable notifications",
-    "on": "On",
-    "off": "Off",
+    "on": "Enabled",
+    "off": "Disabled",
     "installTitle": "Install first",
     "installBody": "On iPhone, notifications work only when {product} is on your Home Screen.",
     "install": "How to install",
@@ -74,14 +74,14 @@
   },
   "quick": {
     "find": "Find a match",
-    "stakeTier": "Stake tier",
+    "stakeTier": "Stake amount",
     "win": "Win +{amount}",
-    "rules": "30 seconds per turn. Friends are never seated as opponents.",
+    "rules": "30 seconds per turn. Friends are never matched against each other.",
     "searching": "Finding players…",
-    "waiting": "{count} of {total} seated",
+    "waiting": "{count} of {total} players joined",
     "offerTitle": "No match yet",
-    "offerBody": "Practise against bots while you wait? No stake, no XP. Bots are labelled as bots.",
-    "offerPlay": "Practise against bots",
+    "offerBody": "Want to practise against bots while you wait? No stakes or XP.",
+    "offerPlay": "Play a practice match",
     "keepWaiting": "Keep waiting",
     "practice": "Practice",
     "botName": "Bot {number}",
@@ -91,11 +91,11 @@
   },
   "pwa": {
     "androidTitle": "Install {product}",
-    "androidBody": "Opens like an app, straight to your tables.",
+    "androidBody": "Install the game for app-like access straight to your tables.",
     "later": "Not now",
     "install": "Install",
     "iosTitle": "Add {product} to your Home Screen",
-    "iosBody": "Install for invite notifications. Use the Safari tab when playing with voice.",
+    "iosBody": "Install the app to get invites. For voice chat, play in Safari.",
     "iosShare": "Tap Share in Safari",
     "iosAdd": "Choose “Add to Home Screen”",
     "iosOpen": "Open {product} from its icon",
@@ -111,7 +111,7 @@
   },
   "connection": {
     "offlineTitle": "You’re offline",
-    "offlineBody": "Tables need a connection. We’ll reconnect as soon as we can.",
+    "offlineBody": "You need an internet connection to play. We’ll try to reconnect automatically.",
     "lost": "No connection — your seat is held"
   },
   "common": {
@@ -121,7 +121,7 @@
   },
   "capacity": {
     "short": "Full today",
-    "title": "Tornika is full today",
+    "title": "Tornika is at capacity today",
     "retry": "Try again after midnight UTC."
   },
   "suspension": {
@@ -139,7 +139,7 @@
   "errors": {
     "screen": {
       "title": "Something went wrong",
-      "body": "Your coins and seat are safe. Try again in a moment.",
+      "body": "Your seat and coins are safe. Try again in a moment.",
       "retry": "Try again",
       "reference": "Reference {ref}"
     },
@@ -147,7 +147,7 @@
     "validation": "Check what you entered and try again.",
     "signIn": "Sign in to continue.",
     "forbidden": "You can’t do that.",
-    "notFound": "We couldn’t find that.",
+    "notFound": "We couldn’t find what you’re looking for.",
     "conflict": "That changed in the meantime. Refresh and try again.",
     "rateLimited": "Too many tries. Wait a moment and try again.",
     "tableClosed": "This table is closed",
@@ -168,9 +168,9 @@
     "bonusTitle": "Daily bonus",
     "bonusCollect": "Collect +{amount} · day {day}",
     "bonusClaimed": "Claimed · back tomorrow",
-    "rescueTitle": "Rescue coins",
+    "rescueTitle": "Emergency coins",
     "rescueCollect": "Collect +{amount}",
-    "rescueHint": "When you have under {amount}",
+    "rescueHint": "Available when your balance is below {amount}",
     "rescueClaimed": "Claimed · back tomorrow",
     "history": "History",
     "historyEmpty": "No coin movements yet.",
@@ -181,18 +181,18 @@
       "start_grant": "Starting coins",
       "daily_bonus": "Daily bonus",
       "rescue": "Rescue coins",
-      "stake_lock": "Stake at a table",
+      "stake_lock": "Stake reserved",
       "payout": "Paid out by a table",
-      "forfeit": "Forfeited stake",
-      "transfer": "Transfer with a friend",
+      "forfeit": "Stake forfeited",
+      "transfer": "Coin transfer",
       "purchase": "Shop purchase",
       "mission_reward": "Mission reward",
       "admin_correction": "Correction by support",
       "account_closure": "Account closed"
     },
     "greetingTitle": "{greeting}, {name}",
-    "greetingBonus": "Daily bonus · day {day} streak",
-    "greetingStreak": "Streak: day {day} of 7",
+    "greetingBonus": "Daily bonus · {day}-day streak",
+    "greetingStreak": "Streak: {day} of 7 days",
     "collect": "Collect"
   },
   "transfer": {
@@ -200,7 +200,7 @@
     "sendNamed": "Send coins to {name}",
     "sendTo": "Send coins to",
     "amount": "Amount",
-    "limit": "{min} to {max} per day, in steps of {step}. Sent today: {sent}",
+    "limit": "Send {min}–{max} per day in multiples of {step}. Sent today: {sent}",
     "continue": "Continue",
     "confirm": "Send {amount} to {name}?",
     "balanceAfter": "Your balance after: {amount}",
@@ -210,8 +210,8 @@
     "sent": "You sent {amount} coins to {name}.",
     "received": "{name} sent you {amount} coins",
     "refusal": "You can’t send coins yet",
-    "ageRequired": "You can send coins once your account is {days} days old.",
-    "matchesRequired": "You can send coins after {count} finished matches against other players. You have {played}.",
+    "ageRequired": "Your account must be at least {days} days old to send coins.",
+    "matchesRequired": "Finish {count} matches against real players to send coins. Completed: {played}.",
     "invalidAmount": "Enter 100 to 10,000 coins in steps of 100.",
     "progress": "Finished matches",
     "ok": "OK",
@@ -220,7 +220,7 @@
   "friends": {
     "notFriends": "You can only do this with friends.",
     "requests": "Requests",
-    "wantsToBeFriends": "wants to be friends",
+    "wantsToBeFriends": "wants to add you as a friend",
     "accept": "Accept",
     "decline": "Decline",
     "online": "Online",
@@ -238,11 +238,11 @@
     "search": "Search username",
     "sent": "Friend request sent.",
     "pending": "Request pending",
-    "alreadyFriend": "Friends",
+    "alreadyFriend": "Already friends",
     "myQr": "My QR code",
     "scanQr": "Scan a friend’s code",
     "stopScan": "Stop scanning",
-    "scanImage": "Scan an image",
+    "scanImage": "Scan a code from an image",
     "cameraUnavailable": "The camera is unavailable. You can scan an image.",
     "invalidQr": "That friend code is invalid or has expired.",
     "noMatches": "No matching username.",
@@ -267,11 +267,11 @@
     "signIn": {
       "button": "Sign in",
       "title": "Sign in to {product}",
-      "body": "Keep your coins, friends and progress on every phone.",
+      "body": "Keep your coins, friends, and progress across devices.",
       "google": "Continue with Google",
       "passkey": "Use a passkey",
       "create": "Create an account",
-      "note": "Your guest coins and progress move to your account.",
+      "note": "Your guest coins and progress will carry over to your account.",
       "privacy": "Privacy",
       "passkeyFailed": "The passkey didn’t work. Try again.",
       "googleFailed": "Google sign-in didn’t finish. Try again."
@@ -281,8 +281,8 @@
       "chooseTitle": "Choose your username",
       "username": "Username",
       "available": "Available",
-      "rules": "3 to 20 letters, digits or _.",
-      "passkeyNote": "Your account is protected by a passkey: Face ID, your fingerprint or your phone’s screen lock. No password to remember.",
+      "rules": "3–20 letters, numbers, or underscores (_).",
+      "passkeyNote": "Protect your account with Face ID, your fingerprint, or your screen lock. No password to remember.",
       "submit": "Create account",
       "save": "Save"
     },
@@ -290,7 +290,7 @@
       "edit": "Edit profile",
       "level": "Lv. {level}",
       "guestTitle": "Playing as a guest",
-      "guestBody": "Sign in to keep your progress on every phone."
+      "guestBody": "Sign in to keep your progress on all your phones."
     },
     "edit": {
       "title": "Edit profile",
@@ -309,7 +309,7 @@
     },
     "delete": {
       "title": "Delete your account?",
-      "body": "Your profile, friends and chats are removed and every device is signed out. This can’t be undone.",
+      "body": "Your profile, friends, and messages will be deleted, and you’ll be signed out everywhere. This can’t be undone.",
       "confirmLabel": "Type DELETE to confirm",
       "word": "DELETE",
       "submit": "Delete account",
@@ -341,7 +341,7 @@
           "why": "For your profile and leaderboards. Made anonymous if you delete your account."
         },
         "abuse": {
-          "what": "Scrambled IP address and device ID",
+          "what": "Obfuscated IP address and device ID",
           "why": "To stop fake accounts. Nobody can read them; deleted after 30 days."
         },
         "voice": {
@@ -350,7 +350,7 @@
         },
         "coins": {
           "what": "Coins",
-          "why": "Coins are play money. They cannot be bought, sold or cashed out."
+          "why": "Coins are virtual play money. They can’t be bought, sold, or cashed out."
         }
       },
       "delete": "You can delete your account at any time in Settings: your personal data is removed and every device is signed out."
@@ -372,10 +372,10 @@
     "items": {
       "back-classic": "Tornika classic",
       "back-midnight": "Midnight",
-      "back-sage": "Sage",
+      "back-sage": "Sage green",
       "back-ember": "Ember",
       "frame-copper": "Copper",
-      "frame-sage": "Sage",
+      "frame-sage": "Sage green",
       "frame-night": "Night",
       "frame-gold": "Gold"
     },
@@ -390,7 +390,7 @@
     "bought": "{item} is yours.",
     "equipNow": "Equip now",
     "soonTitle": "Coming soon",
-    "soonBody": "New tables and sticker packs arrive with their art.",
+    "soonBody": "Coming soon: new tables and illustrated sticker packs.",
     "signInTitle": "Sign in to shop",
     "signInBody": "Card backs and frames are bought with your coins."
   },
@@ -411,14 +411,14 @@
     "typing": "{name} is typing…",
     "reasons": {
       "abuse": "Abusive chat or voice",
-      "cheating": "Cheating or teaming up",
-      "offensive_name": "Offensive name or character",
+      "cheating": "Cheating or collusion",
+      "offensive_name": "Offensive username or character",
       "spam": "Spam",
       "other": "Something else"
     },
     "openPlayer": "Player options for {name}",
-    "muteForMe": "Mute for me",
-    "unmuteForMe": "Unmute for me",
+    "muteForMe": "Mute this player for me",
+    "unmuteForMe": "Unmute this player for me",
     "block": "Block",
     "unblock": "Unblock",
     "report": "Report",
@@ -437,13 +437,13 @@
   },
   "silent": {
     "title": "Silent mode",
-    "hint": "Hold or press Shift+Enter to silence incoming voice",
-    "enabled": "Silent mode on. Mic and game sounds are off.",
+    "hint": "Hold the button, or press Shift+Enter, to silence other voices",
+    "enabled": "Silent mode is on. Your mic and game audio are muted.",
     "fullyEnabled": "Silent mode on. Incoming voice is off too."
   },
   "voice": {
-    "unavailable": "Voice is unavailable. The game goes on.",
-    "title": "Voice",
+    "unavailable": "Voice chat isn’t available. You can keep playing.",
+    "title": "Voice chat",
     "connected": "Connected",
     "connecting": "Connecting voice…",
     "away": "Away",
@@ -457,9 +457,9 @@
     "mutePlayer": "Mute {name}",
     "unmutePlayer": "Unmute {name}",
     "retest": "Re-test mic",
-    "muteMe": "Mute me",
-    "unmuteMe": "Unmute me",
-    "resume": "Tap to resume voice",
+    "muteMe": "Mute my mic",
+    "unmuteMe": "Unmute my mic",
+    "resume": "Tap to resume voice chat",
     "onCall": "On a call",
     "resuming": "Resuming voice…",
     "blocked": "Your microphone is blocked",
@@ -468,14 +468,14 @@
   },
   "welcome": {
     "title": "Welcome",
-    "body": "Sign in to keep your coins, friends and progress on every phone, or play right away as a guest.",
+    "body": "Sign in to keep your coins, friends and progress on all your phones, or play right away as a guest.",
     "signIn": "Sign in",
     "guest": "Continue as a guest",
     "guestNote": "You can sign in later from your profile."
   },
   "character": {
     "title": "Choose your character",
-    "body": "Your face at every table. Friends see it next to your name.",
+    "body": "Your character appears beside your name at every table.",
     "expressions": "Expressions in play",
     "all": "All characters",
     "playAs": "Play as {name}",
@@ -490,10 +490,10 @@
     "guestName": "Guest · {name}",
     "newTable": "New table",
     "newTableHint": "Invite friends",
-    "join": "Join with code",
+    "join": "Join with a code",
     "joinHint": "6 letters or QR",
     "quickPlay": "Quick play",
-    "quickPlayHint": "Play strangers at your stake",
+    "quickPlayHint": "Play against others for a stake you choose",
     "comingSoon": "Coming soon",
     "backTitle": "Back to your table",
     "backTable": "{host}’s table · {mode}",
@@ -504,21 +504,21 @@
     "title": "New table",
     "step": "{step} / {total}",
     "oneVsOne": "You against one player",
-    "twoVsTwo": "Partners sit opposite",
+    "twoVsTwo": "Two teams of two; partners sit opposite",
     "next": "Next",
     "stakeTitle": "Stake",
     "friendly": "Friendly",
-    "staked": "Staked",
+    "staked": "With a stake",
     "stakedGuest": "Sign in to play for coins.",
     "create": "Create table",
     "stakeAmount": "Stake in coins",
     "multiples": "multiples of 100",
-    "stakeInvalid": "Enter a multiple of 100, from 100 to 1,000,000.",
+    "stakeInvalid": "Enter a stake from 100 to 1,000,000 in multiples of 100.",
     "needCoins": "You need {amount} coins for this stake.",
     "walletLink": "Wallet",
     "payoutOneVsOne": "The winner takes both stakes.",
-    "payoutTwoVsTwo": "Winners in 2v2 get their stake back plus one opponent’s.",
-    "locked": "{amount}, more than you have"
+    "payoutTwoVsTwo": "In 2v2, each winner gets back their stake plus one opponent’s.",
+    "locked": "{amount} coins · not enough balance"
   },
   "invite": {
     "title": "Invite to your table",
@@ -530,7 +530,7 @@
     "code": "Table code {code}"
   },
   "join": {
-    "title": "Join with code",
+    "title": "Join with a code",
     "code": "Table code",
     "submit": "Join"
   },
@@ -557,13 +557,13 @@
     "notReady": "Not ready",
     "imReady": "I’m ready",
     "start": "Start",
-    "startWaiting": "Start · waiting for players",
+    "startWaiting": "Waiting for players",
     "waitingHost": "Waiting for the host to start",
     "invitedBy": "{name} invited you",
     "mode": "Mode",
     "stake": "Stake",
     "sit": "Sit at the table",
-    "watch": "Just watch",
+    "watch": "Watch",
     "playingAs": "Playing as a guest · {name}",
     "full": "This table is full",
     "fullBody": "You can still watch the match.",
@@ -594,7 +594,7 @@
       "oneVsOne": "1v1",
       "twoVsTwo": "2v2"
     },
-    "yourTurn": "Your Turn",
+    "yourTurn": "Your turn",
     "turnOf": "{name}’s turn",
     "you": "You",
     "drawPile": "Draw pile: {count} cards",
@@ -604,16 +604,16 @@
     "drawThree": "Draw 3",
     "pass": "Pass",
     "liftedHint": "Tap again or drag to the pile",
-    "drewHint": "You drew — play or pass",
+    "drewHint": "Play a matching card or pass",
     "attackTitle": "Ace attack!",
-    "attackBody": "Counter with a live Ace or draw 3",
+    "attackBody": "Counter with an active Ace or draw 3 cards",
     "chooseSuit": "Choose a suit",
     "misplay": "Misplay",
     "penalty": "{name} draws {count}",
-    "required": "Required: {suit}",
+    "required": "Required suit: {suit}",
     "openPlay": "Any card",
-    "declaredBy": "declared by {name}",
-    "sleeps": "{name} sleeps",
+    "declaredBy": "chosen by {name}",
+    "sleeps": "{name} skips a turn",
     "lastCard": "Last card",
     "lastCardCalled": "Last card!",
     "stripCount": "{count} cards",
@@ -624,23 +624,23 @@
     "yourTeamWins": "Your team wins",
     "seats": "Players",
     "controls": "Game controls",
-    "youSleep": "You sleep",
+    "youSleep": "You skip your turn",
     "youPenalty": "You draw {count}",
-    "declaredByYou": "declared by you",
+    "declaredByYou": "chosen by you",
     "leave": "Leave",
     "leaveTitle": "Leave the table?",
     "leaveBody": "A bot will play your seat until the match ends.",
     "stay": "Stay at the table",
     "away": "Away",
-    "botPlaying": "Bot playing",
+    "botPlaying": "A bot is playing",
     "paused": "Paused",
-    "watching": "Watching",
+    "watching": "Watching the match",
     "spectatorCount": "{count, plural, one {# spectator} other {# spectators}}",
     "stopWatching": "Stop watching",
     "youAndPartnerWin": "You and {name} win",
     "lastCardWin": "{card} as the last card",
-    "goodGame": "Good game.",
-    "hands": "Hands",
+    "goodGame": "Good game!",
+    "hands": "Cards remaining",
     "playAgain": "Play again",
     "waitingOthers": "Waiting for the others…",
     "home": "Home",
@@ -661,19 +661,51 @@
       "counterOnYou": "The attack passes to you",
       "suit": "{name} chose {suit}",
       "youSuit": "You chose {suit}",
-      "draws": "{name} draws {count}",
-      "youDraw": "You draw {count}"
+      "draws": "{name} draws {count, plural, one {# card} other {# cards}}",
+      "youDraw": "You draw {count, plural, one {# card} other {# cards}}",
+      "played": "{name} played {card}",
+      "drawsOne": "{name} draws",
+      "recycled": "Draw pile empty · cards reshuffled",
+      "misplay": "{card} doesn’t go on {top} · draw 1",
+      "misplayOther": "{card} doesn’t go on {top} · {name} draws 1",
+      "misplayAttack": "{card} doesn’t stop the attack · draw 4",
+      "ko": "{name} drew 3 · turn lost",
+      "koYou": "You drew 3 · turn lost",
+      "openingAce": "The game opens on an Ace · {name} draws 3",
+      "sleepPlayAgain": "{name} skips a turn · you play again",
+      "sleepNext": "{name} skips a turn · {next} plays again",
+      "newSuit": "New suit: {suit}",
+      "pair": "Pair! · any card may follow"
     },
     "pot": "Pot",
     "leaveStakedTitle": "Leave and lose {amount}?",
-    "leaveStakedBody": "A bot will play your seat until the match ends. Your stake is forfeited.",
+    "leaveStakedBody": "A bot will finish the match for you. You’ll forfeit your stake.",
     "coinsWon": "You won {amount} coins",
-    "coinsLost": "You lost {amount} coins"
+    "coinsLost": "You lost {amount} coins",
+    "turnPlaying": "{name} is playing",
+    "thinking": "thinking",
+    "skipDeal": "Tap to skip the deal",
+    "status": {
+      "drawing": "draws a card"
+    },
+    "passBubble": "I pass",
+    "nothingToDraw": "No cards left to draw",
+    "unannounced": "Not announced! The card is lost · draw 1",
+    "unannouncedOther": "{name} didn’t announce it! The card is lost · {name} draws 1",
+    "follow": "Follow: {card}",
+    "attackBanner": "Attack!",
+    "counterBanner": "Counter!",
+    "ko": "K.O.",
+    "sleepCombo": "Skipped! ×{n}",
+    "keepSuit": "Keep {suit}",
+    "freeCard": "★ Any card allowed",
+    "victory": "Victory!",
+    "lossSubtitle": "{count, plural, one {You had # card left. Rematch?} other {You had # cards left. Rematch?}}"
   },
   "cards": {
-    "name": "{rank} {suit}",
+    "name": "{rank} of {suit}",
     "ranks": {
-      "0": "As",
+      "0": "Ace",
       "1": "2",
       "2": "3",
       "3": "4",
@@ -683,15 +715,15 @@
       "7": "8",
       "8": "9",
       "9": "10",
-      "10": "Valet",
-      "11": "Dame",
-      "12": "Roi"
+      "10": "Jack",
+      "11": "Queen",
+      "12": "King"
     },
     "suits": {
-      "0": "Carreau",
-      "1": "Trèfle",
-      "2": "Pique",
-      "3": "Cœur"
+      "0": "Diamonds",
+      "1": "Clubs",
+      "2": "Spades",
+      "3": "Hearts"
     }
   },
   "settings": {
@@ -706,11 +738,16 @@
       "system": "Like my phone",
       "reduced": "Reduced",
       "full": "Full"
+    },
+    "speed": "Animation speed",
+    "speedOptions": {
+      "normal": "Normal",
+      "fast": "Fast"
     }
   },
   "howto": {
     "title": "How to play",
-    "intro": "A fast card game for 2 or 4 players. Learn it in two minutes.",
+    "intro": "A fast card game for two or four players. Learn in two minutes.",
     "pages": {
       "0": "How to play",
       "1": "Special cards",
@@ -739,22 +776,22 @@
     "steps": {
       "1": {
         "title": "Match the top card",
-        "body": "The 5 of Carreau is on top. Play a Carreau, a 5, or any Valet."
+        "body": "The 5 of Diamonds is on top. Play any Diamond, any 5, or any Jack."
       },
       "2": {
         "title": "Lift, then play",
         "body": "Tap a card to lift it. Tap it again, press Play, or drag it to the pile. Nothing is played by accident."
       },
       "3": {
-        "title": "Valet changes the suit",
-        "body": "A Valet goes on anything. Then you pick the suit the next player must follow."
+        "title": "The Jack changes the suit",
+        "body": "A Jack can be played on any card. Then choose the suit to follow."
       },
       "4": {
         "title": "Ace attack",
         "body": "A live Ace attacks the next player. Counter with your own live Ace, or draw 3 and lose your turn."
       },
       "5": {
-        "title": "7 and 9 put the next player to sleep",
+        "title": "7 and 9 skip the next player",
         "body": "You played a 7, so Mika is skipped and your partner Seira plays next."
       },
       "6": {
@@ -763,13 +800,13 @@
       },
       "7": {
         "title": "Call your last card",
-        "body": "With one card left, tap Last card before you play it. Forget, and the card is lost and you draw 1."
+        "body": "When you have one card left, tap Last card before playing it. Otherwise, you lose it and draw one."
       }
     },
     "ready": {
       "title": "You’re ready",
-      "body": "Wrong cards are allowed but cost you a card — no hints, like a real table. The full rules are in Profile › How to play.",
-      "practice": "Practice against bots",
+      "body": "You can try any card, but an invalid play costs one extra card. No hints, just like at a real table. Find the rules under Profile › How to play.",
+      "practice": "Practise against bots",
       "home": "Go to Home"
     },
     "web": {
@@ -793,7 +830,8 @@
     "coins": "Coins are play money. They can’t be bought or cashed out.",
     "language": "Language",
     "howToPlay": "How to play",
-    "settings": "Settings"
+    "settings": "Settings",
+    "soundCredits": "Sound credits"
   },
   "progress": {
     "level": "Level {level}",
@@ -805,7 +843,7 @@
     "wins": "Wins",
     "winRate": "Win rate",
     "percent": "{rate}%",
-    "biggestPot": "Biggest pot",
+    "biggestPot": "Largest pot",
     "winsCount": "{wins} wins",
     "badgesTitle": "Badges",
     "achievementsTitle": "Achievements",
@@ -815,17 +853,17 @@
     "missionsScreen": "Missions & badges",
     "today": "Today",
     "todaysMissions": "Today’s missions",
-    "newInHours": "New missions in {hours} h",
-    "newInMinutes": "New missions in {minutes} min",
+    "newInHours": "New missions in {hours} hours",
+    "newInMinutes": "New missions in {minutes} minutes",
     "missionComplete": "Mission complete: {mission}",
-    "practiceNote": "Practice games against bots never count for missions or XP.",
-    "levelUp": "Level up",
+    "practiceNote": "Practice matches against bots don’t count toward missions or XP.",
+    "levelUp": "Level up!",
     "unlocked": "Unlocked: {item}",
     "unlockedBody": "Equip it from your profile or the shop.",
     "continue": "Continue",
     "badgeUnlocked": "Badge unlocked: {badge}",
     "missions": {
-      "valet_win": "Win with a Valet as the last card",
+      "valet_win": "Win with a Jack as your last card",
       "counter_ace": "Counter an Ace attack",
       "play_3": "Play 3 matches",
       "win_2": "Win 2 matches",
@@ -836,7 +874,7 @@
       "first_win": "First win",
       "wins_10": "10 wins",
       "wins_100": "100 wins",
-      "four_aces": "Survived 4 Aces",
+      "four_aces": "Survived four Aces",
       "big_table": "100,000 table",
       "streak_7": "7-day streak",
       "friends_10": "10 friends"
@@ -854,11 +892,11 @@
     "alltime": "All-time wins",
     "global": "Global",
     "friends": "Friends",
-    "weeklyHint": "Coins won · resets Monday",
+    "weeklyHint": "Coins won · resets every Monday",
     "alltimeHint": "Wins in finished matches",
     "you": "You",
     "yourRank": "Your rank",
-    "hiddenNote": "You are hidden from the leaderboards. Change it in Settings.",
+    "hiddenNote": "You’re hidden from leaderboards. You can change this in Settings.",
     "showMe": "Show me on leaderboards"
   }
 }
