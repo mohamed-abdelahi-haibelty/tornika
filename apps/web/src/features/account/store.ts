@@ -11,6 +11,7 @@ import {
 } from "@tornika/protocol";
 import { z } from "zod";
 import { create } from "zustand";
+import { chooseCharacter, currentGuest } from "@/lib/guest";
 import { useI18n } from "@/lib/i18n-store";
 import { storeLocale } from "@/lib/locale";
 import { ensureSession } from "@/lib/session";
@@ -74,6 +75,8 @@ export async function loadAccount(): Promise<AccountMe | null> {
     useAccount.setState({ loaded: true });
     return useAccount.getState().me;
   }
+  // An installed app can inherit the session cookie without its local device identity.
+  if (me?.guest === false && currentGuest() === null) chooseCharacter("yuki");
   useAccount.setState({ me, loaded: true, suspension });
   if (me !== null && !me.guest && me.language !== useI18n.getState().locale) {
     storeLocale(me.language);

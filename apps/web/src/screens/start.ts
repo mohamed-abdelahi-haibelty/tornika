@@ -42,7 +42,7 @@ export function goHome(): void {
 
 /**
  * After the language is known: an invite link opens its table (whose guest-name view
- * also asks the character); otherwise Home or the character picker.
+ * also asks the character); otherwise Home or Welcome.
  */
 export function continueLaunch(): void {
   if (!useI18n.getState().confirmed) {
@@ -98,6 +98,8 @@ export async function startApp(): Promise<void> {
   }
   // Back from a Google link that belongs to another account: sign in to that one.
   if (await resumeGoogleSignIn().catch(() => false)) return;
+  // Show the first screen while the account loads. Welcome advances if the session
+  // restores a signed-in account with a device identity.
   continueLaunch();
   const me = await loadAccount();
   // A new Google account picks its public username next (Interpretation 18).

@@ -7,7 +7,7 @@ import { Wordmark } from "@/components/wordmark";
 import { useAccount } from "@/features/account/store";
 import { useNavigator } from "./navigator";
 import { openSignIn } from "./account/open-sign-in";
-import { goHome } from "./start";
+import { homeScreen } from "./start";
 
 /**
  * First launch, after the language: sign in to an account, or continue as a guest (the
@@ -18,7 +18,9 @@ export function WelcomeScreen() {
   const push = useNavigator((state) => state.push);
   const signedIn = useAccount((state) => state.me !== null && !state.me.guest);
   useEffect(() => {
-    if (signedIn) goHome();
+    if (!signedIn) return;
+    const destination = homeScreen();
+    if (destination.name === "home") useNavigator.getState().reset(destination);
   }, [signedIn]);
 
   return (
