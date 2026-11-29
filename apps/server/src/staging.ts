@@ -5,7 +5,6 @@
  */
 import { worker } from "./index";
 import { handleLoad } from "./lab/load-routes";
-import { handleMonitoringProbe } from "./lab/monitoring-probe";
 import { handleLabRequest } from "./lab/routes";
 
 import { LabRoomDO as LabRoomObject } from "./lab/lab-room-do";
@@ -22,7 +21,6 @@ export default monitorWorker<Cloudflare.StagingEnv>({
 
   async fetch(request, env, ctx): Promise<Response> {
     return (
-      (await handleMonitoringProbe(request, env)) ??
       (await handleLoad(request, env)) ??
       (await handleLabRequest(request, env)) ??
       worker.fetch(request, env, ctx)

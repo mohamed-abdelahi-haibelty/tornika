@@ -18,11 +18,16 @@ to send. Scheduled work and Durable Objects use the SDK directly. Ten baseline
 staging version requests took 0–2 ms of CPU. Five captured requests after the
 change took 0–2 ms, following a direct-wrapper sample that reached 14 ms.
 The optimized staging bundle uploaded at 686.47 KiB gzip with a 167 ms startup.
+A prior uninstrumented staging deploy recorded 116 ms startup.
 
 The browser installs its error hooks before rendering and loads the SDK only when
 it has an error to send or replay to start. Five percent of tab sessions are eligible
 for error replay. Replay uses a same-origin compression worker under the existing
-Content Security Policy. Error events use deduplication without sampling.
+Content Security Policy. Error events use deduplication without sampling. With
+monitoring active, staging Lighthouse scored 98 for Home and 99 for invite entry.
+Total blocking time fell from 460 to 158 ms on Home and from 305 to 148 ms at the
+invite entry. The launch watchdog allows 10 seconds and waits past Welcome when a
+signed-in session restores, so a stalled route remains visible.
 
 ## 2026-11-28 — Precache the static export and schedule restarts around matches
 

@@ -15,6 +15,7 @@
 - Better Auth: anonymous guests, Google, passkeys (no password sign-in: scrypt does not fit
   the free plan's 10 ms CPU, see [decisions](decisions.md))
 - Cloudflare Realtime SFU for voice, behind a `VoiceTransport` interface
+- Sentry Developer in the EU for error monitoring and masked browser replays
 - Serwist service worker; Web Push with VAPID sent directly from the Worker
 - Vitest, fast-check, `@cloudflare/vitest-plugin`, Testing Library, Playwright, Lighthouse CI, axe
 
@@ -27,6 +28,7 @@
 | TypeScript       | 6.0.3                                                                   |
 | Next.js          | 16.4.6                                                                  |
 | React, React DOM | 19.3.1                                                                  |
+| Sentry SDKs      | React, Replay and Cloudflare 11.20.0, CLI 3.8.2                         |
 | Wrangler         | 4.168.0 (workerd 1.20261123.1), compatibility date 2026-11-23           |
 | ESLint           | 9.39.5, with typescript-eslint 8.74.0 and eslint-config-next 16.4.6     |
 | Prettier         | 3.10.1                                                                  |
