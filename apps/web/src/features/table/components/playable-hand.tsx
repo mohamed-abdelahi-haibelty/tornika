@@ -4,6 +4,7 @@ import { type PointerEvent as ReactPointerEvent, useRef, useState } from "react"
 import { cn } from "@/lib/utils";
 import { cardFace } from "../deck";
 import { Card } from "./card";
+import { HAND_TOP, handGeometry, type HandSlot } from "../table-geometry";
 
 /**
  * Gesture thresholds (game-ux: card interactions; R14.6). A drag must clearly travel
@@ -21,11 +22,6 @@ export const GESTURE = {
   longPressMs: 450,
 } as const;
 
-/** Fan geometry on the 390-wide stage (px): card width, widest step, tilt per step, arc. */
-const FAN = { stage: 390, edge: 16, cardWidth: 86, step: 56, tilt: 5.5, top: 14, arc: 2.25 };
-/** Strip cards are 72 px wide. */
-const STRIP_CARD = 72;
-
 export interface HandEntry {
   card: number;
   /** The card's name ("Valet Cœur"); never a hint about legality. */
@@ -39,8 +35,11 @@ interface PlayableHandProps {
   label: string;
   lifted: number | null;
   myTurn: boolean;
-  /** The smallest visible slice per card, in stage px, so each hit area stays ≥ 44 pt. */
-  minSlice: number;
+  /**
+   * Someone else's turn: the hand rests 14 px lower at half opacity (task 047, turn
+   * signalling). Its cards still lift, so you can look and sort.
+   */
+  dimmed?: boolean;
   onLift: (card: number | null) => void;
   onPlay: (card: number) => void;
   /**
@@ -49,15 +48,6 @@ interface PlayableHandProps {
    */
   revealDelays?: readonly number[] | undefined;
   className?: string;
-}
-
-/** The fan step for `count` cards, or `null` when the fan cannot keep `minSlice` per card. */
-export function fanStep(count: number, minSlice: number): number | null {
-  if (count <= 1) return FAN.step;
-  // The design's step, widened when the table is scaled down so each slice keeps `minSlice`.
-  const wanted = Math.max(FAN.step, minSlice);
-  const step = Math.min(wanted, (FAN.stage - 2 * FAN.edge - FAN.cardWidth) / (count - 1));
-  return step >= minSlice ? step : null;
 }
 
 interface Press {
@@ -77,15 +67,15 @@ interface Press {
  * Your hand with its gestures: tap to lift, tap the lifted card again to play, drag it
  * up past a threshold (or flick it) to play, release anywhere else to spring back, hold
  * to enlarge. An unlifted card never plays from a single tap, and when it is not your
- * turn the hand only lifts. The fan compresses as the hand grows; once a slice would be
- * too small to hit, the hand becomes a horizontal strip.
+ * turn the hand only lifts. 1–7 cards fan, 8–12 sit in one row, 13+ scroll in a strip
+ * (`table-geometry`).
  */
 export function PlayableHand({
   cards,
   label,
   lifted,
   myTurn,
-  minSlice,
+  dimmed = false,
   onLift,
   onPlay,
   revealDelays,
@@ -94,7 +84,8 @@ export function PlayableHand({
   const press = useRef<Press | null>(null);
   const [drag, setDrag] = useState<{ card: number; dx: number; dy: number } | null>(null);
   const [inspect, setInspect] = useState<number | null>(null);
-  const step = fanStep(cards.length, minSlice);
+  const geometry = handGeometry(cards.length);
+  const strip = geometry.layout === "strip";
 
   const tapCard = (card: number) => {
     if (lifted !== card) {
@@ -177,13 +168,7 @@ export function PlayableHand({
     },
   });
 
-  const renderCard = (
-    entry: HandEntry,
-    index: number,
-    style: React.CSSProperties,
-    strip: boolean,
-    tilt = 0,
-  ) => {
+  const renderCard = (entry: HandEntry, index: number, slot: HandSlot) => {
     const { rank, suit } = cardFace(entry.card);
     const reveal = revealDelays?.[index];
     const dragging = drag?.card === entry.card;
@@ -196,15 +181,19 @@ export function PlayableHand({
         data-card={entry.card}
         {...handlers(entry.card)}
         className={cn(
-          "rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-copper",
-          strip ? "relative shrink-0 touch-pan-x" : "absolute origin-[50%_110%] touch-none",
+          "absolute origin-[50%_110%] rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-copper",
+          strip ? "touch-pan-x" : "touch-none",
           dragging && "z-50",
         )}
         style={{
-          ...style,
+          left: `${String(slot.x)}px`,
+          top: `${String(slot.y - HAND_TOP)}px`,
+          width: `${String(slot.width)}px`,
+          height: `${String(slot.height)}px`,
+          zIndex: dragging ? undefined : index + 1,
           transform: [
             dragging ? `translate(${String(drag.dx)}px, ${String(drag.dy)}px)` : "",
-            tilt === 0 ? "" : `rotate(${String(tilt)}deg)`,
+            slot.rotate === 0 ? "" : `rotate(${String(slot.rotate)}deg)`,
           ].join(" "),
         }}
       >
@@ -212,7 +201,7 @@ export function PlayableHand({
           rank={rank}
           suit={suit}
           label=""
-          size={strip ? "strip" : "hand"}
+          size="fill"
           state={lifted === entry.card ? "lifted" : entry.fresh === true ? "new" : "normal"}
           {...(reveal !== undefined && {
             className: "tk-anim tk-reveal",
@@ -228,40 +217,43 @@ export function PlayableHand({
 
   const inspected = inspect === null ? null : cardFace(inspect);
 
+  const cardsLayer = geometry.slots.map((slot, index) => {
+    const entry = cards[index];
+    return entry === undefined ? null : renderCard(entry, index, slot);
+  });
+
   return (
     <div
       role="group"
       aria-label={label}
       dir="ltr"
-      data-layout={step === null ? "strip" : "fan"}
-      className={cn("relative select-none", className)}
+      data-layout={geometry.layout}
+      data-dimmed={dimmed}
+      className={cn(
+        "relative transition-[opacity,translate] duration-300 select-none",
+        dimmed && "translate-y-3.5 opacity-50",
+        className,
+      )}
     >
-      {step === null ? (
-        <div className="flex h-full items-start overflow-x-auto px-3 pt-8 [scrollbar-width:none]">
-          {cards.map((entry, index) =>
-            renderCard(
-              entry,
-              index,
-              index === 0 ? {} : { marginLeft: `${String(Math.max(minSlice, 44) - STRIP_CARD)}px` },
-              true,
-            ),
-          )}
-        </div>
+      {strip ? (
+        // 13+ cards scroll sideways, with edge fades; focusable for keyboard scrolling.
+        <>
+          <div
+            tabIndex={0}
+            className="absolute inset-0 overflow-x-auto overflow-y-hidden outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-copper"
+          >
+            <div
+              className="relative h-full"
+              style={{ width: `${String(geometry.contentWidth)}px` }}
+            >
+              {cardsLayer}
+            </div>
+          </div>
+          <span className="pointer-events-none absolute inset-y-0 left-0 z-60 w-8 bg-linear-to-r from-background to-transparent" />
+          <span className="pointer-events-none absolute inset-y-0 right-0 z-60 w-8 bg-linear-to-l from-background to-transparent" />
+        </>
       ) : (
-        cards.map((entry, index) => {
-          const offset = index - (cards.length - 1) / 2;
-          return renderCard(
-            entry,
-            index,
-            {
-              left: `calc(50% + ${String(offset * step - FAN.cardWidth / 2)}px)`,
-              top: `${String(FAN.top + FAN.arc * offset * offset)}px`,
-              zIndex: index + 1,
-            },
-            false,
-            offset * FAN.tilt * (step / FAN.step),
-          );
-        })
+        cardsLayer
       )}
       {inspected !== null && (
         <div

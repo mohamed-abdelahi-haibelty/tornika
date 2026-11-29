@@ -7,27 +7,29 @@ import { Card } from "@/features/table/components/card";
 import { type Mode, type SeatPosition, seatPosition } from "@/features/table/seats";
 import { DEAL, DEAL_TOTAL_MS, dealFlights } from "@/features/table/deal-timeline";
 import type { Seat } from "@/features/table/store";
+import { DISCARD_CARD, DRAW_CARD, pileCentre, pilePlaces } from "@/features/table/table-geometry";
 import { cn } from "@/lib/utils";
 
-/** Points on the 390 × 844 table stage (px), from the table layout in ui-context. */
+/** Points on the 390 × 844 table stage (px), from the v2 layout (`table-geometry`, 1v1). */
 interface Point {
   x: number;
   y: number;
 }
+const PILES = pilePlaces("1v1");
 export const STAGE_POINT = {
-  drawPile: { x: 140, y: 356 },
-  pileTop: { x: 233, y: 367 },
-  centre: { x: 195, y: 368 },
+  drawPile: pileCentre(PILES.draw, DRAW_CARD),
+  pileTop: pileCentre(PILES.discard, DISCARD_CARD),
+  centre: { x: 195, y: 364 },
 } as const;
 /** Each seat's avatar centre. */
 const AVATAR: Record<SeatPosition, Point> = {
-  bottom: { x: 46, y: 716 },
-  top: { x: 140, y: 130 },
+  bottom: { x: 36, y: 748 },
+  top: { x: 52, y: 140 },
   left: { x: 58, y: 291 },
   right: { x: 332, y: 291 },
 };
 /** Where cards travel to and from for each seat (your hand for the bottom seat). */
-const CARDS: Record<SeatPosition, Point> = { ...AVATAR, bottom: { x: 195, y: 600 } };
+const CARDS: Record<SeatPosition, Point> = { ...AVATAR, bottom: { x: 195, y: 624 } };
 
 /** Offset from the pile's top card to where a card played from `position` starts. */
 export function landFrom(position: SeatPosition): Point {
@@ -310,6 +312,10 @@ export function AnimationLayer({
       case "play":
       case "misplay":
       case "suit":
+      case "pass":
+      case "ko":
+      case "lastCard":
+      case "recycle":
         return null;
     }
   };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DURATION } from "./animation-queue";
+import { DWELL } from "./animation-queue";
 import { DEAL, dealFlights, dealArrivals } from "./deal-timeline";
 
 describe("deal timeline", () => {
@@ -22,7 +22,7 @@ describe("deal timeline", () => {
   it("lands the last card exactly when the deal animation ends", () => {
     const flights = dealFlights("1v1", 0);
     const last = flights.at(-1);
-    expect(last === undefined ? 0 : last.start + DEAL.flightMs).toBe(DURATION.deal);
+    expect(last === undefined ? 0 : last.start + DEAL.flightMs).toBe(DWELL.deal);
   });
 
   it("gives each seat its five arrival times in order", () => {

@@ -16,6 +16,14 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/features/table/components/card";
 import { Pile } from "@/features/table/components/pile";
 import { PlayableHand } from "@/features/table/components/playable-hand";
+import {
+  DISCARD_CARD,
+  DRAW_CARD,
+  MAX_ROW,
+  type PilePlace,
+  pileCentre,
+  pilePlaces,
+} from "@/features/table/table-geometry";
 import { SilentButton } from "./silent-button";
 import { PlayerCardTrigger } from "./player-card";
 import { ChatButton } from "./chat-sheet";
@@ -52,13 +60,11 @@ import { haptic } from "@/lib/haptics";
 import { useMotion } from "@/lib/use-motion";
 import { cn } from "@/lib/utils";
 
-/** The smallest hit slice per card on screen (accessibility: 44 pt). */
-const MIN_HIT_PX = 44;
 const SUIT_KEYS = ["0", "1", "2", "3"] as const;
 
 /** Where each seat's block sits on the stage (physical: the table never mirrors). */
 export const SEAT_PLACE: Record<Exclude<SeatPosition, "bottom">, string> = {
-  top: "top-23.5 left-1/2 -translate-x-1/2 flex-row items-start",
+  top: "top-26.5 inset-x-4.5 flex-row items-center",
   left: "top-64 left-0.5 w-28 flex-col items-center",
   right: "top-64 right-0.5 w-28 flex-col items-center",
 };
@@ -142,10 +148,14 @@ export function GameView({
 
   const requestPlay = (card: number) => {
     if (!myTurn || busy) return;
-    // A Valet names a suit (R4.1), and so may a card of the top card's rank other than 7
-    // or 9 (R6.1); a last card wins, so it names none (R4.4).
-    // The protocol schema bounds the rank to the engine's 0–12.
-    const requirement = { requiredRank: view.requiredRank as EngineRank };
+    // A Valet names a suit (R4.1), and so may a card of the top card's rank other than a
+    // 7, 9 or Ace (R6.1, R6.3) unless the card is free (R15.4); a last card names none
+    // (R11.1). The protocol schema bounds the rank to the engine's 0–12.
+    const requirement = {
+      requiredRank: view.requiredRank as EngineRank,
+      openPlay: view.openPlay,
+      pendingAttack: view.pendingAttack,
+    };
     if (mayDeclareSuit(requirement, card, view.hand?.length ?? 0)) {
       setPicking(card);
       return;
@@ -204,6 +214,10 @@ export function GameView({
       ? undefined
       : dealArrivals(mode, view.dealerSeat, seat).map((at) => dealJob.delay + at);
   const activeSeat = view.winner === null ? view.turnSeat : null;
+  const piles = pilePlaces(mode);
+  const discardCentre = pileCentre(piles.discard, DISCARD_CARD);
+  /** The suit badge sits centred under the discard. */
+  const badgeTop = piles.discard.y + DISCARD_CARD.height * piles.discard.scale + 13;
   const team = (seat: Seat) =>
     mode === "1v1" ? "neutral" : sameTeam(seat, viewer ?? 0) ? "a" : "b";
 
@@ -446,8 +460,8 @@ export function GameView({
           </Button>
         </header>
 
-        <div className="absolute inset-x-1.5 top-47.5 h-85 rounded-table border border-line bg-background-2/40" />
-        <div className="absolute inset-x-23.75 top-53.5 h-74 rounded-2xl bg-background/60 shadow-card" />
+        <div className="absolute inset-x-2 top-51 h-84 rounded-table border border-line bg-background-2/40" />
+        <div className="absolute inset-x-9.5 top-57 h-72 rounded-table border border-line bg-background/60 shadow-card" />
 
         {paused && (
           <div className="absolute inset-x-2.5 top-24.25 z-20 rounded-xl bg-background shadow-card">
@@ -477,7 +491,7 @@ export function GameView({
                 <span
                   className={cn(
                     "flex flex-col gap-1.5",
-                    position === "top" ? "items-start pt-2" : "items-center",
+                    position === "top" ? "items-start" : "items-center",
                   )}
                 >
                   <span dir="auto" className="max-w-28 truncate text-body-lg font-bold">
@@ -489,13 +503,25 @@ export function GameView({
                       <QuickTurnClock deadline={deadline} />
                     </span>
                   )}
-                  <CardBacks
-                    back={seatBack(lobby, seat)}
-                    count={count}
-                    size={position === "top" ? "seat-top" : "seat-side"}
-                    revealDelays={revealOf(seat)}
-                  />
+                  {position !== "top" && (
+                    <CardBacks
+                      back={seatBack(lobby, seat)}
+                      count={count}
+                      size="seat-side"
+                      revealDelays={revealOf(seat)}
+                    />
+                  )}
                 </span>
+                {position === "top" && (
+                  <span className="ms-auto">
+                    <CardBacks
+                      back={seatBack(lobby, seat)}
+                      count={count}
+                      size="seat-top"
+                      revealDelays={revealOf(seat)}
+                    />
+                  </span>
+                )}
               </div>
             );
           })}
@@ -504,8 +530,12 @@ export function GameView({
         <p
           key={`turn-${String(view.turnSeat)}`}
           className={cn(
-            "tk-anim tk-nudge absolute top-56.5 left-1/2 flex h-9 -translate-x-1/2 items-center gap-2 rounded-lg border bg-background/95 px-3.5 text-title whitespace-nowrap",
-            myTurn ? "border-copper shadow-glow-copper" : "border-line-2",
+            "tk-anim tk-nudge absolute top-54 left-1/2 z-30 flex h-10 -translate-x-1/2 items-center gap-2 rounded-full border bg-background/95 ps-2.5 pe-4.5 text-title whitespace-nowrap",
+            winnerText !== null
+              ? "border-line-2"
+              : myTurn
+                ? "border-copper shadow-glow-copper"
+                : "border-team-b/60 text-ink",
           )}
           style={{ "--dur": "var(--duration-turn)" } as CSSProperties}
         >
@@ -526,9 +556,10 @@ export function GameView({
                 alt=""
                 width={256}
                 height={256}
-                className="size-6 rounded-full"
+                className="size-6.5 rounded-full"
               />
-              <span dir="auto">{t("table.turnOf", { name: nameOf(view.turnSeat) })}</span>
+              <span dir="auto">{t("table.turnPlaying", { name: nameOf(view.turnSeat) })}</span>
+              <TurnDots />
             </>
           )}
         </p>
@@ -539,46 +570,54 @@ export function GameView({
           className="absolute top-67 left-23.75 size-50"
         />
 
-        <div className="absolute top-75 left-25.75">
-          <Pile
-            drawCount={view.drawPileCount}
-            drawLabel={t("table.drawPile", { count: view.drawPileCount })}
-            discard={pileCards}
-            {...(land !== undefined && { land })}
-          />
-          {viewer !== null && (
-            <>
-              <button
-                type="button"
-                aria-label={t("table.draw")}
-                disabled={!myTurn || view.drewThisTurn || busy}
-                onClick={() => {
-                  sendGameAction({ type: "Draw" });
-                }}
-                className="absolute top-1.5 left-0.5 h-26 w-17.5 rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-copper"
-              />
-              <button
-                type="button"
-                aria-label={t("table.discard", { card: cardLabel(view.topCard) })}
-                onClick={() => {
-                  if (lifted !== null) requestPlay(lifted);
-                }}
-                className="absolute top-0 left-18 h-34 w-28 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-copper"
-              />
-            </>
-          )}
-          {misplay !== undefined && (
-            <Badge variant="red" className="absolute -top-4 left-28 bg-background">
-              {t("table.misplay")}
-            </Badge>
-          )}
-        </div>
+        <Pile
+          mode={mode}
+          drawCount={view.drawPileCount}
+          drawLabel={t("table.drawPile", { count: view.drawPileCount })}
+          discard={pileCards}
+          {...(land !== undefined && { land })}
+        />
+        {viewer !== null && (
+          <>
+            <button
+              type="button"
+              aria-label={t("table.draw")}
+              disabled={!myTurn || view.drewThisTurn || busy}
+              onClick={() => {
+                sendGameAction({ type: "Draw" });
+              }}
+              className="absolute rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-copper"
+              style={boxStyle(piles.draw, DRAW_CARD)}
+            />
+            <button
+              type="button"
+              aria-label={t("table.discard", { card: cardLabel(view.topCard) })}
+              onClick={() => {
+                if (lifted !== null) requestPlay(lifted);
+              }}
+              className="absolute rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-copper"
+              style={boxStyle(piles.discard, DISCARD_CARD)}
+            />
+          </>
+        )}
+        {misplay !== undefined && (
+          <Badge
+            variant="red"
+            className="absolute z-10 -translate-x-1/2 bg-background"
+            style={{
+              left: `${String(discardCentre.x)}px`,
+              top: `${String(piles.discard.y - 14)}px`,
+            }}
+          >
+            {t("table.misplay")}
+          </Badge>
+        )}
 
         {caption !== null && (
           <p
             role="status"
             className={cn(
-              "absolute top-110 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border bg-background/95 px-3 py-0.5 text-small whitespace-nowrap",
+              "absolute top-125 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border bg-background/95 px-3 py-0.5 text-small whitespace-nowrap",
               caption.tone === "red" ? "border-red/60 text-red-text" : "border-line-2 text-ink",
             )}
           >
@@ -592,14 +631,17 @@ export function GameView({
             amount={pot}
             label={t("table.pot")}
             locale={locale}
-            className="absolute top-125.5 left-1/2 -translate-x-1/2"
+            className="absolute top-54 left-5"
           />
         )}
 
-        <div className={cn("absolute top-117 left-1/2 -translate-x-1/2", attackOnMe && "hidden")}>
+        <div
+          className={cn("absolute -translate-x-1/2", attackOnMe && "hidden")}
+          style={{ left: `${String(discardCentre.x)}px`, top: `${String(badgeTop)}px` }}
+        >
           {view.openPlay ? (
             // R6.4: after a 7 or 9 on a 7 or 9, any card may follow.
-            <p className="inline-flex h-8 items-center rounded-full border border-copper/60 bg-background/95 px-3.5 text-body whitespace-nowrap text-copper-text">
+            <p className="inline-flex h-8.5 items-center rounded-full border border-copper/60 bg-background/95 px-3.5 text-body-lg whitespace-nowrap text-copper-text">
               {t("table.openPlay")}
             </p>
           ) : (
@@ -655,11 +697,11 @@ export function GameView({
             label={t("table.hand")}
             lifted={lifted}
             myTurn={myTurn && !busy}
-            minSlice={MIN_HIT_PX / Math.max(stage.scale, 0.1)}
+            dimmed={view.winner === null && !myTurn}
             onLift={lift}
             onPlay={requestPlay}
             revealDelays={revealOf(viewer)}
-            className="absolute inset-x-0 top-133 h-37"
+            className="absolute inset-x-0 top-137 h-43"
           />
         )}
 
@@ -672,7 +714,7 @@ export function GameView({
               name: seated(lobby, 0).name,
               count: view.handCounts[0] ?? 0,
             })}
-            className="absolute inset-x-3.5 top-171 flex h-16 items-center gap-3"
+            className="absolute inset-x-3.5 top-181.5 flex h-11 items-center gap-3"
           >
             {seatAvatar(0, "me")}
             <span dir="auto" className="text-body-lg font-bold">
@@ -691,7 +733,7 @@ export function GameView({
           <div
             data-seat={viewer}
             data-position="bottom"
-            className="absolute inset-x-3.5 top-171 flex h-16 items-center gap-3"
+            className="absolute inset-x-3.5 top-181.5 flex h-11 items-center gap-3"
           >
             {seatAvatar(viewer, "me")}
             <span className="flex flex-col">
@@ -701,7 +743,7 @@ export function GameView({
               {activeSeat === viewer && deadline !== null && <QuickTurnClock deadline={deadline} />}
             </span>
             <span dir="auto" className="ms-auto text-small text-ink-2">
-              {hand.length > 7 ? (
+              {hand.length > MAX_ROW ? (
                 <span className="num">{t("table.stripCount", { count: hand.length })} ⟷</span>
               ) : (
                 hint
@@ -731,7 +773,7 @@ export function GameView({
 
         <nav
           aria-label={t("table.controls")}
-          className="absolute inset-x-2 top-188.5 flex h-13.5 items-center justify-end rounded-xl border border-line bg-surface/80 px-1.5"
+          className="absolute inset-x-2 top-194.5 flex h-14 items-center justify-end rounded-xl border border-line bg-surface/80 px-1.5"
         >
           {viewer !== null && <VoiceButton />}
           <div className="me-auto">
@@ -822,4 +864,25 @@ function SeatMove({ move, label }: { move: SeatAction; label: string }) {
       <span dir="auto">{label}</span>
     </span>
   );
+}
+
+/** Three dots that pulse one after another beside "‹name› is playing". */
+function TurnDots() {
+  return (
+    <span aria-hidden className="tk-dots inline-flex gap-1">
+      <i className="size-1.5 rounded-full bg-current" />
+      <i className="size-1.5 rounded-full bg-current" />
+      <i className="size-1.5 rounded-full bg-current" />
+    </span>
+  );
+}
+
+/** A button covering a pile card at its place on the stage. */
+function boxStyle(place: PilePlace, card: { width: number; height: number }): CSSProperties {
+  return {
+    left: `${String(place.x)}px`,
+    top: `${String(place.y)}px`,
+    width: `${String(card.width * place.scale)}px`,
+    height: `${String(card.height * place.scale)}px`,
+  };
 }

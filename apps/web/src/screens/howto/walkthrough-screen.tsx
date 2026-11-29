@@ -29,6 +29,7 @@ import { directionOf } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { CardBacks } from "../table/seat-parts";
 import { SEAT_PLACE } from "../table/game-view";
+import { DISCARD_CARD, pileCentre, pilePlaces } from "@/features/table/table-geometry";
 import { goHome } from "../start";
 
 const SUIT_KEYS = ["0", "1", "2", "3"] as const;
@@ -227,8 +228,8 @@ export function WalkthroughScreen({ start = 0 }: { start?: number }) {
           </Badge>
         </header>
 
-        <div className="absolute inset-x-1.5 top-47.5 h-85 rounded-table border border-line bg-background-2/40" />
-        <div className="absolute inset-x-23.75 top-53.5 h-74 rounded-2xl bg-background/60 shadow-card" />
+        <div className="absolute inset-x-2 top-51 h-84 rounded-table border border-line bg-background-2/40" />
+        <div className="absolute inset-x-9.5 top-57 h-72 rounded-table border border-line bg-background/60 shadow-card" />
 
         {seatsOf(mode).map((s) => {
           const seat = s;
@@ -270,7 +271,7 @@ export function WalkthroughScreen({ start = 0 }: { start?: number }) {
         })}
 
         {!ready && (
-          <p className="absolute top-56.5 left-1/2 flex h-9 -translate-x-1/2 items-center gap-2 rounded-lg border border-line-2 bg-background/95 px-3.5 text-title whitespace-nowrap">
+          <p className="absolute top-54 left-1/2 z-30 flex h-10 -translate-x-1/2 items-center gap-2 rounded-full border border-line-2 bg-background/95 px-3.5 text-title whitespace-nowrap">
             <Crown aria-hidden className="size-4.5 text-copper-text" />
             <span dir="auto">
               {view.turnSeat === 0
@@ -286,25 +287,23 @@ export function WalkthroughScreen({ start = 0 }: { start?: number }) {
           className="absolute top-67 left-23.75 size-50"
         />
 
-        <div
-          className={cn(
-            "absolute top-75 left-25.75 h-34 w-46",
-            (step.spotlight === "pile" || step.spotlight === "drawPile") && SPOT,
-          )}
-        >
-          <Pile
-            drawCount={view.drawPileCount}
-            drawLabel={t("table.drawPile", { count: view.drawPileCount })}
-            discard={step.state.discard
-              .slice(-3)
-              .map((c) => ({ ...cardFace(c), label: cardLabel(c) }))}
-          />
-        </div>
+        <Pile
+          mode={mode}
+          drawCount={view.drawPileCount}
+          drawLabel={t("table.drawPile", { count: view.drawPileCount })}
+          discard={step.state.discard
+            .slice(-3)
+            .map((c) => ({ ...cardFace(c), label: cardLabel(c) }))}
+          className={cn((step.spotlight === "pile" || step.spotlight === "drawPile") && "z-40")}
+        />
+        {(step.spotlight === "pile" || step.spotlight === "drawPile") && (
+          <div className="pointer-events-none absolute top-68 left-10 z-40 h-47 w-72.5 rounded-xl ring-3 ring-copper shadow-glow-copper" />
+        )}
 
         {step.kind === "sleep" && (
           <p
             role="status"
-            className="absolute top-110 left-1/2 -translate-x-1/2 rounded-full border border-line-2 bg-background/95 px-3 py-0.5 text-small whitespace-nowrap"
+            className="absolute top-125 left-1/2 z-20 -translate-x-1/2 rounded-full border border-line-2 bg-background/95 px-3 py-0.5 text-small whitespace-nowrap"
           >
             {t("table.sleeps", { name: nameOf(1) })}
           </p>
@@ -327,7 +326,13 @@ export function WalkthroughScreen({ start = 0 }: { start?: number }) {
             </span>
           </div>
         ) : (
-          <div className="absolute top-117 left-1/2 -translate-x-1/2">
+          <div
+            className="absolute -translate-x-1/2"
+            style={{
+              left: `${String(pileCentre(pilePlaces(mode).discard, DISCARD_CARD).x)}px`,
+              top: `${String(pilePlaces(mode).discard.y + DISCARD_CARD.height * pilePlaces(mode).discard.scale + 13)}px`,
+            }}
+          >
             <SuitBadge
               suit={artSuit(view.requiredSuit)}
               name={t(`cards.suits.${SUIT_KEYS[view.requiredSuit]}`)}
@@ -358,13 +363,12 @@ export function WalkthroughScreen({ start = 0 }: { start?: number }) {
           label={t("table.hand")}
           lifted={lifted !== null && hand.includes(lifted) ? lifted : null}
           myTurn={step.gesture === "play"}
-          minSlice={44 / Math.max(stage.scale, 0.1)}
           onLift={setLifted}
           onPlay={play}
-          className={cn("absolute inset-x-0 top-133 h-37", step.spotlight === "hand" && "z-40")}
+          className={cn("absolute inset-x-0 top-137 h-43", step.spotlight === "hand" && "z-40")}
         />
 
-        <div className="absolute inset-x-3.5 top-171 flex h-16 items-center gap-3">
+        <div className="absolute inset-x-3.5 top-181.5 flex h-11 items-center gap-3">
           <SeatAvatar
             character={me}
             name={t("table.you")}
@@ -400,7 +404,7 @@ export function WalkthroughScreen({ start = 0 }: { start?: number }) {
 
         <nav
           aria-label={t("table.controls")}
-          className="absolute inset-x-2 top-188.5 flex h-13.5 items-center justify-end rounded-xl border border-line bg-surface/80 px-1.5"
+          className="absolute inset-x-2 top-194.5 flex h-14 items-center justify-end rounded-xl border border-line bg-surface/80 px-1.5"
         >
           {attacked === 0 ? (
             <Button variant="danger" size="bar" disabled>

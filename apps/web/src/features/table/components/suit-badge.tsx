@@ -32,12 +32,12 @@ export function SuitBadge({
       data-required={required}
       style={style}
       className={cn(
-        "inline-flex h-8 items-center gap-2 rounded-full border bg-background/95 ps-1.5 pe-3.5 text-body whitespace-nowrap text-ink",
+        "inline-flex h-8.5 items-center gap-2 rounded-full border bg-background/95 ps-1.5 pe-3.5 text-body-lg whitespace-nowrap text-ink",
         required ? "border-red/70" : "border-line-2",
         className,
       )}
     >
-      <span className="grid size-6 place-items-center rounded-full bg-ink">
+      <span className="grid size-6.5 place-items-center rounded-full bg-ink">
         <SuitSymbol suit={suit} {...(palette !== undefined && { palette })} className="size-3.75" />
       </span>
       <span dir="auto">{name}</span>

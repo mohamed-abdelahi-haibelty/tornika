@@ -1,26 +1,30 @@
 import { cn } from "@/lib/utils";
+import { CardIndex } from "./card-index";
 import { CARD_BACK_SRC, cardFaceSrc, type CardBack, type Rank, type Suit } from "../deck";
 
 /**
- * Sizes: hand, hand strip, discard top, discard under, draw pile, examples, seat backs.
- * The pile sizes are about 1.35× the design's so the middle of the table reads at a glance.
+ * Sizes (table v2, task 047): hand fan, hand row, hand strip, discard top and the two
+ * under it, draw pile, examples, seat backs. `fill` takes its parent's size (the hand row
+ * narrows its cards for 11–12 cards).
  */
 const SIZE = {
-  hand: "w-21.5 h-31.25",
-  strip: "w-18 h-26.25",
-  pile: "w-21 h-30.5",
-  "pile-under": "w-19 h-27.75",
-  draw: "w-16.5 h-24",
+  hand: "w-26 h-38",
+  row: "w-23.5 h-34.25",
+  strip: "w-22 h-32",
+  pile: "w-28 h-40.75",
+  "pile-under": "w-28 h-40.75",
+  draw: "w-25 h-36.5",
   example: "w-11 h-16",
-  "seat-top": "w-6.5 h-9.5",
-  "seat-side": "w-5 h-7.25",
+  "seat-top": "w-10.5 h-15.25",
+  "seat-side": "w-7.5 h-11",
+  fill: "size-full",
 } as const;
 export type CardSize = keyof typeof SIZE;
 
-/** Lifted rises 28 px with a copper outline; new is sage; a misplay is red. */
+/** Lifted rises 30 px with a 3 px copper outline; new is sage; a misplay is red. */
 const STATE = {
   normal: "",
-  lifted: "-translate-y-7 ring-2 ring-copper shadow-glow-copper",
+  lifted: "-translate-y-7.5 ring-3 ring-copper shadow-glow-copper",
   new: "ring-2 ring-sage shadow-glow-sage",
   misplay: "ring-2 ring-red shadow-glow-red",
 } as const;
@@ -56,7 +60,7 @@ interface BackProps extends CommonProps {
   label?: never;
 }
 
-/** A playing card: the owner's deck art, face or back. Faces never mirror. */
+/** A playing card: the owner's deck art, face or back, with the big index on faces. Faces never mirror. */
 export function Card(props: FaceProps | BackProps) {
   const { size = "hand", state = "normal", className, style } = props;
   const common = cn(
@@ -82,17 +86,22 @@ export function Card(props: FaceProps | BackProps) {
   }
 
   return (
-    <img
-      src={cardFaceSrc(props.rank, props.suit)}
-      alt={props.label}
-      width={240}
-      height={350}
-      draggable={false}
+    <span
       data-suit={props.suit}
       data-rank={props.rank}
       data-state={state}
-      className={cn("rounded-sm", common)}
+      className={cn("tk-card relative rounded-sm", common)}
       style={style}
-    />
+    >
+      <img
+        src={cardFaceSrc(props.rank, props.suit)}
+        alt={props.label}
+        width={240}
+        height={350}
+        draggable={false}
+        className="block size-full rounded-sm object-cover"
+      />
+      <CardIndex rank={props.rank} suit={props.suit} />
+    </span>
   );
 }

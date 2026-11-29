@@ -1,9 +1,17 @@
-import { HAND_SIZE } from "@tornika/engine";
+import { ACE, DECK_SIZE, HAND_SIZE, nextSeat, rankOf } from "@tornika/engine";
 import type { TableServerMessage } from "@tornika/protocol";
 import { create } from "zustand";
-import { AnimationQueue, type AnimationJob, type JobSpec, jobsFor } from "./animation-queue";
+import { useSettings } from "@/lib/settings";
+import {
+  AnimationQueue,
+  FAST_FACTOR,
+  type AnimationJob,
+  type JobSpec,
+  jobsFor,
+  nextSleepStreak,
+} from "./animation-queue";
 import { startEffects } from "./effects";
-import { type Projection, type TableData, useTable } from "./store";
+import { type Projection, type Seat, type TableData, useTable } from "./store";
 
 /** The animations on screen now; the table renders one element per job. */
 export const useAnimations = create<{
@@ -21,6 +29,8 @@ let started = new Set<number>();
 let eventsVersion: number | null = null;
 /** A card this phone played and animated at the tap, so the server's echo is not replayed. */
 let localPlay: number | null = null;
+/** Sleep cards in a row by the player who keeps the turn (the combo, moment 10). */
+let sleepStreak = 0;
 
 /** Publishes the running jobs, fires the effects of those that just started, re-arms. */
 function refresh(): void {
@@ -33,7 +43,11 @@ function refresh(): void {
   for (const job of active) {
     if (started.has(job.id)) continue;
     started.add(job.id);
-    startEffects(job, viewer);
+    const won =
+      job.event?.type === "MatchWon" && typeof viewer === "number"
+        ? viewer % 2 === job.event.team
+        : null;
+    startEffects(job, viewer, won, queue.speed);
   }
   started = new Set(queue.jobs.map((job) => job.id).filter((id) => started.has(id)));
   useAnimations.setState({ jobs: [...queue.jobs], active });
@@ -43,14 +57,30 @@ function refresh(): void {
 
 function push(specs: readonly JobSpec[]): void {
   if (specs.length === 0) return;
+  queue.speed = useSettings.getState().animationSpeed === "fast" ? FAST_FACTOR : 1;
   queue.push(specs, Date.now());
   refresh();
 }
 
-/** A view straight after a deal: everyone holds a full hand and nobody has drawn. */
+/** The opening card is an Ace: the first player took 3 at the deal (R1.5). */
+function openingAceSeat(view: Projection): Seat | null {
+  const first = nextSeat(view.dealerSeat, view.mode);
+  return rankOf(view.topCard) === ACE && view.handCounts[first] === HAND_SIZE + 3 ? first : null;
+}
+
+/**
+ * A view straight after a deal: only the opening card lies on the pile, everyone holds a
+ * full hand (the first player 3 more after an opening Ace) and nobody has drawn.
+ */
 function freshlyDealt(view: Projection): boolean {
+  const first = openingAceSeat(view);
+  const full = view.handCounts.every((n, seat) => n === HAND_SIZE + (seat === first ? 3 : 0));
+  const inHands = view.handCounts.reduce((sum, n) => sum + n, 0);
   return (
-    view.winner === null && !view.drewThisTurn && view.handCounts.every((n) => n === HAND_SIZE)
+    view.winner === null &&
+    !view.drewThisTurn &&
+    full &&
+    view.drawPileCount + inHands + 1 === DECK_SIZE
   );
 }
 
@@ -69,7 +99,9 @@ export function followTableUpdate(
     case "events": {
       eventsVersion = message.version;
       const viewer = after.view?.viewer ?? null;
-      const specs = jobsFor(message.events).flatMap((spec): JobSpec[] => {
+      const context = { viewer, previousTurn: before.view?.turnSeat ?? null, sleepStreak };
+      sleepStreak = nextSleepStreak(message.events, sleepStreak);
+      const specs = jobsFor(message.events, context).flatMap((spec): JobSpec[] => {
         const event = spec.event;
         const echo =
           localPlay !== null &&
@@ -89,7 +121,12 @@ export function followTableUpdate(
       if (view === null) return;
       if ((before.view === null || before.view.winner !== null) && freshlyDealt(view)) {
         queue.cancel();
-        push([{ kind: "deal" }]);
+        sleepStreak = 0;
+        const first = openingAceSeat(view);
+        push([
+          { kind: "deal" },
+          ...(first === null ? [] : [{ kind: "ko" as const, seat: first, afterDeal: true }]),
+        ]);
         return;
       }
       if (message.version !== eventsVersion) {
@@ -140,5 +177,6 @@ export function resetAnimations(): void {
   queue.cancel();
   eventsVersion = null;
   localPlay = null;
+  sleepStreak = 0;
   refresh();
 }

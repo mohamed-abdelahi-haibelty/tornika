@@ -53,6 +53,8 @@ describe("table settings sheet", () => {
     expect(useSettings.getState().haptics).toBe(false);
     fireEvent.click(screen.getByRole("radio", { name: en.settings.motionOptions.reduced }));
     expect(useSettings.getState().motion).toBe("reduced");
+    fireEvent.click(screen.getByRole("radio", { name: en.settings.speedOptions.fast }));
+    expect(useSettings.getState().animationSpeed).toBe("fast");
   });
 
   it("keeps the four-colour deck hidden until its art exists", () => {

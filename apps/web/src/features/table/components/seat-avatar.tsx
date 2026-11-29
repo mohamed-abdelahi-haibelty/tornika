@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { avatarSrc, type CharacterKey, type Expression } from "@/lib/characters";
 import { cn } from "@/lib/utils";
 
-const SIZE = { top: "size-18", side: "size-17.5", me: "size-16", small: "size-12" } as const;
+const SIZE = { top: "size-17", side: "size-17.5", me: "size-11", small: "size-12" } as const;
 
 export interface SeatAvatarLabels {
   micOn?: string;
