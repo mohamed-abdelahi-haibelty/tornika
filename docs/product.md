@@ -28,8 +28,9 @@ an Ace attack costs 4 cards and ends the attack; a Last card call lapses when th
 grows past one card; after an empty-hand draw the player must call Last card again; in
 2v2 a partner can win only on the turn right after the last sleep card.
 
-Friendly tables are playable on phones. On first launch the player picks a language, then
-either signs in or continues as a guest and picks a character (15, all free). An invite
+Friendly tables are playable on phones. On first launch the player picks a language.
+If the iPhone installation inherited a signed-in session, Continue takes them to Home.
+Other players can sign in or continue as a guest and pick a character (15, all free). An invite
 link on a new phone asks a guest name, with Sign in offered instead. Home's Play tab offers New table (1v1 or 2v2, Friendly; coins
 come with accounts), Join with code, a "Back to your table" card while a seat is held,
 and Quick play for signed-in players. Creating a table seats the host and opens the

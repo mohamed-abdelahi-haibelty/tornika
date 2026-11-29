@@ -40,7 +40,8 @@ Arabic (right-to-left), French and English.
 > game sounds and opens chat. Signed-in players can add and block friends, see who is
 > online or in a match, and send live table invites. Eligible players can send coins
 > to accepted friends within a daily limit, with a receipt and an entry in both wallets.
-> Tornika can be installed on Android and iPhone. Home opens offline and offers restarts
+> Tornika can be installed on Android and iPhone. An iPhone installation that inherits
+> a signed-in session opens Home after language selection. Home opens offline and offers restarts
 > between matches. Players can opt into notifications for table invites, friend requests
 > and received coins. Quick play matches accounts by mode and stake tier, with 30-second
 > turns and a free bot practice offer after 20 seconds. Finished matches give XP and
