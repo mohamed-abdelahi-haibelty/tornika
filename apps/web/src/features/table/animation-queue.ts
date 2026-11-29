@@ -8,14 +8,14 @@ export type AnimationKind =
 /** Durations in ms, from the motion table and the `--duration-*` tokens. */
 export const DURATION: Record<AnimationKind, number> = {
   deal: DEAL_TOTAL_MS,
-  play: 250,
-  draw: 300,
+  play: 420,
+  draw: 450,
   misplay: 300,
   sleep: 600,
   attack: 500,
   counter: 300,
   suit: 250,
-  turn: 200,
+  turn: 500,
   win: 1200,
 };
 

@@ -10,6 +10,7 @@ import { mustDeclareSuit } from "./rules/r4-valet";
 import { attackNext, takeAttackPenalty } from "./rules/r5-ace-attack";
 import { setRequirement } from "./rules/r6-suit-change";
 import { isSleepCard, sleepNext } from "./rules/r7-sleep";
+import { refillDrawPile } from "./rules/r9-recycling";
 import { callLastCard, isUnannouncedFinalCard, lapseLastCardCalls } from "./rules/r10-last-card";
 import { oweEmptyHandTurn, settleEmptyHandTurn, winMatch, winsMatch } from "./rules/r11-winning";
 import { penalizeMisplay } from "./rules/r14-misplay";
@@ -30,6 +31,7 @@ export function apply(state: GameState, action: Action, rng: Rng): ApplyResult {
   const draft: Draft = { state: cloneState(state), events: [], rng };
   const error = dispatch(draft, action);
   if (error !== null) return { error };
+  refillDrawPile(draft);
   lapseLastCardCalls(draft.state);
   settleEmptyHandTurn(draft.state);
   draft.state.version += 1;

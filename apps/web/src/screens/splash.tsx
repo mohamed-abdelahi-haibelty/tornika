@@ -8,7 +8,8 @@ import fr from "@/i18n/fr.json";
 /**
  * Critical CSS, inline so the splash paints with the HTML: it shows only the tagline of
  * `<html lang>` (set before paint by the boot script) and fades out when the app marks
- * `<html data-ready>`, never on a timer. The cards paint first; the wordmark and tagline
+ * `<html data-ready>`, never on a timer, and leaves layout (`data-splash="gone"`) once
+ * faded, so no browser can hit-test it. The cards paint first; the wordmark and tagline
  * fade in a moment later in space reserved for them, so their web fonts download after
  * the first paint instead of competing with it (browsers that cannot animate `display`
  * show them at once).
@@ -16,6 +17,7 @@ import fr from "@/i18n/fr.json";
 const SPLASH_CSS = `
 #splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .25s var(--ease-out),visibility 0s linear .25s}
 html[data-ready] #splash{opacity:0;visibility:hidden;pointer-events:none}
+html[data-splash=gone] #splash{display:none}
 #splash .cards{position:relative;width:170px;height:150px}
 #splash .cards img{position:absolute;width:84px;height:122px;border-radius:var(--radius-sm);box-shadow:var(--shadow-card)}
 #splash .words{height:88px}

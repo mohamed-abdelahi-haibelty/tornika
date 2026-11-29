@@ -33,6 +33,9 @@ const tracksSchema = z.object({
 });
 const renegotiateSchema = z.object({ ...failure });
 
+/** The SFU's per-track code for a remote track that no longer exists. */
+export const TRACK_NOT_FOUND = "not_found_track_error";
+
 export class SfuError extends Error {
   constructor(
     readonly status: number,
@@ -56,11 +59,19 @@ export interface Sfu {
     offer: SessionDescription,
     tracks: readonly { mid: string; trackName: string }[],
   ): Promise<SessionDescription>;
-  /** Subscribes to remote tracks; returns the SFU's offer and the receiving mids. */
+  /**
+   * Subscribes to remote tracks; returns the SFU's offer and the receiving mids. A remote
+   * track the SFU no longer has (its publisher left) is listed in `missing` instead of
+   * failing the call; the offer is then `null` when the SFU sent none.
+   */
   subscribe(
     sessionId: string,
     tracks: readonly { sessionId: string; trackName: string }[],
-  ): Promise<{ offer: SessionDescription; tracks: { trackName: string; mid: string }[] }>;
+  ): Promise<{
+    offer: SessionDescription | null;
+    tracks: { trackName: string; mid: string }[];
+    missing: string[];
+  }>;
   renegotiate(sessionId: string, answer: SessionDescription): Promise<void>;
   /** Stops forwarding the given mids without an SDP exchange (`force: true`). */
   closeTracks(sessionId: string, mids: readonly string[]): Promise<void>;
@@ -108,8 +119,10 @@ export function createSfu(
     return parsed.data;
   }
 
-  function checkTracks(result: z.infer<typeof tracksSchema>): void {
-    const failed = result.tracks?.find((track) => track.errorCode !== undefined);
+  function checkTracks(result: z.infer<typeof tracksSchema>, allowed?: string): void {
+    const failed = result.tracks?.find(
+      (track) => track.errorCode !== undefined && track.errorCode !== allowed,
+    );
     if (failed?.errorCode !== undefined) throw new SfuError(200, failed.errorCode);
   }
 
@@ -138,14 +151,18 @@ export function createSfu(
         { tracks: tracks.map((t) => ({ location: "remote", ...t })) },
         tracksSchema,
       );
-      checkTracks(result);
-      if (result.sessionDescription?.type !== "offer") throw new SfuError(200, "NO_OFFER");
+      checkTracks(result, TRACK_NOT_FOUND);
+      const missing = (result.tracks ?? []).flatMap((t) =>
+        t.errorCode === TRACK_NOT_FOUND && t.trackName !== undefined ? [t.trackName] : [],
+      );
+      const offer = result.sessionDescription?.type === "offer" ? result.sessionDescription : null;
+      if (offer === null && missing.length === 0) throw new SfuError(200, "NO_OFFER");
       const mids = (result.tracks ?? []).flatMap((t) =>
-        t.mid !== undefined && t.trackName !== undefined
+        t.errorCode === undefined && t.mid !== undefined && t.trackName !== undefined
           ? [{ trackName: t.trackName, mid: t.mid }]
           : [],
       );
-      return { offer: result.sessionDescription, tracks: mids };
+      return { offer, tracks: mids, missing };
     },
     async renegotiate(sessionId, answer) {
       await call(

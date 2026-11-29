@@ -27,6 +27,8 @@ export interface TableData {
   turnDeadline: number | null;
   /** The events of the last update, for the animations that follow the state. */
   events: readonly ProjectedEvent[];
+  /** Whose turn it was when those events happened: the seat that acted (a Pass names no seat). */
+  eventsActor: Seat | null;
   /** Actions sent and not yet answered. */
   pending: readonly string[];
   /** The last few cards on the discard pile, oldest first (the view has only the top). */
@@ -56,6 +58,7 @@ export const INITIAL_TABLE: TableData = {
   pot: 0,
   turnDeadline: null,
   events: [],
+  eventsActor: null,
   pending: [],
   discard: [],
   optimistic: null,
@@ -98,6 +101,7 @@ export function reduceTable(state: TableData, message: TableServerMessage): Tabl
       return {
         ...state,
         events: message.events,
+        eventsActor: state.view?.turnSeat ?? null,
         version: message.version,
         discard: message.events
           .flatMap((event) =>

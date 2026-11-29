@@ -16,15 +16,13 @@ interface SuitPickerProps {
   title: string;
   /** Suit names by engine suit index. */
   names: readonly [string, string, string, string];
-  /** Optional changes (R6.2) offer Keep, the default; a Valet (R4.1) has none. */
-  keep: { label: string } | null;
-  /** The chosen suit, or `undefined` for Keep. */
-  onChoose: (suit: EngineSuit | undefined) => void;
+  /** The chosen suit (R4.1). */
+  onChoose: (suit: EngineSuit) => void;
   className?: string;
 }
 
-/** Four large suit buttons around the pile; after a Valet, or for an optional same-rank change. */
-export function SuitPicker({ title, names, keep, onChoose, className }: SuitPickerProps) {
+/** Four large suit buttons around the pile, after a Valet (R4.1). */
+export function SuitPicker({ title, names, onChoose, className }: SuitPickerProps) {
   return (
     <div
       role="dialog"
@@ -51,19 +49,6 @@ export function SuitPicker({ title, names, keep, onChoose, className }: SuitPick
           <span dir="auto">{names[suit]}</span>
         </button>
       ))}
-      {keep !== null && (
-        <button
-          type="button"
-          // Keep is the default answer for an optional change.
-          autoFocus
-          onClick={() => {
-            onChoose(undefined);
-          }}
-          className="absolute -bottom-16 left-1/2 h-11 -translate-x-1/2 rounded-md border border-line-2 bg-background/95 px-4 text-body font-semibold whitespace-nowrap text-ink outline-none focus-visible:ring-3 focus-visible:ring-copper"
-        >
-          {keep.label}
-        </button>
-      )}
     </div>
   );
 }

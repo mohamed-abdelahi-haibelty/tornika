@@ -89,7 +89,7 @@ export function audioContext(): AudioContext | null {
 }
 
 /** The short game effects (game-ux "Sound"); coins join with the wallet. */
-export type Effect = "deal" | "place" | "draw" | "sleep" | "attack" | "win" | "tap";
+export type Effect = "deal" | "place" | "draw" | "sleep" | "attack" | "win" | "tap" | "turn";
 
 function effectsBus(ctx: AudioContext): GainNode {
   if (bus === null) {
@@ -197,6 +197,10 @@ export function playEffect(effect: Effect): void {
     case "attack":
       tone(ctx, out, at, { freq: 190, to: 110, length: 0.16, type: "square", level: 0.25 });
       tone(ctx, out, at, { freq: 90, length: 0.2, level: 0.6 });
+      return;
+    case "turn":
+      tone(ctx, out, at, { freq: 587, length: 0.12, level: 0.35 });
+      tone(ctx, out, at + 0.11, { freq: 880, length: 0.2, level: 0.35 });
       return;
     case "win":
       [523, 659, 784, 1047].forEach((freq, i) => {

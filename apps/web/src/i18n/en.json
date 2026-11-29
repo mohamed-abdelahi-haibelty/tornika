@@ -587,8 +587,6 @@
     "attackTitle": "Ace attack!",
     "attackBody": "Counter with a live Ace or draw 3",
     "chooseSuit": "Choose a suit",
-    "optionalSuit": "Changing suit is optional",
-    "keep": "Keep {suit}",
     "misplay": "Misplay",
     "penalty": "{name} draws {count}",
     "required": "Required: {suit}",
@@ -627,6 +625,10 @@
     "closedTitle": "The host closed the table",
     "closedBody": "Thanks for playing. Start a new table or head home.",
     "newTable": "New table",
+    "moves": {
+      "drew": "+{count}",
+      "passed": "Passed"
+    },
     "captions": {
       "deal": "Dealing the cards",
       "plays": "{name} plays {card}",

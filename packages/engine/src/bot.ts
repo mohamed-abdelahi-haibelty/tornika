@@ -5,7 +5,6 @@ import type { Projection } from "./project";
 import type { Rng } from "./rng";
 import { isLegalCard, type LegalityView } from "./rules/r3-legal";
 import { mustDeclareSuit } from "./rules/r4-valet";
-import { mayDeclareSuit } from "./rules/r6-suit-change";
 
 /**
  * What one seat remembers from public events: the suits whose Ace it saw hit the table.
@@ -62,7 +61,7 @@ export function chooseBotAction(view: BotView, rng: Rng): Action | null {
   const legal = hand.filter((card) => isLegalCard(rules, card));
   const plain = legal.filter((card) => !isSpecial(card));
   const choice = pick(plain, rng) ?? pick(legal, rng);
-  if (choice !== undefined) return play(rules, seat, hand, choice);
+  if (choice !== undefined) return play(seat, hand, choice);
   if (p.pendingAttack !== null || !p.drewThisTurn) return { type: "Draw", seat };
   return { type: "Pass", seat };
 }
@@ -71,18 +70,10 @@ function isSpecial(card: Card): boolean {
   return isJack(card) || isSevenOrNine(card) || isAce(card);
 }
 
-function play(
-  rules: LegalityView,
-  seat: Action["seat"],
-  hand: readonly Card[],
-  card: Card,
-): Action {
+function play(seat: Action["seat"], hand: readonly Card[], card: Card): Action {
   const rest = hand.filter((c) => c !== card);
   const best = mostHeldSuit(rest) ?? suitOf(card);
   if (mustDeclareSuit(card)) return { type: "PlayCard", seat, card, declareSuit: best };
-  if (mayDeclareSuit(rules, card) && best !== suitOf(card)) {
-    return { type: "PlayCard", seat, card, declareSuit: best };
-  }
   return { type: "PlayCard", seat, card };
 }
 

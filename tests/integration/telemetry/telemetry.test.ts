@@ -42,6 +42,19 @@ describe("POST /api/telemetry", () => {
     expect((await post(JSON.stringify(report))).status).toBe(204);
   });
 
+  it("accepts a blocked-tap report and nothing beyond its fields", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const report = {
+      kind: "blockedTap",
+      screen: "language",
+      target: "splash",
+      standalone: true,
+      locked: false,
+    };
+    expect((await post(JSON.stringify(report))).status).toBe(204);
+    expect((await post(JSON.stringify({ ...report, target: "button" }))).status).toBe(400);
+  });
+
   it("rejects a body over 4 KB", async () => {
     const big = JSON.stringify({ ...launch, pad: "x".repeat(4096) });
     const response = await post(big);

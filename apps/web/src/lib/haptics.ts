@@ -1,10 +1,14 @@
 import { flags } from "./config";
 import { useSettings } from "./settings";
 
-/** game-ux "Haptics": a tick on lift, a firm tap on play, a double buzz, a long pulse. */
+/**
+ * game-ux "Haptics": a tick on lift, a firm tap on play, a double buzz, a long pulse, and
+ * a light double tap when the turn comes to you.
+ */
 export const PATTERN = {
   lift: 8,
   play: 22,
+  turn: [14, 50, 14],
   misplay: [30, 60, 30],
   attacked: 260,
 } as const;

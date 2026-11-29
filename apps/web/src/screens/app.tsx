@@ -7,6 +7,8 @@ import { IntlProvider } from "use-intl";
 import { AppFrame } from "@/components/app-frame";
 import { useAccount } from "@/features/account/store";
 import { InstallOffer } from "@/features/pwa/install-offer";
+import { isStandalone } from "@/features/pwa/platform";
+import { guardTaps, removeSplash, unlockBody } from "@/features/pwa/tap-guard";
 import { UpdateNotice } from "@/features/pwa/update-notice";
 import { Toaster } from "@/components/ui/sonner";
 import { intlLocale } from "@/lib/i18n";
@@ -118,6 +120,21 @@ export function App() {
   const socialId = useAccount((state) => (state.me?.guest === false ? state.me.userId : null));
 
   useEffect(() => bindAndroidBack(), []);
+  useEffect(
+    () =>
+      guardTaps({
+        doc: document,
+        sheetOpen: () => useNavigator.getState().sheets.length > 0,
+        screen: () => topEntry(useNavigator.getState().stack)?.screen.name ?? "none",
+        standalone: isStandalone,
+        report: reportTelemetry,
+      }),
+    [],
+  );
+  // A sheet that closed without its exit can leave the page locked: unlock it.
+  useEffect(() => {
+    if (!hasSheet && ready) unlockBody(document);
+  }, [hasSheet, ready]);
   useEffect(() => {
     if (socialId === null) return;
     let disposed = false;
@@ -140,10 +157,18 @@ export function App() {
   useEffect(() => {
     if (!ready) return;
     document.documentElement.dataset["ready"] = "true";
-    if (reported) return;
-    reported = true;
-    const returning = useI18n.getState().confirmed;
-    reportTelemetry({ kind: "launch", readyMs: Math.round(performance.now()), returning });
+    // Once faded (0.25 s), the splash leaves layout altogether.
+    const gone = setTimeout(() => {
+      removeSplash(document);
+    }, 400);
+    if (!reported) {
+      reported = true;
+      const returning = useI18n.getState().confirmed;
+      reportTelemetry({ kind: "launch", readyMs: Math.round(performance.now()), returning });
+    }
+    return () => {
+      clearTimeout(gone);
+    };
   }, [ready]);
 
   if (!ready) return null;

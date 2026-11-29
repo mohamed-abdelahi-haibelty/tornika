@@ -177,21 +177,21 @@ export const SECTIONS: readonly RulesSection[] = [
   {
     id: "sameRank",
     icon: "refresh",
-    // R6.1 same rank may declare a suit; R6.2 optional; R6.4 never an extra turn.
-    rules: ["R6.1", "R6.2", "R6.4"],
+    // R6.1 a same-rank card keeps its own suit; only a Valet names one; R6.3 no extra turn.
+    rules: ["R6.1", "R6.3"],
     examples: ["8C", "8H"],
     text: {
       en: {
-        title: "Same rank: new suit",
-        body: "When your card has the same rank as the top card, you may name any suit. It is optional and never gives an extra turn.",
+        title: "Same rank: its own suit",
+        body: "You can play a card of the same rank as the top card. The next player then follows the suit of your card. Only a Valet names a suit.",
       },
       fr: {
-        title: "Même rang : nouvelle couleur",
-        body: "Si ta carte a le même rang que celle du dessus, tu peux annoncer une couleur. C’est facultatif et ne donne jamais de tour en plus.",
+        title: "Même rang : sa propre couleur",
+        body: "Tu peux jouer une carte du même rang que celle du dessus. Le joueur suivant suit alors la couleur de ta carte. Seul le Valet annonce une couleur.",
       },
       ar: {
-        title: "نفس الرتبة: شكل جديد",
-        body: "إذا كانت ورقتك بنفس رتبة الورقة العليا، يمكنك اختيار أي شكل. هذا اختياري ولا يمنحك دوراً إضافياً.",
+        title: "نفس الرتبة: شكل الورقة نفسها",
+        body: "يمكنك لعب ورقة بنفس رتبة الورقة العليا. يتبع اللاعب التالي شكل ورقتك. الفالي وحده يختار شكلاً.",
       },
     },
   },

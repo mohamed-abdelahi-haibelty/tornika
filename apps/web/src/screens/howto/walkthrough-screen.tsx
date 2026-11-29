@@ -347,7 +347,6 @@ export function WalkthroughScreen({ start = 0 }: { start?: number }) {
                   string,
                 ]
               }
-              keep={null}
               onChoose={next}
               className={cn("absolute top-67 left-22.5 size-56", SPOT, "rounded-full")}
             />

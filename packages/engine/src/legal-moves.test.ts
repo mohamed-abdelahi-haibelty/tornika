@@ -9,14 +9,13 @@ import type { GameState } from "./state";
 const plays = (moves: Action[]) => moves.filter((m) => m.type === "PlayCard");
 
 describe("legalMoves", () => {
-  it("lists every legal card, a Valet with each suit and a same-rank card with and without one", () => {
+  it("lists every legal card, a Valet with each suit and a same-rank card once, without one", () => {
     const state = scenario({ mode: "1v1", turnSeat: 0, hands: ["5H JC 6S 2D", "3S"], top: "6H" });
     const moves = legalMoves(state, 0);
     expect(plays(moves)).toEqual([
       { type: "PlayCard", seat: 0, card: card("5H") },
       ...[0, 1, 2, 3].map((s) => ({ type: "PlayCard", seat: 0, card: card("JC"), declareSuit: s })),
       { type: "PlayCard", seat: 0, card: card("6S") },
-      ...[0, 1, 2, 3].map((s) => ({ type: "PlayCard", seat: 0, card: card("6S"), declareSuit: s })),
     ]);
     expect(moves).toContainEqual({ type: "Draw", seat: 0 });
     expect(moves).not.toContainEqual({ type: "Pass", seat: 0 });
@@ -53,7 +52,6 @@ describe("legalMoves", () => {
     });
     expect(legalMoves(state, 1)).toEqual([
       { type: "PlayCard", seat: 1, card: card("AH") },
-      ...[0, 1, 2, 3].map((s) => ({ type: "PlayCard", seat: 1, card: card("AH"), declareSuit: s })),
       { type: "Draw", seat: 1 },
     ]);
   });
