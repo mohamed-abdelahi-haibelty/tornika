@@ -15,6 +15,8 @@ export const BASE_SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Content-Type-Options": "nosniff",
   "Permissions-Policy": "microphone=(self), camera=(self), geolocation=(), payment=(), usb=()",
+  // Browsers ignore it over plain HTTP, so local development is unaffected.
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 };
 
 /**

@@ -424,6 +424,51 @@ practice use the same admission check. The guard sheds spectator audio before
 refusing new tables. Counters roll over at midnight UTC and running tables can
 finish. The local cost report reads Cloudflare's account-wide analytics.
 
+## Security and privacy
+
+Every protection runs on the server. Each threat has a test that proves it:
+
+| Threat                               | Test                                                                                                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Seeing other hands or the draw order | `project.test.ts` (X2 projection properties); `lifecycle.test.ts` "a socket bound to S0 never receives S1's hand…"                                            |
+| Forged cards or out-of-turn moves    | `gameplay.test.ts` "…a card the seat does not hold is refused" and "…acting on the other seat's turn gets NOT_YOUR_TURN"                                      |
+| Choosing draws                       | `rng.test.ts` (injected source, rejection sampling); `gameplay.test.ts` "is refused without E2E=1" for the seed hook                                          |
+| Replayed or duplicated actions       | `gameplay.test.ts` scenarios 5 and 6 (same `baseVersion`, same `actionId`)                                                                                    |
+| Seat hijacking                       | `lifecycle.test.ts` "a seat is taken back only with its token, by its own user; tokens are stored hashed"                                                     |
+| Account takeover                     | `accounts.test.ts` "has no password sign-up or sign-in", the session cookie attributes and "sign-out-others"                                                  |
+| Fake accounts farming coins          | `accounts.test.ts` sign-up limits per IP and per device; `authorize` refuses coin routes to guests; `transfer.test.ts`, `transfers.test.ts`, `grants.test.ts` |
+| Coin exploits                        | `ledger.test.ts` idempotency; `escrow.test.ts` settlement and reconciliation; `economy/property.test.ts`                                                      |
+| Collusion in quick play              | `pairing.test.ts` (friends never opponents); `collusion.test.ts` pair log; `moderation/admin.test.ts` alerts                                                  |
+| Harassment                           | `moderation/admin.test.ts` "mutes only after three distinct reporters…"; `chat.test.ts` blocks and mutes                                                      |
+| Impersonation                        | `username.test.ts`; `account-data.test.ts` taken and reserved usernames                                                                                       |
+| Guessing table codes                 | `lifecycle.test.ts` "refuses the 31st join from one IP within 10 minutes" and the 30-minute cleanup                                                           |
+| Spectator speaking or seeing hands   | `lifecycle.test.ts` spectator tests; `voice.test.ts` receiving-only spectator sessions                                                                        |
+| Outsiders listening                  | `voice.test.ts` "…refuses voice requests from visitors"                                                                                                       |
+| Chat script injection                | `chat-message.test.tsx` escapes markup; `table.test.ts` length limit; `bucket.test.ts` and `chat.test.ts` rate limit                                          |
+| Cross-site WebSocket use             | `lifecycle.test.ts` "refuses a wrong Origin before the upgrade"; `accounts.test.ts` "an upgrade cannot claim a user with its own header"                      |
+| Quota burning and floods             | `lifecycle.test.ts` table creation limit, 4.1 KB message and 21st message; `table/capacity.test.ts`                                                           |
+| Leaked secrets                       | `secret-scan.test.ts`, and the web build fails if its output holds a secret value, a `NEXT_PUBLIC_` copy of a secret or a private key                         |
+
+- **Headers**: every page and API reply carries the CSP (self, the Realtime SFU and
+  TURN hosts, Google sign-in), `Permissions-Policy` (microphone and camera for self
+  only), HSTS, `X-Content-Type-Options` and `Referrer-Policy`
+  (`security-headers.test.ts`, `app-shell.spec.ts`).
+- **No recording**: a source scan fails the tests if `MediaRecorder` or an SFU
+  recording call appears (`scripts/lib/no-recording.test.ts`).
+- **No raw IP addresses**: sessions do not store the IP address or browser string.
+  Sign-up limits use salted hashes.
+- **Account deletion**: one D1 batch after the remaining coins are burned. Match
+  rows point to a `deleted_<uuid>` placeholder. Foreign keys remove the profile,
+  sessions, sign-in methods, friendships, blocks, push subscriptions, owned items,
+  missions and reports. The quick-play pair log is cleared too. The ledger keeps
+  its rows with the user link set to null and still reconciles
+  (`account-data.test.ts`).
+- **Retention** (daily Cron Trigger, `retention.test.ts`): sign-up records after
+  30 days, rate-limit rows after a day, reviewed reports and their chat evidence
+  90 days after review, and up to 50 guests a day who have had no session, presence
+  or profile change for 90 days. Quick-play pairs (30 days), weekly scores and
+  expired suspension notices are pruned by their own jobs.
+
 ## Planned
 
 - **Tables**: wider device verification.

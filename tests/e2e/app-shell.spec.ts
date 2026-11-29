@@ -126,7 +126,7 @@ test.describe("app shell", { tag: "@smoke" }, () => {
     await expect(page.getByText(en.connection.offlineTitle)).toBeHidden();
   });
 
-  test("pages carry the security headers and a CSP that allows no inline script", async ({
+  test("pages and the API carry the security headers and a CSP that allows no inline script", async ({
     page,
   }) => {
     const violations: string[] = [];
@@ -140,6 +140,15 @@ test.describe("app shell", { tag: "@smoke" }, () => {
     expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
     expect(headers["x-content-type-options"]).toBe("nosniff");
     expect(headers["permissions-policy"]).toContain("microphone=(self)");
+    expect(headers["permissions-policy"]).toContain("camera=(self)");
+    expect(headers["strict-transport-security"]).toBe("max-age=31536000; includeSubDomains");
+    const csp = headers["content-security-policy"] ?? "";
+    expect(csp).toContain("connect-src 'self' https://rtc.live.cloudflare.com");
+    expect(csp).toContain("https://accounts.google.com");
+    const api = (await page.request.get("/api/version")).headers();
+    expect(api["content-security-policy"]).toBe("default-src 'none'; frame-ancestors 'none'");
+    expect(api["permissions-policy"]).toBe(headers["permissions-policy"]);
+    expect(api["strict-transport-security"]).toBe("max-age=31536000; includeSubDomains");
     const scriptSrc = (headers["content-security-policy"] ?? "")
       .split("; ")
       .find((directive) => directive.startsWith("script-src"));
