@@ -1,4 +1,4 @@
-import { nextSeat, type Seat } from "../../../packages/engine/src/index";
+import { isAce, legalMoves, nextSeat, type Seat } from "../../../packages/engine/src/index";
 import { runDurableObjectAlarm } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -136,11 +136,31 @@ describe("the action path (Key Mechanism 1, Invariant 3)", () => {
 
 describe("away, bot takeover and return (scenario 7, Invariants 8 and 18)", () => {
   it("S1 drops while attacked; the bot resolves the attack only after the grace; S1 returns to the current state", async () => {
+    // R1.5: an opening Ace attacks nobody, so S0 opens the attack with a live Ace it holds.
+    const attackAce = (seed: number): number | undefined => {
+      const dealt = seededDeal("1v1", seed);
+      if (dealt.turnSeat !== 0) return undefined;
+      return legalMoves(dealt, 0).find(
+        (move): move is Extract<typeof move, { type: "PlayCard" }> =>
+          move.type === "PlayCard" && isAce(move.card) && move.declareSuit === undefined,
+      )?.card;
+    };
     let seed = 1;
-    while (seededDeal("1v1", seed).pendingAttack !== 1) seed++;
+    while (attackAce(seed) === undefined) {
+      seed++;
+      if (seed > 5000) throw new Error("no seed lets S0 open with an Ace attack");
+    }
     const t = await seededTable("1v1", seed);
     const s0 = clientOf(t.clients, 0);
     const s1 = clientOf(t.clients, 1);
+    const dealtView = latestView(s0).view;
+    s0.send({
+      type: "action",
+      actionId: actionId(),
+      baseVersion: dealtView.version,
+      action: { type: "PlayCard", card: attackAce(seed) ?? 0 },
+    });
+    await allAt([s0, s1], dealtView.version + 1);
     const start = latestView(s1).view;
     expect(start.pendingAttack).toBe(1);
     expect(start.turnSeat).toBe(1);
@@ -178,7 +198,7 @@ describe("away, bot takeover and return (scenario 7, Invariants 8 and 18)", () =
     await allAt([s0], start.version + 1);
     const after = latestView(s0).view;
     expect(after.pendingAttack).not.toBe(1);
-    const [botRow] = await tableSql(t.code, "SELECT action_id, seat FROM actions");
+    const [botRow] = await tableSql(t.code, "SELECT action_id, seat FROM actions WHERE seat = 1");
     expect(botRow).toEqual({ action_id: `bot-${String(start.version)}`, seat: 1 });
 
     const back = await join(t.code, t.ip, t.players[1] ?? guest("x"), t.tokens[1]);
