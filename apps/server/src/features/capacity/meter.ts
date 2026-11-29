@@ -5,6 +5,8 @@ import type { Usage } from "./budgets";
 
 const current = new AsyncLocalStorage<Usage>();
 const SAMPLE_EVERY = 16;
+// Staging measured about 27 ms of billed duration per TableDO request.
+const DO_BILLING_FLOOR_MS = 30;
 type Wait = (work: Promise<void>) => void;
 
 export function addUsage(delta: Usage): void {
@@ -38,7 +40,9 @@ export async function measureUsage<T>(
   try {
     return await current.run(usage, operation);
   } finally {
-    if (start.doRequests !== undefined) usage.doSeconds = Math.max(1, Date.now() - started) / 1000;
+    if (start.doRequests !== undefined) {
+      usage.doSeconds = Math.max(DO_BILLING_FLOOR_MS, Date.now() - started) / 1000;
+    }
     const estimate: Usage = Object.fromEntries(
       Object.entries(usage).map(([key, value]) => [key, value * SAMPLE_EVERY]),
     );

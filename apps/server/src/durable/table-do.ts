@@ -448,7 +448,7 @@ export class TableDO extends DurableObject<Env> {
       (work) => {
         this.ctx.waitUntil(work);
       },
-      { doRequests: 1, doReads: 8, doWrites: 1 },
+      { doRequests: 1, doReads: 40, doWrites: 5 },
       () => this.onMessage(ws, raw),
     );
   }
@@ -504,7 +504,7 @@ export class TableDO extends DurableObject<Env> {
       (work) => {
         this.ctx.waitUntil(work);
       },
-      { doRequests: 1, doReads: 12, doWrites: 2 },
+      { doRequests: 1, doReads: 40, doWrites: 5 },
       () => this.onAlarm(),
     );
   }
@@ -512,10 +512,12 @@ export class TableDO extends DurableObject<Env> {
   private async onAlarm(): Promise<void> {
     if (!this.store.exists()) return;
     const now = Date.now();
-    const load = this.store.meta();
-    if (load?.hostUserId === LOAD_RUN_KEY && this.env.BETTER_AUTH_URL === STAGING_ORIGIN) {
-      await this.advanceStagingRun(load, now);
-      return;
+    if (this.env.BETTER_AUTH_URL === STAGING_ORIGIN) {
+      const load = this.store.meta();
+      if (load?.hostUserId === LOAD_RUN_KEY) {
+        await this.advanceStagingRun(load, now);
+        return;
+      }
     }
     const expiredVoice = this.store.parkedVoice().filter((entry) => entry.until <= now);
     for (const entry of expiredVoice) {

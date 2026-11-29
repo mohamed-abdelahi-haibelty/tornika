@@ -220,11 +220,11 @@ async function handleSocket(request: Request, env: Env): Promise<Response | null
 export async function runDailyJobs(env: Env): Promise<void> {
   try {
     const db = getDb(env);
-    await capacity(env).snapshot();
     await reconcile(db);
     await db.delete(suspendedSession).where(lt(suspendedSession.expiresAt, new Date()));
     await pruneQuickPairs(db, Date.now());
     await pruneWeeklyScores(db, Date.now());
+    await capacity(env).snapshot();
   } catch (error) {
     logError("daily_jobs_failed", { name: error instanceof Error ? error.name : typeof error });
     throw error;

@@ -539,6 +539,21 @@ admits at most one exercise per 24 hours. Compare the measurement window with
 TableDO request and duration data in Cloudflare Analytics, then remove the
 temporary secret.
 
+### Staging measurements
+
+On 2026-11-28, 50 concurrent tables played 9,690 actions and completed 223 matches
+in ten minutes. Cloudflare attributed 10,210 requests, 33.91 GB-seconds, 351,534
+rows read, and 41,591 rows written to the table namespace in the measurement
+window. That is about 46 requests and 0.15 GB-seconds per completed match, with
+the work from partial matches included. The run used about 42% of the free
+daily Durable Object write quota. Bot actions averaged 2.36 ms of provider CPU
+in this exercise, above the 2 ms target. Capacity estimates now use the measured
+rows and billed duration per event as a conservative baseline.
+
+The same day's seven-day account report observed peak daily amounts of 3,928
+Worker requests, 5,028 Durable Object requests, 170.20 GB-seconds of Durable
+Object duration, and 1,584 D1 writes before the exercise.
+
 ### Phone traces
 
 1. Open staging on an iPhone 11-class device and on a mid-range Android phone.
