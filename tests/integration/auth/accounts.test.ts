@@ -56,7 +56,7 @@ describe("guests and accounts (P3, P4)", () => {
     const account = { ...host, cookie: sessionCookie(linked) };
     expect(await userIdOf(account)).toBe(guestId);
     const back = await join(code, ip, account, seatToken);
-    expect(back.welcome).toEqual({ type: "welcome", protocol: "4.3.0", role: "player", seat: 0 });
+    expect(back.welcome).toEqual({ type: "welcome", protocol: "5.0.0", role: "player", seat: 0 });
     const lobby = await back.client.next("lobby");
     expect(lobby.seats[0]).toMatchObject({ userId: guestId, name, guest: false });
   });
@@ -371,7 +371,7 @@ describe("the table socket and sessions", () => {
         resolve(String(event.data));
       });
     });
-    socket.send(JSON.stringify({ type: "hello", protocol: "4.3.0", guest: appearance(host) }));
+    socket.send(JSON.stringify({ type: "hello", protocol: "5.0.0", guest: appearance(host) }));
     expect(JSON.parse(await reply)).toEqual({ type: "error", code: "UNAUTHENTICATED" });
     expect((await upgrade(code, ip)).status).toBe(101);
     expect(actionId()).toMatch(/^act-/);

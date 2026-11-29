@@ -611,6 +611,7 @@
     "misplay": "Misplay",
     "penalty": "{name} draws {count}",
     "required": "Required: {suit}",
+    "openPlay": "Any card",
     "declaredBy": "declared by {name}",
     "sleeps": "{name} sleeps",
     "lastCard": "Last card",

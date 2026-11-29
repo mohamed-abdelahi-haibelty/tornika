@@ -76,6 +76,7 @@ export function dealFromDeck(options: {
     requiredSuit: suitOf(opening),
     requiredRank: rankOf(opening),
     declaredBy: null,
+    openPlay: false,
     pendingAttack,
     hands,
     playedAces,

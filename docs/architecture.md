@@ -397,7 +397,8 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   owned item is never paid for. `PATCH /api/profile/equipped` accepts owned items only.
   Accounts receive the free defaults at sign-in. The table keeps each seat's equipped
   frame and card back in a `looks` table and sends them in the lobby seat state
-  (protocol 4.3.0).
+  (protocol 4.3.0). Protocol 5.0.0 adds `openPlay` to the table projection (a 7 or 9 on a
+  7 or 9 frees the next card); stored matches without it load with the play closed.
 
 ## Moderation
 

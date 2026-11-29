@@ -1,6 +1,6 @@
 import type { TableServerMessage } from "@tornika/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DURATION } from "./animation-queue";
+import { DURATION, REMOTE_PLAY_MS } from "./animation-queue";
 import { animateOwnPlay, resetAnimations, skipDeal, useAnimations } from "./animations";
 import { receiveTableMessage } from "./session";
 import { INITIAL_TABLE, type Projection, useTable } from "./store";
@@ -17,6 +17,7 @@ const view = (version: number, patch: Partial<Projection> = {}): Projection => (
   requiredSuit: 0,
   requiredRank: 12,
   declaredBy: null,
+  openPlay: false,
   pendingAttack: null,
   lastCardCalled: [false, false],
   pendingEmptyHandTurn: null,
@@ -66,7 +67,7 @@ describe("table animations", () => {
     expect(useTable.getState().version).toBe(5);
     expect(useTable.getState().discard.at(-1)).toBe(20);
     expect(kinds()).toEqual(["play"]);
-    vi.advanceTimersByTime(DURATION.play);
+    vi.advanceTimersByTime(REMOTE_PLAY_MS);
     expect(kinds()).toEqual(["turn"]);
     vi.advanceTimersByTime(DURATION.turn);
     expect(kinds()).toEqual([]);

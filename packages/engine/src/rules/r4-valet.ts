@@ -8,11 +8,3 @@ import { isJack, type Card } from "../cards";
 export function mustDeclareSuit(card: Card): boolean {
   return isJack(card);
 }
-
-/**
- * R4.4: a Valet that is the player's last card wins the match (R11.1, example 7), so no
- * suit is declared for it; `handSize` counts the Valet itself.
- */
-export function declaresSuit(card: Card, handSize: number): boolean {
-  return mustDeclareSuit(card) && handSize > 1;
-}

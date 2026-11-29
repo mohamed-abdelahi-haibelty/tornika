@@ -7,10 +7,12 @@ import {
   type GameState,
   isAce,
   legalMoves,
+  mayDeclareSuit,
   type Mode,
   newMatch,
   rankOf,
   type Seat,
+  suitOf,
 } from "@tornika/engine";
 
 /**
@@ -43,6 +45,17 @@ export function dealt(seed: number, mode: Mode): GameState {
 
 type Policy = (state: GameState, seat: Seat, seen: Set<GameEvent["type"]>) => Action;
 
+/**
+ * The action as the screen sends it: where a play may name a suit (R6.1), the screen
+ * always asks, so a planned play without a suit names the card's own.
+ */
+function asTapped(state: GameState, action: Action): Action {
+  if (action.type !== "PlayCard" || action.declareSuit !== undefined) return action;
+  const handSize = state.hands[action.seat]?.length ?? 0;
+  if (!mayDeclareSuit(state, action.card, handSize)) return action;
+  return { ...action, declareSuit: suitOf(action.card) };
+}
+
 /** Plays `policy` from the seeded deal to a win; `null` if it runs too long. */
 export function simulate(seed: number, mode: Mode, policy: Policy, maxSteps = 120): Plan | null {
   let state = dealt(seed, mode);
@@ -50,7 +63,7 @@ export function simulate(seed: number, mode: Mode, policy: Policy, maxSteps = 12
   const seen = new Set<GameEvent["type"]>();
   while (state.winner === null) {
     if (steps.length >= maxSteps) return null;
-    const action = policy(state, state.turnSeat, seen);
+    const action = asTapped(state, policy(state, state.turnSeat, seen));
     const result = apply(state, action, rngAt(seed, state.version + 1));
     if ("error" in result) throw new Error(`policy chose a refused action: ${result.error}`);
     for (const event of result.events) seen.add(event.type);

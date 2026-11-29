@@ -611,6 +611,7 @@
     "misplay": "خطأ",
     "penalty": "{count, plural, one {ورقة عقوبة} two {ورقتا عقوبة} few {# أوراق عقوبة} other {# ورقة عقوبة}} لـ{name}",
     "required": "النوع المطلوب: {suit}",
+    "openPlay": "أي ورقة",
     "declaredBy": "اختيار {name}",
     "sleeps": "سيتخطّى {name} دوره",
     "lastCard": "آخر ورقة",

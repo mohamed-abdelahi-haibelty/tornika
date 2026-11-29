@@ -1124,3 +1124,21 @@ A Valet played as the announced last card wins at once, so the game no longer as
 a suit (rule R4.4); a suit sent with it is ignored. The results now wait about two
 seconds after a live win, so every player sees the winning card land before the results
 cover the table. A table opened on an already finished match shows its results at once.
+
+## 2026-11-29 — Same rank names a suit; 7 or 9 on 7 or 9 frees the next card (owner)
+
+This replaces the 2026-11-28 same-rank entry. A card of the top card's rank (an 8 on an
+8, a Dame on a Dame, an Ace on an Ace) may name any suit, and the app always opens the
+suit picker for it; a play sent without a suit keeps the card's own, so an older screen
+can never get stuck. A 7 or 9 played on a 7 or 9 (one rank) still makes the next player
+sleep, and then any card may be played until one is (draws and passes keep it free). A
+same-rank last card wins, so it names no suit. The projection gains `openPlay`, so the
+table protocol moves to 5.0.0 and older cached phones are refused cleanly; matches stored
+before the change load with the play closed.
+
+## 2026-11-29 — Calmer table timing (owner)
+
+Another player's card now takes 750 ms to land (this phone's own tap stays at 420 ms) and
+a misplay holds for a second before its penalty card, so everyone can read what was
+played and what went wrong. The "Your turn" pop no longer fires when the turn comes
+straight back after the player's own 7 or 9, so a run of sleep cards is not interrupted.

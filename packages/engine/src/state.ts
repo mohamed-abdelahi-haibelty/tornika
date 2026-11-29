@@ -23,6 +23,8 @@ export interface GameState {
   requiredRank: Rank;
   /** The seat that declared `requiredSuit`, or `null` when it is the card's own suit. */
   declaredBy: Seat | null;
+  /** R6.4: a 7 or 9 was played on a 7 or 9, so any card may be played next. */
+  openPlay: boolean;
   /** The seat an Ace attack targets now, or `null` (R5). */
   pendingAttack: Seat | null;
   /** Hands indexed by seat. */

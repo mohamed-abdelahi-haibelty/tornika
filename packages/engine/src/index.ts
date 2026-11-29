@@ -12,4 +12,5 @@ export * from "./legal-moves";
 export * from "./bot";
 export * from "./simulate";
 export { card, cards, NO_RANDOMNESS, scenario, type ScenarioSpec } from "./scenario";
-export { declaresSuit, mustDeclareSuit } from "./rules/r4-valet";
+export { mustDeclareSuit } from "./rules/r4-valet";
+export { mayDeclareSuit } from "./rules/r6-suit-change";

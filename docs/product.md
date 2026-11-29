@@ -42,11 +42,16 @@ faces that react (surprised when attacked, annoyed after a misplay), the turn ri
 piles and the suit to follow ("declared by", or "required" in red after a misplay), and
 your hand: tap to lift, tap again or drag up to play, hold to enlarge; a draw from the
 pile, Pass after drawing, Draw 3 against an Ace attack (a lifted live Ace shows Play, to
-counter), four suit buttons after a Valet, and Last card with one card left. A card of
-the same rank as the top card simply sets its own suit. Every other player's move shows
-beside their avatar for about two seconds (the card played, +1 or +3 drawn, Passed), and
-when the turn comes to you a "Your turn" pop, a chime and a light buzz say so. The draw
-pile is refilled from the played cards as soon as it runs out.
+counter), four suit buttons after a Valet or a card of the top card's rank (an 8 on an
+8), and Last card with one card left. A last card wins at once, so it never asks for a
+suit. A 7 or 9 on a 7 or 9 frees the next card: "Any card" replaces the suit to follow
+until one is played. Every other player's move shows beside their avatar for about two
+seconds (the card played, +1 or +3 drawn, Passed); their card lands slowly enough to
+read, and a misplay holds before its penalty card arrives. When the turn comes to you
+from someone else, a "Your turn" pop, a chime and a light buzz say so; a turn that comes
+straight back after your own 7 or 9 does not interrupt. The draw pile is refilled from
+the played cards as soon as it runs out. After a win the winning card stays in view for
+about two seconds before the results appear.
 No card ever hints whether it is playable. Results slide over the table with Play again
 (waits for everyone; the dealer moves right) and Home. Leave asks first. Losing the
 network shows "No connection — your seat is held" and pauses actions; the others see the

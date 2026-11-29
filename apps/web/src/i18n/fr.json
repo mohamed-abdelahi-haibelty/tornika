@@ -611,6 +611,7 @@
     "misplay": "Faute",
     "penalty": "{name} pioche {count}",
     "required": "Requis : {suit}",
+    "openPlay": "N’importe quelle carte",
     "declaredBy": "annoncé par {name}",
     "sleeps": "{name} dort",
     "lastCard": "Dernière carte",

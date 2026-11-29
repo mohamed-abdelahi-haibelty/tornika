@@ -1,6 +1,6 @@
 "use client";
 
-import { declaresSuit } from "@tornika/engine";
+import { mayDeclareSuit, type Rank as EngineRank } from "@tornika/engine";
 import { Crown, Layers, Moon, Play, Settings, TriangleAlert } from "lucide-react";
 import { type CSSProperties, useEffect, useState } from "react";
 import type { AnimationJob } from "@/features/table/animation-queue";
@@ -37,7 +37,12 @@ import { LeaveButton, ResultsPanel, SeatStatus, SpectatorBar } from "./match-con
 import { CardBacks, seatBack, seated } from "./seat-parts";
 import { useCardLabel } from "@/features/table/use-card-label";
 import { useSeatExpressions } from "@/features/table/use-seat-expressions";
-import { SEAT_ACTION_MS, type SeatAction, useSeatActions } from "@/features/table/seat-actions";
+import {
+  SEAT_ACTION_MS,
+  type SeatAction,
+  turnArrived,
+  useSeatActions,
+} from "@/features/table/seat-actions";
 import { useResultsReady } from "@/features/table/results-delay";
 import { AnimationLayer, landFrom } from "./animation-layer";
 import { useNavigator } from "../navigator";
@@ -122,9 +127,9 @@ export function GameView({
       event.type === "CardsDrawn" && event.seat === viewer ? (event.cards ?? []) : [],
     ),
   );
-  // The turn just came to this player: a pop in the middle, a chime and a light buzz.
-  const turnCame =
-    myTurn && events.some((event) => event.type === "TurnChanged" && event.seat === viewer);
+  // The turn just came to this player from someone else: a pop in the middle, a chime and
+  // a light buzz. Not when it comes straight back after their own 7 or 9.
+  const turnCame = myTurn && turnArrived(events, viewer, eventsActor);
   useEffect(() => {
     if (!turnCame) return;
     playEffect("turn");
@@ -137,9 +142,11 @@ export function GameView({
 
   const requestPlay = (card: number) => {
     if (!myTurn || busy) return;
-    // Only a Valet names a suit (R4.1), and not as the last card, which wins (R4.4); any
-    // other card keeps its own suit (R6.1).
-    if (declaresSuit(card, view.hand?.length ?? 0)) {
+    // A Valet names a suit (R4.1), and so may a card of the top card's rank other than 7
+    // or 9 (R6.1); a last card wins, so it names none (R4.4).
+    // The protocol schema bounds the rank to the engine's 0–12.
+    const requirement = { requiredRank: view.requiredRank as EngineRank };
+    if (mayDeclareSuit(requirement, card, view.hand?.length ?? 0)) {
       setPicking(card);
       return;
     }
@@ -177,7 +184,11 @@ export function GameView({
   const land = (() => {
     const event = landing?.event;
     if (landing === undefined || event === undefined || !("card" in event)) return undefined;
-    return { ...landFrom(seatPosition(event.seat, viewer, mode)), delay: landing.delay };
+    return {
+      ...landFrom(seatPosition(event.seat, viewer, mode)),
+      delay: landing.delay,
+      duration: landing.end - landing.start,
+    };
   })();
   const suitFlip = jobs.filter((job) => job.kind === "suit").at(-1);
   const topFace = cardFace(view.topCard);
@@ -586,30 +597,37 @@ export function GameView({
         )}
 
         <div className={cn("absolute top-117 left-1/2 -translate-x-1/2", attackOnMe && "hidden")}>
-          <SuitBadge
-            key={suitFlip?.id ?? "suit"}
-            {...(suitFlip !== undefined && {
-              className: "tk-anim tk-flip",
-              style: {
-                "--dur": "var(--duration-suit)",
-                "--delay": `${String(suitFlip.delay)}ms`,
-              } as CSSProperties,
-            })}
-            suit={artSuit(view.requiredSuit)}
-            name={
-              requiredDiffers
-                ? t("table.required", { suit: suitName(view.requiredSuit) })
-                : suitName(view.requiredSuit)
-            }
-            required={requiredDiffers}
-            {...(view.declaredBy !== null &&
-              !requiredDiffers && {
-                note:
-                  view.declaredBy === viewer
-                    ? t("table.declaredByYou")
-                    : t("table.declaredBy", { name: nameOf(view.declaredBy) }),
+          {view.openPlay ? (
+            // R6.4: after a 7 or 9 on a 7 or 9, any card may follow.
+            <p className="inline-flex h-8 items-center rounded-full border border-copper/60 bg-background/95 px-3.5 text-body whitespace-nowrap text-copper-text">
+              {t("table.openPlay")}
+            </p>
+          ) : (
+            <SuitBadge
+              key={suitFlip?.id ?? "suit"}
+              {...(suitFlip !== undefined && {
+                className: "tk-anim tk-flip",
+                style: {
+                  "--dur": "var(--duration-suit)",
+                  "--delay": `${String(suitFlip.delay)}ms`,
+                } as CSSProperties,
               })}
-          />
+              suit={artSuit(view.requiredSuit)}
+              name={
+                requiredDiffers
+                  ? t("table.required", { suit: suitName(view.requiredSuit) })
+                  : suitName(view.requiredSuit)
+              }
+              required={requiredDiffers}
+              {...(view.declaredBy !== null &&
+                !requiredDiffers && {
+                  note:
+                    view.declaredBy === viewer
+                      ? t("table.declaredByYou")
+                      : t("table.declaredBy", { name: nameOf(view.declaredBy) }),
+                })}
+            />
+          )}
         </div>
 
         {attackOnMe && (

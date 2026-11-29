@@ -1,5 +1,5 @@
 import { expect, type Browser, type Page } from "@playwright/test";
-import { mustDeclareSuit, rankOf, suitOf } from "@tornika/engine";
+import { mayDeclareSuit, rankOf, suitOf } from "@tornika/engine";
 import { messages } from "./catalogues.ts";
 import type { Locale } from "./device.ts";
 import { newPlayer, open } from "./players.ts";
@@ -145,7 +145,9 @@ export async function perform(player: Player, step: Step): Promise<void> {
       await card.click();
       await expect(card).toHaveAttribute("aria-pressed", "true");
       await card.click();
-      if (mustDeclareSuit(action.card)) {
+      // A Valet, or a same-rank card other than 7 or 9, opens the suit picker (R4.1, R6.1).
+      const handSize = before.hands[action.seat]?.length ?? 0;
+      if (mayDeclareSuit(before, action.card, handSize)) {
         await page
           .getByRole("dialog")
           .getByRole("button", { name: suitName(locale, action.declareSuit ?? 0), exact: true })
