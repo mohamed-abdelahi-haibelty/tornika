@@ -54,9 +54,10 @@
   splash out. Screens live in an in-memory stack (a Zustand store: `push`, `pop`,
   `replace`, `reset`, bottom sheets) and never change the URL; on Android each open sheet
   adds one same-URL history entry so the back gesture closes it. The first launch shows
-  the language picker, then Sign in or Continue as a guest (the guest picks a character); afterwards Home opens with its tab
-  bar (Play, Friends and Profile are built; Leaderboard and Shop show their planned states). Every screen sits in
-  an error boundary that shows the friendly error screen with a reference ID and posts
+  the language picker. A signed-in session goes to Home once the language is confirmed.
+  Other players see Sign in or Continue as a guest (the guest picks a character).
+  Every screen sits in an error boundary that shows the friendly error screen with a
+  reference ID and posts
   the reference to telemetry. On large screens the phone layout is centred in a frame.
 - **App installation and offline Home**. The build bundles a Serwist service worker
   and precaches the public shell, hashed chunks, fonts and card art from the static
@@ -217,7 +218,9 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   Zustand table store applies server messages through a pure reducer: snapshots replace
   the view wholesale and settle the optimistic card; refusals spring it back. The
   device's guest identity (`lib/guest.ts`) and its held seat (`table.seat`) live in
-  `localStorage`, parsed with Zod.
+  `localStorage`, parsed with Zod. When account loading confirms a signed-in session
+  on a device without a guest identity, it creates the default local identity before
+  publishing the account state.
 - **Game screens** (`apps/web/src/screens/`): first launch is language, then sign in or guest (then character);
   Home's Play tab opens the New table and Join sheets (navigator sheets, so Android back
   closes them; `replaceSheet` swaps one for the next without touching history). Every

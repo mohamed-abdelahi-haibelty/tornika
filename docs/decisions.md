@@ -1063,11 +1063,19 @@ refresh.
 
 ## 2026-11-28 — A tap guard for the installed iPhone app
 
-Players reported that the installed iPhone app sometimes ignored every tap on its first
-launch. The splash now leaves layout (`display: none`) once faded, a body lock left by a
-closed sheet is removed, and a tap that lands on the splash or the bare page clears both
-at once and logs one `blockedTap` report naming what caught it, so the cause can be
-confirmed from the logs.
+The splash leaves layout (`display: none`) once faded, and a body lock left by a
+closed sheet is removed. A tap that lands on the splash or the bare page clears both
+and logs a `blockedTap` report. Production had no reports for the installation freeze.
+The freeze came from the Welcome navigation loop documented below.
+
+## 2026-11-29 — Resume a signed-in session on a newly installed app
+
+An iPhone installation can inherit the session cookie with empty local storage.
+Welcome tried to open Home, but the missing guest identity sent it back to Welcome
+and remounted it repeatedly. Account loading now creates the same default device
+guest used by explicit sign-in before publishing the restored account.
+Welcome navigates only once Home is available, which also prevents a self-reset if
+the local identity is missing.
 
 ## 2026-11-28 — Moderation sessions and coin corrections
 
