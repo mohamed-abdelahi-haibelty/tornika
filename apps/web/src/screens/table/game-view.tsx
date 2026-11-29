@@ -1,6 +1,6 @@
 "use client";
 
-import { mustDeclareSuit } from "@tornika/engine";
+import { declaresSuit } from "@tornika/engine";
 import { Crown, Layers, Moon, Play, Settings, TriangleAlert } from "lucide-react";
 import { type CSSProperties, useEffect, useState } from "react";
 import type { AnimationJob } from "@/features/table/animation-queue";
@@ -38,6 +38,7 @@ import { CardBacks, seatBack, seated } from "./seat-parts";
 import { useCardLabel } from "@/features/table/use-card-label";
 import { useSeatExpressions } from "@/features/table/use-seat-expressions";
 import { SEAT_ACTION_MS, type SeatAction, useSeatActions } from "@/features/table/seat-actions";
+import { useResultsReady } from "@/features/table/results-delay";
 import { AnimationLayer, landFrom } from "./animation-layer";
 import { useNavigator } from "../navigator";
 import { avatarSrc } from "@/lib/characters";
@@ -129,13 +130,16 @@ export function GameView({
     playEffect("turn");
     haptic("turn", "self");
   }, [turnCame, events]);
+  // The winning card stays in view before the results cover the table.
+  const resultsReady = useResultsReady(view.winner);
   const misplay = events.find((event) => event.type === "MisplayPenalized");
   const slept = events.find((event) => event.type === "PlayerSlept");
 
   const requestPlay = (card: number) => {
     if (!myTurn || busy) return;
-    // Only a Valet names a suit (R4.1); any other card keeps its own suit (R6.1).
-    if (mustDeclareSuit(card)) {
+    // Only a Valet names a suit (R4.1), and not as the last card, which wins (R4.4); any
+    // other card keeps its own suit (R6.1).
+    if (declaresSuit(card, view.hand?.length ?? 0)) {
       setPicking(card);
       return;
     }
@@ -739,7 +743,7 @@ export function GameView({
           </p>
         )}
 
-        {view.winner !== null && (
+        {view.winner !== null && resultsReady && (
           <ResultsPanel view={view} lobby={lobby} viewer={viewer} nameOf={nameOf} />
         )}
 

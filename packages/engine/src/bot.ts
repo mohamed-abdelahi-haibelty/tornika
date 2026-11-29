@@ -4,7 +4,7 @@ import type { ProjectedEvent } from "./events";
 import type { Projection } from "./project";
 import type { Rng } from "./rng";
 import { isLegalCard, type LegalityView } from "./rules/r3-legal";
-import { mustDeclareSuit } from "./rules/r4-valet";
+import { declaresSuit } from "./rules/r4-valet";
 
 /**
  * What one seat remembers from public events: the suits whose Ace it saw hit the table.
@@ -73,7 +73,7 @@ function isSpecial(card: Card): boolean {
 function play(seat: Action["seat"], hand: readonly Card[], card: Card): Action {
   const rest = hand.filter((c) => c !== card);
   const best = mostHeldSuit(rest) ?? suitOf(card);
-  if (mustDeclareSuit(card)) return { type: "PlayCard", seat, card, declareSuit: best };
+  if (declaresSuit(card, hand.length)) return { type: "PlayCard", seat, card, declareSuit: best };
   return { type: "PlayCard", seat, card };
 }
 

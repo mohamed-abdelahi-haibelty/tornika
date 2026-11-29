@@ -1117,3 +1117,10 @@ copy. Arabic text now uses Thmanyah Serif Text, and headings Thmanyah Serif Disp
 replacing Noto Naskh Arabic and Amiri at the owner's request. Only the regular, medium
 and bold text cuts and the bold display cut are shipped (about 80 KB each), and their
 `unicode-range` is Arabic only, so Latin text keeps the Garamond faces.
+
+## 2026-11-29 — A last Valet names no suit, and the winning card stays in view
+
+A Valet played as the announced last card wins at once, so the game no longer asks for
+a suit (rule R4.4); a suit sent with it is ignored. The results now wait about two
+seconds after a live win, so every player sees the winning card land before the results
+cover the table. A table opened on an already finished match shows its results at once.

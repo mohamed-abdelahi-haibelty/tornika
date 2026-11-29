@@ -6,7 +6,7 @@ import type { GameState } from "./state";
 import { cloneState, handOf, type Draft } from "./rules/draft";
 import { drawForTurn, passAfterDraw, passTurnTo } from "./rules/r2-turn";
 import { isLegalCard, isLiveAce, markAcePlayed } from "./rules/r3-legal";
-import { mustDeclareSuit } from "./rules/r4-valet";
+import { declaresSuit } from "./rules/r4-valet";
 import { attackNext, takeAttackPenalty } from "./rules/r5-ace-attack";
 import { setRequirement } from "./rules/r6-suit-change";
 import { isSleepCard, sleepNext } from "./rules/r7-sleep";
@@ -62,7 +62,8 @@ function playCard(draft: Draft, action: Extract<Action, { type: "PlayCard" }>): 
   const at = hand.indexOf(card);
   if (at < 0) return "INVALID_ACTION";
   const misplayed = !isLegalCard(state, card) || isUnannouncedFinalCard(state, seat);
-  if (!misplayed && mustDeclareSuit(card) && action.declareSuit === undefined) {
+  const declares = declaresSuit(card, hand.length);
+  if (!misplayed && declares && action.declareSuit === undefined) {
     return "INVALID_ACTION";
   }
   const sleeps = isSleepCard(state, card);
@@ -75,7 +76,7 @@ function playCard(draft: Draft, action: Extract<Action, { type: "PlayCard" }>): 
     return null;
   }
   draft.events.push({ type: "CardPlayed", seat, card });
-  setRequirement(draft, seat, card, action.declareSuit);
+  setRequirement(draft, seat, card, declares ? action.declareSuit : undefined);
   if (winsMatch(state, seat, sleeps)) {
     winMatch(draft, seat);
     return null;
