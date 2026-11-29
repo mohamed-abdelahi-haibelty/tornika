@@ -108,17 +108,3 @@ export function useSeatActions(
   }, [events, actor]);
   return shown;
 }
-
-/**
- * Did the turn just reach `viewer` from someone else? A turn that comes straight back
- * (the other player slept after the viewer's 7 or 9) is no news: the viewer is still
- * playing, so no "Your turn" pop interrupts a run of plays.
- */
-export function turnArrived(
-  events: readonly ProjectedEvent[],
-  viewer: Seat | null,
-  actor: Seat | null,
-): boolean {
-  if (viewer === null || actor === viewer) return false;
-  return events.some((event) => event.type === "TurnChanged" && event.seat === viewer);
-}
