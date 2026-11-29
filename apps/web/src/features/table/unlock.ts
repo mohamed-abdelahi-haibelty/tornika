@@ -1,4 +1,5 @@
 import { unlockAudio } from "@/lib/audio";
+import { predecodeCards } from "./deck";
 import { requestWakeLock } from "@/lib/wake-lock";
 
 /**
@@ -10,4 +11,5 @@ import { requestWakeLock } from "@/lib/wake-lock";
 export function unlockTableMedia(win: Window & typeof globalThis = window): void {
   unlockAudio(win);
   requestWakeLock(win);
+  predecodeCards(win);
 }
