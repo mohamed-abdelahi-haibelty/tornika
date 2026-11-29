@@ -2,7 +2,7 @@
 
 import { cardOf, rankOf, suitOf, type Rank as EngineRank } from "@tornika/engine";
 import { canCallLastCard, canPass, pickerFor } from "@/features/table/controls";
-import { Crown, Layers, Play, Settings, TriangleAlert } from "lucide-react";
+import { Crown, Layers, Play, Settings } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { skipDeal, useAnimations } from "@/features/table/animations";
 import { dealArrivals } from "@/features/table/deal-timeline";
@@ -629,19 +629,12 @@ export function GameView({
           )}
         </div>
 
+        {/* Under attack the banner, the red vignette and the pulsing Draw 3 show it (moment
+            8); screen readers still hear what to do. */}
         {attackOnMe && (
-          <div
-            role="alert"
-            className="absolute inset-x-6 top-115.75 flex items-center gap-3 rounded-xl border border-red/70 bg-red/15 px-4 py-3 backdrop-blur-sm"
-          >
-            <TriangleAlert aria-hidden className="size-6 shrink-0 text-red-text" />
-            <span className="flex flex-col">
-              <span className="font-display text-h2 leading-tight font-bold">
-                {t("table.attackTitle")}
-              </span>
-              <span className="text-small text-ink-2">{t("table.attackBody")}</span>
-            </span>
-          </div>
+          <p role="alert" className="sr-only">
+            {t("table.attackTitle")} {t("table.attackBody")}
+          </p>
         )}
 
         {viewer !== null && (

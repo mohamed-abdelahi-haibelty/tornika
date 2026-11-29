@@ -54,7 +54,15 @@ export function Pile({
   const backs = DRAW_BACKS.slice(0, Math.min(3, drawCount));
   return (
     <div className={cn("pointer-events-none absolute inset-0", className)}>
-      <div data-pile="draw" style={placeStyle(places.draw)}>
+      {/* Sized like its card: images are capped at their parent's width (base styles). */}
+      <div
+        data-pile="draw"
+        style={{
+          ...placeStyle(places.draw),
+          width: `${String(DRAW_CARD.width)}px`,
+          height: `${String(DRAW_CARD.height)}px`,
+        }}
+      >
         {backs.map((level) => (
           <Card
             key={level}
