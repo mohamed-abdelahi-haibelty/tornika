@@ -272,6 +272,11 @@ the wrangler `staging` environment, whose entry adds the voice lab and binds
 `LAB_ROOM`). The gate runs both. `evictDurableObject(stub, { webSockets })` from
 `cloudflare:test` resets a Durable Object's memory to test hibernation and reconnects.
 
+A fifth project, `simulation`, holds the ledger simulation (`tests/simulation/`): 10,000
+staked matches, transfers, purchases, grants and owner corrections in random concurrent
+batches against the real economy services, reconciled every 1,000 operations. It takes
+minutes, so only `pnpm ledger:simulate` and L3 run it. A failure reports the run's seed.
+
 To exercise sending coins locally, the test sign-in accepts `transferReady=1` to
 create an eligible sender, and `extraCoins=<n>` to post extra coins through the ledger
 (so a spec can afford a shop item). The route is available only in the local test
@@ -283,12 +288,12 @@ Every check runs on the laptop; there is no hosted CI. `scripts/gate.ts` runs fo
 levels. Its rule: **a check that passed is not run again until one of its inputs
 changes**, and the tests that run are the ones the change can affect.
 
-| Level | Command             | Runs                                                                                                                                      | When                                                              |
-| ----- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| L0    | `pnpm test:related` | Typecheck, and the unit and component tests related to the change. No cache, no coverage, no browser.                                     | While coding                                                      |
-| L1    | `pnpm check`        | Static checks, related unit and component tests, affected integration tests. Cached.                                                      | At checkpoints                                                    |
-| L2    | `pnpm verify`       | L1, plus business-rule coverage, the build, affected and `@smoke` e2e specs, and Lighthouse on touched pages with `--lighthouse`. Cached. | Once per task, on the final tree, before the PR                   |
-| L3    | `pnpm verify:full`  | Everything, ignoring the cache: every test, every coverage area, every e2e project, Lighthouse ×3 on every page, the axe sweep.           | Tasks marked `Gate: full`, every phase end before the tag, launch |
+| Level | Command             | Runs                                                                                                                                                   | When                                                              |
+| ----- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| L0    | `pnpm test:related` | Typecheck, and the unit and component tests related to the change. No cache, no coverage, no browser.                                                  | While coding                                                      |
+| L1    | `pnpm check`        | Static checks, related unit and component tests, affected integration tests. Cached.                                                                   | At checkpoints                                                    |
+| L2    | `pnpm verify`       | L1, plus business-rule coverage, the build, affected and `@smoke` e2e specs, and Lighthouse on touched pages with `--lighthouse`. Cached.              | Once per task, on the final tree, before the PR                   |
+| L3    | `pnpm verify:full`  | Everything, ignoring the cache: every test, every coverage area, the ledger simulation, every e2e project, Lighthouse ×3 on every page, the axe sweep. | Tasks marked `Gate: full`, every phase end before the tag, launch |
 
 Measured on this machine with today's small suite: L0 about 3 s; L1 9 s cold and 0.1 s
 when nothing changed; L2 23 s cold (with a build), 13 s after a test-only change, 0.1 s
@@ -505,6 +510,9 @@ a web app (iOS 18 included).
 as an installed app, the scenarios of the device protocol, and how to copy and send
 results. Its button opens the lab in that room. Note that iOS 26 Safari freezes its user
 agent at `iPhone OS 18_7`; the real version is the `Version/26.x` part.
+
+`/lab/copy` lists every string of the app with its key, the screen it belongs to, and the
+Arabic, French and English text side by side, with a search box, for copy review.
 
 `pnpm test:voice` runs `tests/staging/*.spec.ts` (tag `@voice`) with
 `playwright.staging.config.ts` in Chromium with a fake microphone against `STAGING_URL`:
