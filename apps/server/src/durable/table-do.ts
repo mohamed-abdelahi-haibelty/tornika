@@ -73,6 +73,13 @@ import { botThinkMs } from "../lib/bot-pacing";
 import { flags, STAKE_TIMERS } from "../lib/config";
 import { VoiceBroker, voiceStateSchema } from "../features/voice/broker";
 import { createSfu } from "../features/voice/sfu-client";
+import {
+  isMonitoringActive,
+  monitoringRoute,
+  monitoringTags,
+  monitoringUser,
+  reportServerError,
+} from "../lib/monitoring";
 import { logError, logInfo, logWarn } from "../lib/log";
 import { slidingWindow } from "../lib/ratelimit";
 import { randomHex, sha256Hex } from "../lib/tokens";
@@ -197,6 +204,7 @@ export class TableDO extends DurableObject<Env> {
   private playingOut = false;
   /** True while a staked deal locks stakes (D1 calls let other messages in meanwhile). */
   private dealing = false;
+  private monitoringCode: string | undefined;
   private spectatorBudget: { expiresAt: number; allowed: Promise<boolean> } | null = null;
 
   private mayPlaySpectatorAudio(): Promise<boolean> {
@@ -436,9 +444,14 @@ export class TableDO extends DurableObject<Env> {
    * answer to its `hello` is `TABLE_NOT_FOUND` instead.
    */
   override fetch(request: Request): Response {
+    const upgrade = readUpgradeUser(request);
+    if (isMonitoringActive()) {
+      this.setMonitoringTable(monitoringRoute(request));
+      if (upgrade !== null) monitoringUser(upgrade.userId);
+    }
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
-    const fresh: Attachment = { ...NEW_SOCKET, upgrade: readUpgradeUser(request) };
+    const fresh: Attachment = { ...NEW_SOCKET, upgrade };
     pair[1].serializeAttachment(fresh);
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
@@ -456,6 +469,11 @@ export class TableDO extends DurableObject<Env> {
 
   private async onMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
     const me = this.attachment(ws);
+    if (isMonitoringActive()) {
+      this.setMonitoringTable("webSocketMessage");
+      const userId = me.user?.userId ?? me.upgrade?.userId;
+      if (userId !== undefined) monitoringUser(userId);
+    }
     const rate = slidingWindow(me.hits, Date.now(), RATE_LIMITS.socketMessages);
     if (!rate.allowed) {
       ws.close(CLOSE.policy, "rate limit");
@@ -512,6 +530,7 @@ export class TableDO extends DurableObject<Env> {
 
   private async onAlarm(): Promise<void> {
     if (!this.store.exists()) return;
+    if (isMonitoringActive()) this.setMonitoringTable("alarm");
     const now = Date.now();
     if (this.env.BETTER_AUTH_URL === STAGING_ORIGIN) {
       const load = this.store.meta();
@@ -1620,6 +1639,7 @@ export class TableDO extends DurableObject<Env> {
     const meta = this.store.meta();
     const version = this.store.snapshot()?.state.version ?? null;
     if (meta?.status === "running") {
+      reportServerError(new Error("Table playout stalled"), { "table.id": meta.code, version });
       logError("table_playout_stuck", { code: meta.code, version });
     }
     await this.closeForEveryone();
@@ -1936,8 +1956,14 @@ export class TableDO extends DurableObject<Env> {
     });
   }
 
+  private setMonitoringTable(route: string): void {
+    this.monitoringCode ??= this.store.exists() ? this.store.meta()?.code : undefined;
+    monitoringTags({ route, "table.id": this.monitoringCode ?? null });
+  }
+
   private logUnexpected(event: string, type: string, error: unknown): void {
     const meta = this.store.exists() ? this.store.meta() : null;
+    reportServerError(error, { "table.id": meta?.code ?? null, operation: type });
     logError(event, {
       code: meta?.code ?? null,
       version: meta === null ? null : (this.store.snapshot()?.state.version ?? null),
@@ -1956,6 +1982,9 @@ export class TableDO extends DurableObject<Env> {
   private send(ws: WebSocket, message: TableServerMessage): void {
     const encoded = encode(message);
     if (!encoded.ok) {
+      reportServerError(new Error("Table message exceeded its size limit"), {
+        operation: message.type,
+      });
       logError("table_send_too_large", { type: message.type });
       return;
     }

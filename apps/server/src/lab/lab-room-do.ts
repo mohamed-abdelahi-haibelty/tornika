@@ -17,6 +17,7 @@ import {
   labStoredMessageSchema,
 } from "@tornika/protocol/lab";
 import { z } from "zod";
+import { reportServerError } from "../lib/monitoring";
 import { logError } from "../lib/log";
 import { SfuError, createSfu } from "../features/voice/sfu-client";
 import { buildSnapshot } from "./snapshot";
@@ -242,6 +243,7 @@ export class LabRoomDO extends DurableObject<Cloudflare.StagingEnv> {
         }
       }
     } catch (error) {
+      reportServerError(error, { route: "voice lab", operation: message.type });
       logError("lab_sfu", {
         op: message.type,
         status: error instanceof SfuError ? error.status : 0,

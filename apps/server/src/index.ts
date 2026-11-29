@@ -37,6 +37,18 @@ import { capacity } from "./features/capacity/binding";
 import { authorize } from "./lib/authz";
 import { jsonError } from "./lib/http";
 import { logError } from "./lib/log";
+import {
+  monitoringRoute,
+  monitoringTags,
+  monitorObject,
+  monitorWorker,
+  reportServerError,
+} from "./lib/monitoring";
+import { CapacityDO as CapacityObject } from "./durable/capacity-do";
+import { LobbyDO as LobbyObject } from "./durable/lobby-do";
+import { RateLimitDO as RateLimitObject } from "./durable/rate-limit-do";
+import { TableDO as TableObject } from "./durable/table-do";
+import { UserHubDO as UserHubObject } from "./durable/user-hub-do";
 import { withSecurityHeaders } from "./lib/security-headers";
 
 /** Routes `/api/*`. Expected failures are replies; anything thrown is caught by the caller. */
@@ -183,6 +195,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       method: request.method,
       name: error instanceof Error ? error.name : typeof error,
     });
+    reportServerError(error, { ref, route: monitoringRoute(request) });
     response = jsonError("INTERNAL", 500, ref);
   }
   const secured = withSecurityHeaders(response);
@@ -190,11 +203,26 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   return secured;
 }
 
-export { CapacityDO } from "./durable/capacity-do";
-export { LobbyDO } from "./durable/lobby-do";
-export { RateLimitDO } from "./durable/rate-limit-do";
-export { TableDO } from "./durable/table-do";
-export { UserHubDO } from "./durable/user-hub-do";
+export type CapacityDO = CapacityObject;
+export type LobbyDO = LobbyObject;
+export type RateLimitDO = RateLimitObject;
+export type TableDO = TableObject;
+export type UserHubDO = UserHubObject;
+
+export const CapacityDO: typeof CapacityObject = monitorObject<Env, CapacityObject>(
+  "CapacityDO",
+  CapacityObject,
+);
+export const LobbyDO: typeof LobbyObject = monitorObject<Env, LobbyObject>("LobbyDO", LobbyObject);
+export const RateLimitDO: typeof RateLimitObject = monitorObject<Env, RateLimitObject>(
+  "RateLimitDO",
+  RateLimitObject,
+);
+export const TableDO: typeof TableObject = monitorObject<Env, TableObject>("TableDO", TableObject);
+export const UserHubDO: typeof UserHubObject = monitorObject<Env, UserHubObject>(
+  "UserHubDO",
+  UserHubObject,
+);
 
 /** The table socket's upgrade, outside `handleApi`: its 101 reply must not be copied. */
 async function handleSocket(request: Request, env: Env): Promise<Response | null> {
@@ -210,6 +238,7 @@ async function handleSocket(request: Request, env: Env): Promise<Response | null
       method: request.method,
       name: error instanceof Error ? error.name : typeof error,
     });
+    reportServerError(error, { ref, route: monitoringRoute(request) });
     return withSecurityHeaders(jsonError("INTERNAL", 500, ref));
   }
 }
@@ -234,12 +263,13 @@ export async function runDailyJobs(env: Env): Promise<void> {
   }
 }
 
-export default {
-  async scheduled(_controller, env): Promise<void> {
+export const worker = {
+  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+    monitoringTags({ route: "scheduled" });
     await runDailyJobs(env);
   },
 
-  async fetch(request, env, ctx?: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/api/")) {
@@ -271,6 +301,7 @@ export default {
           route: "/admin",
           name: error instanceof Error ? error.name : typeof error,
         });
+        reportServerError(error, { ref, route: "/admin" });
         return withSecurityHeaders(jsonError("INTERNAL", 500, ref));
       }
     }
@@ -283,4 +314,6 @@ export default {
     // Static responses carry the security headers from the generated `_headers` file.
     return env.ASSETS.fetch(request);
   },
-} satisfies ExportedHandler<Env>;
+};
+
+export default monitorWorker(worker);

@@ -19,6 +19,8 @@ export function monitoringUrl(value: string): string {
 
 function scrubString(value: string): string {
   return value
+    .replace(/(?:^|\n)Failed query:[\s\S]+$/i, "Database query failed")
+    .replace(/\bparams:\s*[^\n]+/gi, `params: ${REDACTED}`)
     .replace(/\b(?:https?|wss?):\/\/[^\s"'<>]+/gi, monitoringUrl)
     .replace(quotedAssignment, (_match, prefix: string, quote: string) => {
       return `${prefix}${quote}${REDACTED}${quote}`;

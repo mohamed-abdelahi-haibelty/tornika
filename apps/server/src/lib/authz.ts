@@ -5,6 +5,7 @@
 import type { ErrorCode } from "@tornika/protocol";
 import { z } from "zod";
 import { getAuth } from "./auth";
+import { monitoringUser } from "./monitoring";
 import { jsonError } from "./http";
 
 /** The rows of the permission matrix that API routes ask for. */
@@ -69,6 +70,7 @@ export async function getCaller(
 ): Promise<(Caller & { sessionId: string; passkeyAuthenticatedAt: number | null }) | null> {
   const session = await getAuth(env).api.getSession({ headers: request.headers });
   if (session === null) return null;
+  monitoringUser(session.user.id);
   // Plugin fields are typed loosely on the session user: read the flag through a schema.
   const flags = userFlagsSchema.safeParse(session.user);
   return {

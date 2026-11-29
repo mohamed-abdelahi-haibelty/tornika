@@ -7,6 +7,7 @@ import { getBalance } from "../economy/service";
 import { isAllowedOrigin, jsonError, readJsonBody } from "../../lib/http";
 import { UPGRADE_USER_HEADER, upgradeUserFor } from "../../lib/identity";
 import { clientIp, consumeRateLimit } from "../../lib/ratelimit";
+import { monitoringTags } from "../../lib/monitoring";
 import { withSecurityHeaders } from "../../lib/security-headers";
 import { generateTableCode } from "./lib/lobby";
 
@@ -44,6 +45,7 @@ export async function createTable(request: Request, env: Env): Promise<Response>
   const rng = createCryptoRng();
   for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
     const code = generateTableCode(rng);
+    monitoringTags({ "table.id": code });
     const table = env.TABLE.get(env.TABLE.idFromName(code));
     const allocation = await table.create({ code, mode: body.data.mode, stake, hostUserId, seed });
     if (allocation === "full") return jsonError("CAPACITY_FULL", 503);
@@ -77,6 +79,7 @@ export async function handleTableSocket(request: Request, env: Env): Promise<Res
   if (!(await consumeRateLimit(env, key, RATE_LIMITS.tableJoinPerIp))) {
     return withSecurityHeaders(jsonError("RATE_LIMITED", 429));
   }
+  monitoringTags({ "table.id": code.data });
   const headers = new Headers(request.headers);
   headers.delete(UPGRADE_USER_HEADER);
   const user = await upgradeUserFor(env, await getCaller(request, env));

@@ -22,6 +22,7 @@ import { session } from "../lib/db/auth-schema";
 import { profile } from "../lib/db/schema";
 import { slidingWindow } from "../lib/ratelimit";
 import { UserQuickQueue } from "./user-quick-queue";
+import { monitoringTags, monitoringUser, reportServerError } from "../lib/monitoring";
 import { logError } from "../lib/log";
 
 const attachmentSchema = z.discriminatedUnion("state", [
@@ -50,6 +51,7 @@ export class UserHubDO extends DurableObject<Env> {
     const userId = request.headers.get(HUB_USER_HEADER);
     const sessionId = request.headers.get(HUB_SESSION_HEADER);
     if (userId === null || sessionId === null) return new Response(null, { status: 403 });
+    monitoringUser(userId);
     const { 0: client, 1: server } = new WebSocketPair();
     server.serializeAttachment({ state: "pending", userId, sessionId });
     this.ctx.acceptWebSocket(server);
@@ -57,7 +59,9 @@ export class UserHubDO extends DurableObject<Env> {
   }
 
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer): Promise<void> {
+    monitoringTags({ route: "webSocketMessage" });
     const pending = attachmentSchema.parse(ws.deserializeAttachment());
+    if (pending.state !== "closed") monitoringUser(pending.userId);
     if (pending.state === "ready") {
       const command = typeof raw === "string" ? decode(raw, hubClientMessageSchema) : null;
       const rate = slidingWindow(pending.hits ?? [], Date.now(), RATE_LIMITS.socketMessages);
@@ -296,6 +300,7 @@ export class UserHubDO extends DurableObject<Env> {
   }
 
   private report(event: string, userId: string, error: unknown): void {
+    reportServerError(error, { "user.id": userId, operation: event });
     logError(event, { userId, name: error instanceof Error ? error.name : typeof error });
   }
 }
