@@ -37,9 +37,10 @@ const migrations = await readD1Migrations(
 );
 
 /**
- * Four projects: `unit` (Node, pure rules and tooling), `component` (jsdom, web
+ * Five projects: `unit` (Node, pure rules and tooling), `component` (jsdom, web
  * components), `integration` (the real Workers runtime with local D1 and Durable
- * Objects) and `integration-lab` (the same, for the staging Worker and its voice lab). Coverage is collected from `unit` and `component` only; the Workers runtime
+ * Objects) and `integration-lab` (the same, for the staging Worker and its voice lab), plus `simulation` (the long
+ * ledger simulation, run only by `pnpm ledger:simulate` and L3). Coverage is collected from `unit` and `component` only; the Workers runtime
  * does not support V8 coverage.
  */
 export default defineConfig({
@@ -81,6 +82,21 @@ export default defineConfig({
           include: ["tests/integration/**/*.test.ts"],
           exclude: ["tests/integration/lab/**"],
           setupFiles: ["tests/integration/setup.ts"],
+        },
+      },
+      {
+        // X8's long ledger simulation (`pnpm ledger:simulate`, and L3 only).
+        plugins: [
+          cloudflareTest({
+            wrangler: { configPath: "./apps/server/wrangler.jsonc" },
+            miniflare: { bindings: { ...TEST_VARS, TEST_MIGRATIONS: migrations } },
+          }),
+        ],
+        test: {
+          name: "simulation",
+          include: ["tests/simulation/**/*.test.ts"],
+          setupFiles: ["tests/integration/setup.ts"],
+          testTimeout: 1_800_000,
         },
       },
       {

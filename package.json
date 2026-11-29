@@ -25,6 +25,7 @@
     "test:voice": "playwright test --config playwright.staging.config.ts",
     "test:unit": "vitest run --project unit --project component",
     "test:integration": "vitest run --project integration",
+    "ledger:simulate": "vitest run --project simulation",
     "i18n:parity": "node scripts/i18n-parity.ts",
     "types:check": "pnpm --filter @tornika/server types:check",
     "deps:audit": "pnpm audit --audit-level high",

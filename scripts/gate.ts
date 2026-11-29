@@ -389,6 +389,20 @@ function integrationStep(changed: readonly string[] | null, all: boolean): Step 
   );
 }
 
+/** X8's 10,000-operation ledger simulation: L3 only (it takes minutes). */
+function simulationStep(): Step {
+  return pnpmExec("ledger-simulation", ["vitest", "run", "--project", "simulation"], {
+    weight: "heavy",
+    inputs: (f) =>
+      isTestInfra(f) ||
+      ["apps/server", "packages", "tests/simulation", "tests/integration"].some((d) =>
+        isInside(f, d),
+      ),
+    rerun: "pnpm ledger:simulate",
+    detail: "10,000 mixed coin operations, reconciled every 1,000",
+  });
+}
+
 function buildStep(): Step {
   return script("build", "build", {
     weight: "heavy",
@@ -516,6 +530,7 @@ function plan(
         ...present([testsStep(null, true, true)]),
         ...coverageSteps(),
         ...present([integrationStep(null, true)]),
+        simulationStep(),
       ],
     },
     { name: "build", steps: [buildStep()] },
