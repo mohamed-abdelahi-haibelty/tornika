@@ -1,3 +1,4 @@
+import { avatarSchema } from "@tornika/protocol";
 import { z } from "zod";
 
 const nullableText = z.string().nullable();
@@ -6,7 +7,7 @@ const player = z.object({
   id: z.string(),
   username: nullableText,
   name: z.string(),
-  avatar: z.string(),
+  avatar: avatarSchema.catch("yuki"),
   level: z.number(),
   coins: z.number(),
   matches: z.number(),

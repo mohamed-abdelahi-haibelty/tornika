@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, Coins, Flag, Users } from "lucide-react";
+import { Bell, ChevronRight, Coins, Flag, Search, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CreditLink } from "@/components/credit-link";
 import { Wordmark } from "@/components/wordmark";
+import { avatarSrc } from "@/lib/characters";
 import { cn } from "@/lib/utils";
 import { alertsReply, ledgerReply, playersReply, reportsReply, sessionReply } from "./api";
 import { CoinCorrection, PlayerDetail, ReportDetail } from "./details";
@@ -58,62 +59,105 @@ function Players({ open }: { open: (id: string) => void }) {
   return (
     <>
       <h1 className="font-display text-h1 font-bold">Players</h1>
-      <form
-        className="flex flex-wrap gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setSearch(q);
-          setPage(0);
-        }}
-      >
-        <input
-          className={fieldClass}
-          aria-label="Search username"
-          placeholder="Search username"
-          value={q}
-          onChange={(event) => {
-            setQ(event.target.value);
+      <div className="flex flex-wrap items-center gap-2">
+        <form
+          className="relative flex min-w-52 flex-1"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setSearch(q);
+            setPage(0);
           }}
-        />
-        <button className={buttonClass}>Search</button>
-      </form>
-      <div className="flex flex-wrap gap-2" aria-label="Player filters">
-        {["all", "reported", "muted", "banned", "guests"].map((value) => (
+        >
           <button
-            key={value}
-            className={cn(filter === value ? primaryClass : buttonClass, "capitalize")}
-            aria-pressed={filter === value}
-            onClick={() => {
-              setFilter(value);
-              setPage(0);
-            }}
+            type="submit"
+            className="absolute inset-y-0 start-0 grid w-11 place-items-center"
+            aria-label="Search"
           >
-            {value}
+            <Search aria-hidden className="size-4" />
           </button>
-        ))}
+          <input
+            className={cn(fieldClass, "w-full ps-11")}
+            aria-label="Search username"
+            placeholder="Search username"
+            value={q}
+            maxLength={64}
+            onChange={(event) => {
+              setQ(event.target.value);
+            }}
+          />
+        </form>
+        <div className="flex flex-wrap gap-2" aria-label="Player filters">
+          {["all", "reported", "muted", "banned", "guests"].map((value) => (
+            <button
+              key={value}
+              className={cn(
+                filter === value ? primaryClass : buttonClass,
+                "rounded-full px-4 capitalize",
+              )}
+              aria-pressed={filter === value}
+              onClick={() => {
+                setFilter(value);
+                setPage(0);
+              }}
+            >
+              {value}
+            </button>
+          ))}
+        </div>
       </div>
       <RequestData key={path} path={path} schema={playersReply}>
         {({ players, nextPage }) => (
           <>
             <AdminTable
-              labels={["Player", "Level", "Coins", "Matches", "Open reports", "Status"]}
+              labels={[
+                "Player",
+                "Level",
+                "Coins",
+                "Matches",
+                "Open reports",
+                "Status",
+                "Open player",
+              ]}
               rows={players.map((player) => [
-                <button
-                  type="button"
-                  className="flex min-h-11 flex-col justify-center text-start text-copper-text"
-                  onClick={() => {
-                    open(player.id);
-                  }}
-                  key={player.id}
-                >
-                  {player.name}
-                  {player.username && <small className="text-muted">@{player.username}</small>}
-                </button>,
+                <div key={player.id} className="flex min-w-28 items-center gap-2">
+                  <img
+                    src={avatarSrc(player.avatar)}
+                    alt=""
+                    className="size-9 rounded-full object-cover"
+                    width={36}
+                    height={36}
+                  />
+                  <span className="flex flex-col text-start leading-tight">
+                    <strong>{player.name}</strong>
+                    {player.username && <small className="text-muted">@{player.username}</small>}
+                  </span>
+                </div>,
                 number(player.level),
                 number(player.coins),
                 number(player.matches),
                 number(player.reports),
-                player.status,
+                <span
+                  key="status"
+                  className={cn(
+                    "inline-flex rounded-full border border-line-2 px-3 py-0.5 text-small whitespace-nowrap",
+                    player.status === "Active" && "border-sage/45 bg-sage/10",
+                    (player.status === "Reported" || player.status === "Banned") &&
+                      "border-red/60 bg-red/10 text-red-text",
+                  )}
+                >
+                  {player.status}
+                </span>,
+                <button
+                  key="open"
+                  type="button"
+                  aria-label={`Open player ${player.name}`}
+                  className="grid size-11 place-items-center"
+                  onClick={() => {
+                    open(player.id);
+                  }}
+                >
+                  <ChevronRight aria-hidden className="size-4" />
+                </button>,
               ])}
             />
             <Pagination
@@ -322,7 +366,7 @@ function Dashboard({ expiresAt }: { expiresAt: number }) {
     setDetail(null);
   };
   return (
-    <div className="mx-auto grid min-h-dvh max-w-320 md:grid-cols-[calc(var(--spacing)*55)_1fr]">
+    <div className="mx-auto grid min-h-dvh max-w-320 bg-linear-to-b from-surface/40 to-background md:grid-cols-[calc(var(--spacing)*55)_1fr]">
       <aside className="flex flex-col gap-2 border-b border-line px-4 py-6 md:border-e md:border-b-0">
         <Wordmark className="mb-2 text-title" />
         <nav aria-label="Admin" className="flex flex-wrap gap-1 md:flex-col">
@@ -343,10 +387,12 @@ function Dashboard({ expiresAt }: { expiresAt: number }) {
             </button>
           ))}
         </nav>
-        <p className="mt-3 text-small text-muted">
-          Passkey session · {Math.ceil((expiresAt - now) / 60_000)} min left
-        </p>
-        <CreditLink label="Designed & built by" className="mt-auto hidden text-start md:block" />
+        <div className="mt-auto pt-3">
+          <p className="text-small text-muted">
+            Passkey session · {Math.ceil((expiresAt - now) / 60_000)} min left
+          </p>
+          <CreditLink label="Designed & built by" className="mt-2 hidden text-start md:block" />
+        </div>
       </aside>
       <main className="flex min-w-0 flex-col gap-4 px-4 py-6 md:px-8">
         {detail !== null ? (

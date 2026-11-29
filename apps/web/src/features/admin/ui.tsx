@@ -60,7 +60,7 @@ export function AdminTable({ labels, rows }: { labels: string[]; rows: ReactNode
   if (rows.length === 0) return <p className="text-muted">No results.</p>;
   return (
     <div className="max-w-full overflow-auto" role="region" aria-label="Results table" tabIndex={0}>
-      <table className="w-full border-collapse text-start">
+      <table className="w-full border-collapse text-start text-body">
         <thead>
           <tr>
             {labels.map((label) => (
@@ -69,7 +69,7 @@ export function AdminTable({ labels, rows }: { labels: string[]; rows: ReactNode
                 scope="col"
                 className="border-b border-line px-3 py-2 text-start text-small font-medium tracking-wide text-muted uppercase"
               >
-                {label}
+                {label === "Open player" ? <span className="sr-only">{label}</span> : label}
               </th>
             ))}
           </tr>

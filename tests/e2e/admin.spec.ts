@@ -1,15 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { type Browser, expect, test } from "@playwright/test";
 import { messages } from "./catalogues";
 import { newPlayer, open } from "./players";
 import { seatPlayers, signInAs } from "./table-driver";
 
 const { en, fr } = messages;
 
-test("the owner uses a fresh passkey to review a report and suspend its player", async ({
-  browser,
-  browserName,
-}) => {
-  test.skip(browserName !== "chromium", "WebAuthn needs Chromium’s virtual authenticator");
+async function freshAdmin(browser: Browser) {
   const admin = await newPlayer(browser, "en");
   await open(admin, "/");
   await signInAs(admin, "modfixture");
@@ -37,17 +33,27 @@ test("the owner uses a fresh passkey to review a report and suspend its player",
   await admin.getByRole("button", { name: en.account.signIn.button }).click();
   await admin.getByRole("button", { name: en.account.signIn.passkey }).click();
   await expect(admin.getByText("modfixture", { exact: true })).toBeVisible();
+  return admin;
+}
 
-  const [host, target] = await seatPlayers(
-    browser,
-    "1v1",
-    17,
-    [
-      { name: "reporter", locale: "en", character: "seira" },
-      { name: "target", locale: "fr", character: "mika" },
-    ],
-    { stake: 500 },
-  );
+test("the owner uses a fresh passkey to review a report and suspend its player", async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "WebAuthn needs Chromium’s virtual authenticator");
+  const [admin, [host, target]] = await Promise.all([
+    freshAdmin(browser),
+    seatPlayers(
+      browser,
+      "1v1",
+      17,
+      [
+        { name: "reporter", locale: "en", character: "seira" },
+        { name: "target", locale: "fr", character: "mika" },
+      ],
+      { stake: 500 },
+    ),
+  ]);
   if (host === undefined || target === undefined) throw new Error("two players required");
   await host.page
     .getByRole("button", { name: en.chat.openPlayer.replace("{name}", target.name) })
@@ -77,5 +83,5 @@ test("the owner uses a fresh passkey to review a report and suspend its player",
   expect((await target.page.request.get("/api/account/me")).status()).toBe(403);
   await target.page.getByRole("button", { name: fr.suspension.privacy }).click();
   await expect(target.page.getByRole("heading", { name: fr.suspension.title })).toHaveCount(0);
-  for (const page of [admin, host.page, target.page]) await page.context().close();
+  await Promise.all([admin, host.page, target.page].map((page) => page.context().close()));
 });
