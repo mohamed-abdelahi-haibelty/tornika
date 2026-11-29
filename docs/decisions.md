@@ -1068,7 +1068,7 @@ launch. The splash now leaves layout (`display: none`) once faded, a body lock l
 closed sheet is removed, and a tap that lands on the splash or the bare page clears both
 at once and logs one `blockedTap` report naming what caught it, so the cause can be
 confirmed from the logs.
-=======
+
 ## 2026-11-28 — Moderation sessions and coin corrections
 
 The admin freshness check is tied to the verified passkey sign-in recorded on
