@@ -37,7 +37,7 @@ test.describe("shop (P35)", () => {
           await tab(host, en.tabs.shop).click();
           await host
             .getByRole("button", {
-              name: en.shop.buyNamed.replace("{item}", "Sage").replace("{price}", "15,000"),
+              name: en.shop.buyNamed.replace("{item}", "Sage green").replace("{price}", "15,000"),
             })
             .click();
           await expect(host.getByText(en.shop.balanceAfter)).toBeVisible();

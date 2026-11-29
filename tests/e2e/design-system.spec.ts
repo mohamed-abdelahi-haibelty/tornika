@@ -37,7 +37,9 @@ test.describe("design system gallery", () => {
     const faces = page.locator("[data-table] img[data-suit]");
     // The 52-card deck, plus the states, the hands and the discard pile.
     expect(await faces.count()).toBeGreaterThanOrEqual(52);
-    await expect(page.getByRole("img", { name: "Valet Cœur", exact: true }).first()).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: "Jack of Hearts", exact: true }).first(),
+    ).toBeVisible();
     const broken = await faces.evaluateAll(async (elements) => {
       const images = elements.filter(
         (el): el is HTMLImageElement => el instanceof HTMLImageElement,
