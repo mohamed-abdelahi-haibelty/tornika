@@ -5,6 +5,7 @@ import {
   type HubServerMessage,
   type QuickCommand,
 } from "@tornika/protocol";
+import { monitoringBreadcrumb, monitorSocketClose } from "./monitoring";
 import { backoffDelay, type SocketStatus } from "./ws";
 
 /** Connects using the same-origin account cookie. A reconnect reads a fresh friends list. */
@@ -24,6 +25,7 @@ export function openHub(
     const current = new WebSocket(url);
     socket = current;
     current.onopen = () => {
+      monitoringBreadcrumb("ws", "open", { socket: "hub" });
       current.send(JSON.stringify({ type: "hello", protocol: PROTOCOL_VERSION }));
     };
     current.onmessage = (event: MessageEvent<unknown>) => {
@@ -41,9 +43,11 @@ export function openHub(
       welcomed = false;
       if (stopped) return;
       if (event.code === 1008) {
+        monitorSocketClose("hub", event.code);
         status("closed");
         return;
       }
+      monitorSocketClose("hub", event.code, attempt + 1);
       status("reconnecting");
       timer = setTimeout(connect, backoffDelay(attempt++, Math.random));
     };

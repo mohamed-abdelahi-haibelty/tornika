@@ -5,6 +5,7 @@ import { Direction } from "radix-ui";
 import { useEffect } from "react";
 import { IntlProvider } from "use-intl";
 import { AppFrame } from "@/components/app-frame";
+import { useTable } from "@/features/table/store";
 import { useAccount } from "@/features/account/store";
 import { InstallOffer } from "@/features/pwa/install-offer";
 import { isStandalone } from "@/features/pwa/platform";
@@ -14,6 +15,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { intlLocale } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n-store";
 import { directionOf } from "@/lib/locale";
+import { currentGuest } from "@/lib/guest";
+import { monitoringBreadcrumb, monitoringTags, monitoringUser } from "@/lib/monitoring";
 import { reportTelemetry } from "@/lib/telemetry";
 import { bindAndroidBack } from "./android-back";
 import { CharacterScreen } from "./character-screen";
@@ -121,6 +124,29 @@ export function App() {
   const suspension = useAccount((state) => state.suspension);
   const hasSheet = useNavigator((state) => state.sheets.length > 0);
   const ready = messages !== null && entry !== undefined;
+
+  const screen = entry?.screen.name ?? "launch";
+  const inviteCode = entry?.screen.name === "table" ? entry.screen.code : null;
+  useEffect(() => {
+    monitoringTags({ screen, "table.id": inviteCode });
+    monitoringBreadcrumb("screen", screen);
+  }, [screen, inviteCode]);
+  useEffect(() => {
+    const seat = useTable.getState().seat;
+    monitoringTags({ seat });
+    return useTable.subscribe((state, previous) => {
+      if (state.seat !== previous.seat) monitoringTags({ seat: state.seat });
+    });
+  }, []);
+  useEffect(() => {
+    const update = (me: ReturnType<typeof useAccount.getState>["me"]) => {
+      monitoringUser(me?.userId ?? null, me?.username ?? currentGuest()?.name ?? null);
+    };
+    update(useAccount.getState().me);
+    return useAccount.subscribe((state, previous) => {
+      if (state.me !== previous.me) update(state.me);
+    });
+  }, []);
 
   const socialId = useAccount((state) => (state.me?.guest === false ? state.me.userId : null));
 

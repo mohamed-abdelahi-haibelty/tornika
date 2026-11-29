@@ -2,6 +2,7 @@
 
 import { newRef } from "@tornika/protocol";
 import { Component, type ReactNode } from "react";
+import { reportBrowserError } from "@/lib/monitoring";
 import { reportTelemetry } from "@/lib/telemetry";
 import { ErrorScreen } from "./error-screen";
 
@@ -29,6 +30,7 @@ export class ScreenErrorBoundary extends Component<Props, { reference: string | 
     if (reference === null) return;
     const name =
       error instanceof Error && /^[A-Za-z]{1,40}$/.test(error.name) ? error.name : "Error";
+    reportBrowserError(error, { ref: reference, screen: this.props.screen });
     reportTelemetry({ kind: "error", ref: reference, screen: this.props.screen, name });
   }
 

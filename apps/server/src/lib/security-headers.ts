@@ -8,6 +8,7 @@
 
 /** Hosts the phone may contact besides its own origin. */
 const SFU_HOSTS = ["https://rtc.live.cloudflare.com", "https://turn.cloudflare.com"];
+const SENTRY_INGEST = "https://o4511717069684736.ingest.de.sentry.io";
 const GOOGLE_SIGN_IN = "https://accounts.google.com";
 
 /** Headers every response carries, whatever its type. */
@@ -34,7 +35,7 @@ export function pageContentSecurityPolicy(scriptHashes: readonly string[]): stri
     "img-src 'self' data: blob:",
     "media-src 'self' data: blob:",
     "font-src 'self'",
-    ["connect-src 'self'", ...SFU_HOSTS, GOOGLE_SIGN_IN].join(" "),
+    ["connect-src 'self'", ...SFU_HOSTS, GOOGLE_SIGN_IN, SENTRY_INGEST].join(" "),
     `frame-src ${GOOGLE_SIGN_IN}`,
     `form-action 'self' ${GOOGLE_SIGN_IN}`,
     "worker-src 'self'",

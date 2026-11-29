@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./config": "./src/config.ts",
-    "./lab": "./src/lab.ts"
+    "./lab": "./src/lab.ts",
+    "./monitoring": "./src/monitoring.ts"
   },
   "dependencies": {
     "@tornika/engine": "workspace:*",

@@ -3,7 +3,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { IntlProvider } from "use-intl";
 import en from "@/i18n/en.json";
+import { reportBrowserError } from "@/lib/monitoring";
 import { ScreenErrorBoundary } from "./screen-error-boundary";
+
+vi.mock("@/lib/monitoring", () => ({ reportBrowserError: vi.fn() }));
 
 let broken = true;
 function Fragile() {
@@ -36,6 +39,10 @@ describe("screen error boundary", () => {
     expect(screen.queryByText(/secret detail/)).toBeNull();
     const reference = screen.getByText(/^Reference/).textContent.replace("Reference ", "");
     expect(reference).toMatch(REF_PATTERN);
+    expect(reportBrowserError).toHaveBeenCalledWith(expect.any(TypeError), {
+      ref: reference,
+      screen: "home",
+    });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] ?? [];

@@ -7,6 +7,7 @@ import {
   type TableServerMessage,
   tableServerMessageSchema,
 } from "@tornika/protocol";
+import { monitoringBreadcrumb, monitorSocketClose } from "./monitoring";
 
 /** Reconnect delays: doubling from `baseMs`, capped at `maxMs`, with jitter on the upper half. */
 export const BACKOFF = { baseMs: 500, maxMs: 10_000 } as const;
@@ -132,6 +133,7 @@ export class TableSocket {
     const socket = this.options.createSocket(this.options.url);
     this.socket = socket;
     socket.onopen = () => {
+      monitoringBreadcrumb("ws", "open", { socket: "table" });
       this.write({
         type: "hello",
         protocol: PROTOCOL_VERSION,
@@ -180,6 +182,7 @@ export class TableSocket {
    */
   reconnectNow(): void {
     if (this.stopped) return;
+    monitoringBreadcrumb("ws", "reconnect now", { socket: "table" });
     this.suspended = false;
     this.timerGeneration += 1;
     this.attempt = 0;
@@ -235,9 +238,14 @@ export class TableSocket {
       case "events":
         this.lastVersion = message.version;
         break;
-      case "ack":
+      case "ack": {
+        const sent = this.outbox.find(({ actionId }) => actionId === message.actionId);
+        if (sent?.type === "action") {
+          monitoringBreadcrumb("game", "move acknowledged", { move: sent.action.type });
+        }
         this.forget(message.actionId);
         break;
+      }
       case "error":
         if (message.actionId !== undefined) this.forget(message.actionId);
         break;
@@ -263,6 +271,9 @@ export class TableSocket {
     for (const message of this.outbox) {
       if (this.sentOnSocket.has(message.actionId)) continue;
       this.sentOnSocket.add(message.actionId);
+      if (message.type === "action") {
+        monitoringBreadcrumb("game", "move sent", { move: message.action.type });
+      }
       this.write(message);
     }
   }
@@ -281,12 +292,14 @@ export class TableSocket {
     this.bound = false;
     if (this.stopped) return;
     if (FINAL_CLOSES.has(code)) {
+      monitorSocketClose("table", code);
       this.stopped = true;
       this.options.onStatus("closed", code);
       return;
     }
     this.options.onStatus("reconnecting");
     if (this.suspended) return;
+    monitorSocketClose("table", code, this.attempt + 1);
     const delay = backoffDelay(this.attempt, this.options.random);
     this.attempt += 1;
     const generation = this.timerGeneration;

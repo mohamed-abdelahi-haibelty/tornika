@@ -31,3 +31,13 @@ await build({
   minify: true,
   target: "es2022",
 });
+
+// Replay compression runs in a same-origin Worker under the existing CSP.
+const replayWorker = readFileSync(
+  new URL(import.meta.resolve("@sentry/replay/worker-bundler")),
+  "utf8",
+);
+writeFileSync(
+  join(out, "replay-worker.js"),
+  replayWorker.replace(/^\/\/# sourceMappingURL=.*$/m, ""),
+);

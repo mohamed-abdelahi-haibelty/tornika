@@ -19,6 +19,8 @@
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.28",
+    "@sentry/react": "11.20.0",
+    "@sentry/replay": "11.20.0",
     "@tornika/engine": "workspace:*",
     "@tornika/protocol": "workspace:*",
     "better-auth": "1.7.28",
