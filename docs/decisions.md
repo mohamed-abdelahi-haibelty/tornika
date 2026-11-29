@@ -14,10 +14,15 @@ issue crossing ten events in an hour. The alert window controls notification onl
 
 Wrapping successful fetches directly added measurable CPU in staging. The Worker now
 collects request tags in its own async scope and starts the SDK when it has a failure
-to send. Scheduled work and Durable Objects use the SDK directly. The browser records
-replay in a separate chunk and uses a same-origin compression worker under the
-existing Content Security Policy. Production samples five percent of error sessions
-for replay. Error events themselves use deduplication and no sampling.
+to send. Scheduled work and Durable Objects use the SDK directly. Ten baseline
+staging version requests took 0–2 ms of CPU. Five captured requests after the
+change took 0–2 ms, following a direct-wrapper sample that reached 14 ms.
+The optimized staging bundle uploaded at 686.47 KiB gzip with a 167 ms startup.
+
+The browser installs its error hooks before rendering and loads the SDK only when
+it has an error to send or replay to start. Five percent of tab sessions are eligible
+for error replay. Replay uses a same-origin compression worker under the existing
+Content Security Policy. Error events use deduplication without sampling.
 
 ## 2026-11-28 — Precache the static export and schedule restarts around matches
 

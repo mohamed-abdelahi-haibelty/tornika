@@ -501,7 +501,9 @@ emit a repeated fingerprint once per minute and include the skipped count the ne
 time it is emitted. Voice failures have a stable `voice.event` fingerprint. Unexpected
 launch delays, service-worker failures and abnormal socket reconnects are also reported.
 
-Browser replays are sampled only after errors. Replay masks input and text, blocks
+The browser starts its error hooks before rendering and loads the SDK on an error or
+after the first interaction in a session selected for replay. Selected sessions buffer
+replay locally and send it after an error. Replay masks input and text, blocks
 forms and media, and excludes HTTP bodies and headers. Error payloads strip credentials,
 cookies, request bodies, URLs' query strings and private game fields. Deploys upload
 source maps privately and publish assets with the maps removed. [Debugging runbook](debugging.md)
