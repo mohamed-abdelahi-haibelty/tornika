@@ -10,7 +10,7 @@ import { LOAD_DURATION_MS, LOAD_TABLES, STAGING_ORIGIN } from "./load-config";
 
 const requestSchema = z.strictObject({ codes: z.array(tableCodeSchema).length(LOAD_TABLES) });
 
-async function authorized(
+export async function authorized(
   request: Request,
   env: { STAGING_LOAD_SECRET?: string },
 ): Promise<boolean> {

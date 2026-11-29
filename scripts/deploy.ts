@@ -8,6 +8,11 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { acquireLock, isProcessAlive, releaseLock } from "./lib/lock.ts";
+import { uploadSentryArtifacts } from "./sentry-artifacts.ts";
 
 const arg = process.argv[2];
 if (arg !== "production" && arg !== "staging") {
@@ -47,9 +52,15 @@ function wrangler(...args: string[]): void {
 }
 
 function deploy(): void {
+  const workerDir = `dist/${target}`;
+  const entry = target === "staging" ? "staging.js" : "index.js";
+  uploadSentryArtifacts(sha, ["apps/web/out/_next/static", `apps/server/${workerDir}`]);
   wrangler("d1", "migrations", "apply", "DB", "--remote", ...envArgs);
   wrangler(
     "deploy",
+    `${workerDir}/${entry}`,
+    "--no-bundle",
+    "--upload-source-maps=false",
     ...envArgs,
     "--var",
     `BUILD_SHA:${sha}`,
@@ -63,14 +74,34 @@ function deploy(): void {
 if (target === "staging") {
   // Staging serves the web build with the voice lab. That build must never be mistaken for
   // the production build the local gate reuses, so it is removed afterwards, also on failure.
+  const lock = join(homedir(), ".cache", "dev-gate.lock");
+  await acquireLock(
+    lock,
+    {
+      pid: process.pid,
+      project: "tornika",
+      command: "deploy:staging",
+      startedAt: new Date().toISOString(),
+    },
+    {
+      isAlive: isProcessAlive,
+      sleep,
+      onWait: (holder) => {
+        console.log(
+          `waiting for the machine-wide lock held by ${typeof holder === "string" ? holder : holder.project}`,
+        );
+      },
+    },
+  );
   try {
-    execFileSync("pnpm", ["build"], {
+    execFileSync("nice", ["-n", "10", "pnpm", "build"], {
       stdio: "inherit",
-      env: { ...process.env, TORNIKA_LAB: "1" },
+      env: { ...process.env, TORNIKA_LAB: "1", TORNIKA_RELEASE: sha },
     });
     deploy();
   } finally {
     rmSync("apps/web/out", { recursive: true, force: true });
+    releaseLock(lock, process.pid);
   }
 } else {
   deploy();

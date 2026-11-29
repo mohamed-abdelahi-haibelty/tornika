@@ -45,6 +45,7 @@
     "@formatjs/icu-messageformat-parser": "3.5.23",
     "@lhci/cli": "0.16.1",
     "@playwright/test": "1.65.1",
+    "@sentry/cli": "3.8.2",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@tornika/engine": "workspace:*",

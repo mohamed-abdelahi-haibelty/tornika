@@ -64,7 +64,7 @@ let stuckTimer: ReturnType<typeof setTimeout> | null = null;
 type ProblemReason = NonNullable<ReturnType<typeof problemReport>>["reason"];
 
 /** Diagnostics for the table's logs (rate limited; no names or free text). */
-function reportProblem(reason: ProblemReason, error?: string): void {
+export function reportProblem(reason: ProblemReason, error?: string): void {
   const state = useTableVoice.getState().state;
   const kind = `voice.client.${reason}`;
   const network: unknown =

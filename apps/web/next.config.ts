@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
   },
   // A static export: the Worker serves `out/` as assets. No server rendering.
   output: "export",
+  productionBrowserSourceMaps: Boolean(release && (ci || withLab)),
   pageExtensions: [...(withLab ? ["lab.tsx"] : []), "tsx", "ts", "jsx", "js"],
   images: { unoptimized: true },
   transpilePackages: ["@tornika/engine", "@tornika/protocol"],

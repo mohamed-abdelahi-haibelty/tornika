@@ -17,7 +17,7 @@ import {
   labStoredMessageSchema,
 } from "@tornika/protocol/lab";
 import { z } from "zod";
-import { reportServerError } from "../lib/monitoring";
+import { monitoringTags, monitoringUser, reportServerError } from "../lib/monitoring";
 import { logError } from "../lib/log";
 import { SfuError, createSfu } from "../features/voice/sfu-client";
 import { buildSnapshot } from "./snapshot";
@@ -57,7 +57,13 @@ export class LabRoomDO extends DurableObject<Cloudflare.StagingEnv> {
 
   /** The Worker forwards only checked upgrade requests for `/api/lab/rooms/<code>/ws`. */
   override fetch(request: Request): Response {
-    const room = new URL(request.url).pathname.split("/")[4] ?? "";
+    const path = new URL(request.url).pathname;
+    if (path === "/monitoring-probe") {
+      monitoringTags({ route: path, screen: "monitoring", "table.id": "SNTRYD" });
+      monitoringUser("monitoring-fixture");
+      throw new Error("Tornika staging Durable Object probe");
+    }
+    const room = path.split("/")[4] ?? "";
     this.ctx.storage.sql.exec(
       "INSERT OR IGNORE INTO lab_meta (key, value) VALUES ('room', ?)",
       room,
