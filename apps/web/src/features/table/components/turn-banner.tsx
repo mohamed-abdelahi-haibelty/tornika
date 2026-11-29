@@ -40,12 +40,13 @@ export function TurnBanner({
   otherText: (seat: number) => string;
 }) {
   const [shown, setShown] = useState<Shown | null>(null);
+  // The last turn job shown: a new one replaces the banner during render, not in an effect.
+  const [seen, setSeen] = useState<number | null>(null);
   const job = bannerJob(active);
-  useEffect(() => {
-    if (job === undefined || job.event?.type !== "TurnChanged") return;
-    const next = { id: job.id, mine: job.mine === true, seat: job.event.seat };
-    setShown((current) => (current?.id === next.id ? current : next));
-  }, [job]);
+  if (job !== undefined && job.event?.type === "TurnChanged" && job.id !== seen) {
+    setSeen(job.id);
+    setShown({ id: job.id, mine: job.mine === true, seat: job.event.seat });
+  }
   useEffect(() => {
     if (shown === null) return;
     const timer = window.setTimeout(

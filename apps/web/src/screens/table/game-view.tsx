@@ -209,7 +209,7 @@ export function GameView({
   /** The card to follow after a misplay, when no suit was declared ("Follow: 4 ♦"). */
   const followCard =
     requiredDiffers && view.declaredBy === null
-      ? cardLabel(cardOf(view.requiredSuit as EngineSuit, view.requiredRank as EngineRank))
+      ? cardLabel(cardOf(view.requiredSuit, view.requiredRank as EngineRank))
       : null;
   /** R15: right after a pair, any card may be played (not while an attack is pending). */
   const freeCard = view.openPlay && view.pendingAttack === null;

@@ -12,10 +12,13 @@ Arabic (right-to-left), French and English.
 > friends join, sit, mark ready and play full matches on a portrait table with
 > lift-and-play and drag-to-play, suit choice after a Valet, Last card, misplays and penalties. Results,
 > Play again, Leave, a held seat with a bot after a disconnect, reconnecting, and
-> spectators work. The table animates every move (deal, play, draw, sleep, attack,
-> suit change, win), shows each player's last move beside their avatar and a "Your turn"
-> pop when the turn comes to you, with short synthesised sounds, Android haptics and a reduced-motion
-> mode with captions; a table settings sheet holds sound, haptics and motion. Newcomers
+> spectators work. The table uses big cards with a large corner index, shows whose turn
+> it is with rings, a table-edge glow and a banner, and animates every moment (shuffle and
+> deal, other players' cards shown face up, draws, passes, Last card, misplays, Ace
+> attacks and K.O., sleep combos, suit changes, win and loss) with captions, recorded
+> sounds, Android haptics and a reduced-motion mode; a table settings sheet holds sound,
+> haptics, motion and animation speed. 7 and 9 are different ranks, and a pair (7 on 7,
+> 9 on 9, Ace on Ace) frees the next card. Newcomers
 > are offered an eight-step walkthrough on a practice table after picking a character,
 > where a tapping finger shows each gesture to try;
 > the rules are in the app (three screens) and on the public page `/how-to-play` (ar,

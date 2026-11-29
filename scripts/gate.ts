@@ -262,7 +262,8 @@ function staticSteps(): Step[] {
       inputs: notDoc,
       rerun: "pnpm typecheck",
     }),
-    pnpmExec("lint", ["eslint", "--max-warnings", "0", "."], {
+    // Type-aware lint of the whole workspace needs about 3 GB (package.json sets the heap).
+    script("lint", "lint", {
       weight: "medium",
       inputs: notDoc,
       rerun: "pnpm lint",

@@ -227,7 +227,8 @@ export class AnimationQueue {
       start = Math.max(now, flow().at(-1)?.end ?? now);
       const showcase = [...dropped].reverse().find(isShowcase);
       if (showcase !== undefined && !specs.some(isShowcase)) {
-        const { id: _id, start: _s, end: _e, delay: _d, ...spec } = showcase;
+        // Its id, start and end are replaced below like any new job's.
+        const spec: JobSpec = { ...showcase };
         queued = [spec, ...queued];
       }
     }

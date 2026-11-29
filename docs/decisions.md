@@ -1181,3 +1181,9 @@ timings carry over exactly, an animation can be sped up (`playbackRate`) for the
 setting and the deal skip, awaited and cancelled, and nothing is downloaded. Simple loops
 (turn ring, halo) stay CSS keyframes. A motion library was rejected: it is built on the
 same API and adds weight.
+
+## 2026-11-29 — Lint with a 4 GB heap
+
+Type-aware ESLint over the whole workspace grew past Node's default heap (it peaks near
+3 GB) and aborted. `pnpm lint`, which the gate now runs, sets `--max-old-space-size=4096`;
+the rules and the zero-warning limit are unchanged.

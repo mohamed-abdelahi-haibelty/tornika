@@ -41,17 +41,24 @@ offers Watch. The table follows the design: the other players with card counts a
 faces that react (surprised when attacked, annoyed after a misplay), the turn ring, the
 piles and the suit to follow ("declared by", or "required" in red after a misplay), and
 your hand: tap to lift, tap again or drag up to play, hold to enlarge; a draw from the
-pile, Pass after drawing, Draw 3 against an Ace attack (a lifted live Ace shows Play, to
-counter), four suit buttons after a Valet or a card of the top card's rank (an 8 on an
-8), and Last card with one card left. A last card wins at once, so it never asks for a
-suit. A 7 or 9 on a 7 or 9 frees the next card: "Any card" replaces the suit to follow
-until one is played. Every other player's move shows beside their avatar for about two
-seconds (the card played, +1 or +3 drawn, Passed); their card lands slowly enough to
-read, and a misplay holds before its penalty card arrives. When the turn comes to you
-from someone else, a "Your turn" pop, a chime and a light buzz say so; a turn that comes
-straight back after your own 7 or 9 does not interrupt. The draw pile is refilled from
-the played cards as soon as it runs out. After a win the winning card stays in view for
-about two seconds before the results appear.
+pile, Pass only after drawing (or when nothing is left to draw), a pulsing Draw 3 against
+an Ace attack (a lifted live Ace shows Play, to counter), four large suit discs after a
+Valet or a card of the top card's rank (an 8 on an 8, with "Keep" as the default), and
+Last card whenever you hold one card, on anyone's turn. A last card wins at once, so it
+never asks for a suit. 7 and 9 are different ranks with the same sleep effect. A 7 on a
+7, a 9 on a 9 or an Ace on an Ace is a pair: no suit picker, and the next card is free
+("★ Any card allowed" on the badge) for whoever plays next. An opening Ace cannot be
+countered: the first player takes 3 at the deal. Cards are big (104 × 152 in a fan of up
+to 7, a row up to 12, a scrolling strip beyond) with a large corner index on every face.
+Whose turn it is shows everywhere at once: a turning ring and halo on the avatar, a glow
+from that seat's edge of the table, a dimmed hand when it is not yours, and a short
+banner, which never shows when the turn comes straight back after your own sleep card.
+Other players' moves stay on screen long enough to follow: their card grows face up
+above the piles for about 1.5 s with a caption naming it, a draw or a "I pass" bubble is
+announced, and a misplay is stamped and named ("9 ♣ doesn't go on 4 ♦") before its
+penalty card arrives. The draw pile is reshuffled from the played cards the moment its
+last card is taken. After a win the winning card stays in view for about two seconds
+before the results appear.
 No card ever hints whether it is playable. Results slide over the table with Play again
 (waits for everyone; the dealer moves right) and Home. Leave asks first. Losing the
 network shows "No connection — your seat is held" and pauses actions; the others see the
@@ -61,12 +68,16 @@ and no controls. The address never changes while seated, and the table never mir
 also in Arabic.
 
 The table feels alive without slowing play. Every move animates from the server's
-events, after the state is already on screen: the deal (tap to skip), cards springing to
-the pile, draws, the sleep bubble, the Ace attack with three card backs flying to the
-target, a counter, the suit badge flipping, the turn glow and a win celebration. A
-backlog of more than a second is skipped. Short sounds (deal, place, draw, sleep,
-attack, win, tap) are made in the browser, play well below voice, and have their own
-volume and mute. Android phones vibrate on your own lift and play, when you are attacked
+events, after the state is already on screen: the shuffle and deal (tap to skip), the
+showcase of other players' cards, your own play and draw, passes, the Last card ribbon,
+the misplay stamp, Ace attacks and counters with rings and a vignette, the K.O. with its
+three cards, sleep with a moon and a combo count, the suit disc, and the win (letters and
+confetti) or loss. The queue skips ahead only when three or more moments wait and it is
+over three seconds behind, and always shows the newest card played in full. A "Fast"
+speed runs everything at 0.6. Recorded sounds (card places and slides with variations,
+shuffle, turn chimes, Ace, K.O., sleep, suit, pass, Last card, win and loss) play well
+below voice and have their own volume and mute; a valid sleep card makes only the sleep
+sound. Android phones vibrate on your own lift and play, when you are attacked
 and when you misplay, never for other players' moves; iPhone haptics exist behind a
 switch that is off. With reduced motion (the phone's setting, or overridden in the
 table's settings sheet) nothing moves: effects fade and a caption says what happened

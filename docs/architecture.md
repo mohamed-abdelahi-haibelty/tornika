@@ -4,7 +4,7 @@
 
 - Next.js 16 static export with React 19 and TypeScript, served by the Worker's static
   assets with a single-page fallback
-- Tailwind CSS v4, shadcn/ui, CSS keyframes for table motion, Web Audio, Zustand,
+- Tailwind CSS v4, shadcn/ui, the Web Animations API and CSS keyframes for table motion, Web Audio, Zustand,
   `use-intl` (ar, fr, en)
 - Cloudflare Workers (free plan): one Worker serves the app, `/api/*` and WebSocket
   upgrades
@@ -232,18 +232,29 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
 - **Motion, sound and haptics** (`features/table/animation-queue.ts`, `animations.ts`,
   `effects.ts`; `screens/table/animation-layer.tsx`; `styles/motion.css`): the session
   applies every server message to the store first, then `followTableUpdate` turns it
-  into animation jobs. Jobs of one update run in order behind any still running; a
-  backlog over 1 s is dropped; a snapshot whose version differs from the last events
-  batch (a resync) cancels everything; a fresh deal after the lobby or a win queues the
-  deal. The deal (`features/table/deal-timeline.ts`: a short pause, a riffle of the deck
-  in the middle, then five rounds from left of the dealer, 3.6 s in all, tap to skip)
+  into animation jobs. Each kind has a minimum dwell (`DWELL`: another player's play
+  1.55 s, a pass 1.2 s, a K.O. 0.8 s + 0.35 s per card…); jobs run in order behind any
+  still running; the waiting jobs are dropped only when three or more wait and the
+  backlog is over 3 s, and the newest showcase is then replayed in full; `speed` 0.6 is
+  the "Fast" setting; a snapshot whose version differs from the last events batch (a
+  resync) cancels everything; a fresh deal after the lobby or a win queues the deal. A
+  batch with only a turn change is a pass, and the turn after a sleep is quiet (no banner,
+  no sound). Moments run through `features/table/motion/` (`element.animate()` steps at
+  the queue's speed, reduced to short fades under reduced motion); captions are in
+  `screens/table/table-captions.tsx`, the turn banner and cues in
+  `features/table/components/turn-banner.tsx` and `styles/turn-cues.css`, the control
+  rules in `features/table/controls.ts`, and the card geometry in
+  `features/table/table-geometry.ts`. The deal (`features/table/deal-timeline.ts`: three
+  riffles, cards dealt alternately every 130 ms, your hand flipping face up, then the
+  opening card, about 4 s, tap to skip)
   runs beside the other jobs: it never delays a move made meanwhile and the backlog drop
   never removes it. While it plays, hand cards and seat backs fade in as their flying
   backs land; they are in the DOM and playable throughout. Elements mount at once with a fixed delay and only `transform`/`opacity`
   animate; the overlay never takes taps. `data-motion` on the table (from
   `lib/use-motion.ts`: setting or `prefers-reduced-motion`) swaps every keyframe for a
-  fade, stops moving transitions, and shows captions. Sounds are synthesised in
-  `lib/audio.ts` through one effects gain (volume × 0.25, mute, `duckEffects` for voice)
+  fade, stops moving transitions, and shows captions. Recorded sounds from `public/sfx/`
+  are decoded once into `AudioBuffer`s after the unlock and played by cue (`playCue`,
+  `effects.ts` maps each job to its cues and haptic) in `lib/audio.ts` through one effects gain (volume × 0.25, mute, `duckEffects` for voice)
   and the context is resumed or rebuilt on `visibilitychange`. `lib/haptics.ts` never
   vibrates for another seat's event; iPhone uses the switch-input tick on own taps only,
   behind `flags.iosHaptics`. Device settings live in `lib/settings.ts` (`app.settings`).
@@ -397,8 +408,10 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
   owned item is never paid for. `PATCH /api/profile/equipped` accepts owned items only.
   Accounts receive the free defaults at sign-in. The table keeps each seat's equipped
   frame and card back in a `looks` table and sends them in the lobby seat state
-  (protocol 4.3.0). Protocol 5.0.0 adds `openPlay` to the table projection (a 7 or 9 on a
-  7 or 9 frees the next card); stored matches without it load with the play closed.
+  (protocol 4.3.0). Protocol 5.0.0 adds `openPlay` to the table projection; since the
+  2026-11-29 rule corrections it marks the free card after a pair (7 on 7, 9 on 9, Ace on
+  Ace); stored matches without it load with the play closed. The bot thinks 0.8–1.3 s
+  (`lib/bot-pacing.ts`, `TIMERS.botThinkMinMs`/`botThinkMaxMs`).
 
 ## Moderation
 
