@@ -284,8 +284,9 @@ environment.
 
 ## Quality gate
 
-Every check runs on the laptop; there is no hosted CI. `scripts/gate.ts` runs four
-levels. Its rule: **a check that passed is not run again until one of its inputs
+Every pull request to `main` runs the full gate on GitHub Actions (see
+[Pull request gate](#pull-request-gate)); while coding, `scripts/gate.ts` runs four
+levels on the laptop. Its rule: **a check that passed is not run again until one of its inputs
 changes**, and the tests that run are the ones the change can affect.
 
 | Level | Command             | Runs                                                                                                                                                   | When                                                              |
@@ -424,6 +425,39 @@ A failure is never cached, and a step's earlier pass is dropped when it fails.
   environment variable skips a check.
 - Peak memory measured on this machine: about 1.3 GB above idle for L1, L2 and L3.
 
+### Pull request gate
+
+`.github/workflows/quality-gate.yml` runs L3 on every pull request to `main`, as
+parallel jobs on GitHub's free runners (the repository is public):
+
+```
+changes ─┬─ check: node scripts/gate.ts full --stage=check
+         ├─ build: pnpm build ─┬─ e2e 1..8: every project and the axe sweep, one worker each
+         │                     └─ lighthouse 1..3: every page, three runs, a third each
+         └─────────────────────── Quality gate: the one result main requires
+```
+
+- **check** runs the check stage of `pnpm verify:full`: static checks, every unit and
+  component test, each coverage area, every integration test and the ledger simulation.
+  `--stage=<name>` runs one stage of a level (`check`, `build`, `e2e`, `lighthouse`,
+  `axe`).
+- **build** makes the production web export once; the browser jobs download it. Their
+  Worker runs from source, with the test-only variables and a fresh local D1 each.
+- **e2e** and **lighthouse** run in the `mcr.microsoft.com/playwright` image at the
+  `@playwright/test` version in `pnpm-lock.yaml`, so browsers are preinstalled. E2E is
+  split with Playwright's `--shard`; Lighthouse with
+  `node scripts/lighthouse.ts --all --shard=<index>/<total>`, which measures every
+  third page of `tests/lighthouse/pages.json`.
+- A pull request that changes only Markdown or `docs/` skips the heavy jobs; a workflow
+  or action change always runs them.
+- **Quality gate** passes only when every job passed. The `main` ruleset requires it,
+  so a pull request merges only on a green gate. On failure, the job's logs, the
+  Playwright report and traces, or the Lighthouse reports are attached to the run for
+  three days.
+
+Locally, run L1 before pushing; L2 and L3 remain available, and are the gate if the
+repository is ever private again.
+
 ### Scaling and CI
 
 Normal runs grow with the size of the change, not of the project: the import graph,
@@ -431,7 +465,7 @@ the integration convention and the e2e map select the tests, and the cache skips
 unchanged checks. The costs that grow with the project are L3 (on purpose), a coverage
 area's suite when that area changes, and every-test runs after shared or configuration
 changes. L3 is a non-interactive command with an exit code and a summary file, so it
-can run on any CI runner; this project has none today (see Decisions).
+runs on GitHub Actions for every pull request (see Pull request gate).
 
 ## Deployment
 

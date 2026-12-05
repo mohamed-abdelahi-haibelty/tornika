@@ -180,7 +180,8 @@ dir>` before the first paint. Numbers use Western digits in every language (`nu-
 - **Quality gate**: `scripts/gate.ts` runs four levels locally (`pnpm test:related`,
   `pnpm check`, `pnpm verify`, `pnpm verify:full`) with Vitest projects for unit,
   component and Workers-runtime integration tests, Playwright e2e against the built app,
-  Lighthouse CI and axe. See [Development](development.md#quality-gate).
+  Lighthouse CI and axe. Every pull request runs L3 on GitHub Actions in parallel jobs
+  (`.github/workflows/quality-gate.yml`). See [Development](development.md#quality-gate).
 
 - **Tables** (`apps/server/src/durable/table-do.ts`, `table-storage.ts`): one `TableDO`
   per code (`idFromName(code)`), WebSocket Hibernation, SQLite tables `meta`, `seats`,

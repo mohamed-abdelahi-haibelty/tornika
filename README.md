@@ -23,7 +23,7 @@ Arabic (right-to-left), French and English.
 > where a tapping finger shows each gesture to try;
 > the rules are in the app (three screens) and on the public page `/how-to-play` (ar,
 > fr, en), and Settings and About carry the designer credit. The server engine enforces
-> every rule; the local quality gate, the
+> every rule; the quality gate (on GitHub Actions for every pull request), the
 > design system and the deploy pipeline exist, and every merge to `main` deploys
 > production (`https://tornika.maryass.workers.dev`), checked by a smoke test
 > that rolls back on failure. Staging also serves a voice lab (`/lab`, with an Arabic
@@ -84,27 +84,27 @@ pnpm dev:worker             # http://localhost:8787
 
 ## Scripts
 
-| Command                   | Does                                                                           |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| `pnpm dev`                | Next.js dev server (port 3000) and the Worker (port 8787) together             |
-| `pnpm build`              | Static export of the web app, then a dry-run bundle of the Worker              |
-| `pnpm dev:worker`         | Serves the last build through the Worker on port 8787                          |
-| `pnpm typecheck`          | Strict TypeScript check of every package (`tsc -b`)                            |
-| `pnpm lint`               | ESLint, with no warnings allowed                                               |
-| `pnpm format:check`       | Prettier check (`pnpm format` rewrites the files)                              |
-| `pnpm test:related`       | L0: typecheck and the tests related to the change                              |
-| `pnpm check`              | L1: static checks and affected tests; unchanged passes are cached              |
-| `pnpm verify`             | L2: L1, coverage, build, affected and smoke e2e specs (before a PR)            |
-| `pnpm verify:full`        | L3: everything, fresh, on WebKit and Chromium, Lighthouse and axe              |
-| `pnpm ledger:simulate`    | 10,000 random coin operations, checking the ledger every 1,000                 |
-| `pnpm gate:stats`         | Durations and cache hits of recent gate runs                                   |
-| `pnpm auth:generate`      | Regenerates Better Auth's Drizzle tables from its plugins (then db:generate)   |
-| `pnpm db:generate`        | Writes the next SQL migration from the Drizzle schema                          |
-| `pnpm db:migrate:local`   | Applies new migrations to the local database                                   |
-| `pnpm db:migrate:staging` | Applies new migrations to the staging database                                 |
-| `pnpm deploy:staging`     | Builds with the voice lab, migrates staging, deploys `tornika-staging`         |
-| `pnpm test:voice`         | `@voice` table and voice-lab specs in Chromium against staging                 |
-| `pnpm smoke:production`   | After a merge: waits for the deploy, runs `@prod` specs, rolls back on failure |
+| Command                   | Does                                                                                                       |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                | Next.js dev server (port 3000) and the Worker (port 8787) together                                         |
+| `pnpm build`              | Static export of the web app, then a dry-run bundle of the Worker                                          |
+| `pnpm dev:worker`         | Serves the last build through the Worker on port 8787                                                      |
+| `pnpm typecheck`          | Strict TypeScript check of every package (`tsc -b`)                                                        |
+| `pnpm lint`               | ESLint, with no warnings allowed                                                                           |
+| `pnpm format:check`       | Prettier check (`pnpm format` rewrites the files)                                                          |
+| `pnpm test:related`       | L0: typecheck and the tests related to the change                                                          |
+| `pnpm check`              | L1: static checks and affected tests; unchanged passes are cached                                          |
+| `pnpm verify`             | L2: L1, coverage, build, affected and smoke e2e specs (before a PR)                                        |
+| `pnpm verify:full`        | L3: everything, fresh, on WebKit and Chromium, Lighthouse and axe (pull requests run it on GitHub Actions) |
+| `pnpm ledger:simulate`    | 10,000 random coin operations, checking the ledger every 1,000                                             |
+| `pnpm gate:stats`         | Durations and cache hits of recent gate runs                                                               |
+| `pnpm auth:generate`      | Regenerates Better Auth's Drizzle tables from its plugins (then db:generate)                               |
+| `pnpm db:generate`        | Writes the next SQL migration from the Drizzle schema                                                      |
+| `pnpm db:migrate:local`   | Applies new migrations to the local database                                                               |
+| `pnpm db:migrate:staging` | Applies new migrations to the staging database                                                             |
+| `pnpm deploy:staging`     | Builds with the voice lab, migrates staging, deploys `tornika-staging`                                     |
+| `pnpm test:voice`         | `@voice` table and voice-lab specs in Chromium against staging                                             |
+| `pnpm smoke:production`   | After a merge: waits for the deploy, runs `@prod` specs, rolls back on failure                             |
 
 Rerun only what failed with `pnpm verify --last-failed`. Details are in [Development](docs/development.md).
 Production is deployed only by Cloudflare Workers Builds on merge to `main`
