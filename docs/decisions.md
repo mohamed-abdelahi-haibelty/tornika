@@ -3,6 +3,48 @@
 Notable technical and product choices, newest first. One entry per decision: the date,
 the decision, the alternatives considered, and why.
 
+## 2026-12-05 — The quality gate runs on GitHub Actions in a public repository
+
+- **Chosen**: the repository is public, so GitHub's standard runners are free with no
+  monthly minute limit. Every pull request to `main` runs the full gate
+  (`pnpm verify:full`) in parallel jobs: the gate's own check stage
+  (`node scripts/gate.ts full --stage=check`, one definition of the static checks, unit,
+  coverage, integration and simulation tests), one production build shared as a file,
+  every e2e project and the axe sweep over eight shards, and Lighthouse (three runs per
+  page) over three shards. Documentation-only pull requests skip the heavy jobs. One
+  aggregate **Quality gate** result is what the `main` ruleset requires; branch rules on
+  a free plan exist only for public repositories.
+- **Alternatives**: keep every level on the laptop; raise the e2e worker count instead
+  of sharding.
+- **Why**: L3 took about 31 minutes on the 8 GB laptop (e2e alone about 20) and blocked
+  other work. Each shard keeps one e2e worker, as locally, so speed comes from parallel
+  machines, not from more load per machine. No check, threshold or engine was removed.
+  The code is visible to anyone; no license is granted, so it stays all rights reserved,
+  and third-party files (fonts) keep their own licenses. No job holds a secret.
+  Production deployment and the post-merge smoke test with rollback are unchanged.
+  `pnpm check` stays the local check while coding; `pnpm verify` and `pnpm verify:full`
+  stay as the local fallback if the repository becomes private again.
+
+## 2026-12-05 — Lighthouse emulates the same phone on CI with a CPU slowdown of 2
+
+- **Chosen**: CI runs Lighthouse with a CPU slowdown of 2 (`--cpu-slowdown=2`); the
+  laptop keeps 4 from `lighthouserc.json`. Every threshold is unchanged.
+- **Alternatives**: lighten the home page until it passes at 4 on CI; raise the TBT
+  limit on CI; make Lighthouse report-only on CI.
+- **Why**: the slowdown was calibrated on the development laptop. The same tree measured
+  a median total blocking time of 157 ms (`/`) and 149 ms (`/r/TESTCD`) there, and
+  about 330 ms and 235 ms on GitHub's runners, which execute this JavaScript about twice
+  as slowly despite a higher Lighthouse benchmark index. Halving the slowdown keeps the
+  emulated device the same mid-range phone, so the budgets keep their meaning.
+
+## 2026-12-05 — Patched transitive dependencies through overrides
+
+- **Chosen**: `pnpm-workspace.yaml` overrides `ws` (pinned to 8.21.0 by miniflare) and
+  `cross-spawn` (kept at 7.0.6 under ESLint) to their patched versions in the same major.
+- **Alternatives**: wait for the parents to update; lower the audit level.
+- **Why**: the dependency audit fails on high and critical advisories, and the latest
+  miniflare still pins the vulnerable `ws`. A same-major patch keeps the API unchanged.
+
 ## 2026-11-28 — Precache the static export and schedule restarts around matches
 
 The post-build step packages Serwist from the Next.js export and lists only public
@@ -397,6 +439,8 @@ cleanup and coin settlement consistent.
 
 ## 2026-11-25 — No CI runner for L3
 
+Superseded on 2026-12-05: the gate runs on GitHub Actions in a public repository.
+
 - **Chosen**: L3 runs locally at phase ends; it is CI-ready (non-interactive, exit code,
   summary file) but no CI service is configured.
 - **Alternatives**: GitHub Actions for L3 and authoritative Lighthouse numbers.
@@ -450,6 +494,8 @@ cleanup and coin settlement consistent.
   players notice is speed, not bytes.
 
 ## 2026-11-23 — Quality gate runs locally, no hosted CI
+
+Superseded on 2026-12-05: the gate runs on GitHub Actions in a public repository.
 
 - **Chosen**: every gate level runs on the developer's laptop with a machine-wide lock;
   production deploys through Cloudflare Workers Builds and a production smoke test with

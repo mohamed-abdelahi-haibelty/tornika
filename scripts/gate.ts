@@ -10,7 +10,9 @@
  *   node scripts/gate.ts stats     durations and cache hits of recent runs
  *
  * Flags: --last-failed (rerun only what failed or did not run last time; diagnostic),
- * --fresh (ignore the cache), --lighthouse (L2).
+ * --fresh (ignore the cache), --lighthouse (L2), --stage=<name> (only that stage of the
+ * level: check, build, e2e, lighthouse or axe; the pull request workflow runs
+ * `full --stage=check` and the browser stages as parallel jobs).
  *
  * A step that passed is skipped while the fingerprint of its inputs is unchanged; a
  * failure is never cached. Only failures are printed; logs are in `.verify/<step>.log`
@@ -565,6 +567,8 @@ const outcomes = new Map<string, Outcome>();
 let planned: Step[] = [];
 let level: Level = "check";
 let diagnostic = false;
+/** `--stage=<name>`: only that stage of the level ran. */
+let stageOnly: string | null = null;
 let interrupted = false;
 let machineLockHeld = false;
 const startedAt = Date.now();
@@ -696,7 +700,7 @@ function finish(): number {
 
   let revision = git("rev-parse", "--short", "HEAD");
   if (git("status", "--porcelain") !== "") revision += "+uncommitted";
-  const name = `${LEVEL_NAMES[level]}${diagnostic ? " --last-failed" : ""}`;
+  const name = `${LEVEL_NAMES[level]}${stageOnly === null ? "" : ` --stage=${stageOnly}`}${diagnostic ? " --last-failed" : ""}`;
   const when = new Date().toISOString().slice(0, 16).replace("T", " ");
   const header = `${name} ${result} · ${duration(ms)} · ${tally} · ${String(testsRun)} tests run · rev ${revision} · ${when} UTC`;
   const lines = planned.map((step) => {
@@ -841,13 +845,19 @@ async function main(): Promise<number> {
     return 2;
   }
   const chosen = levels[levelArg];
-  if (chosen === undefined || flags.some((f) => !known.includes(f))) {
+  const stageFlags = flags.filter((f) => f.startsWith("--stage="));
+  if (
+    chosen === undefined ||
+    stageFlags.length > 1 ||
+    flags.some((f) => !known.includes(f) && !f.startsWith("--stage="))
+  ) {
     console.error(
-      `usage: node scripts/gate.ts related|check|verify|full|stats [${known.join("] [")}]`,
+      `usage: node scripts/gate.ts related|check|verify|full|stats [${known.join("] [")}] [--stage=<name>]`,
     );
     return 2;
   }
   level = chosen;
+  stageOnly = stageFlags[0]?.slice("--stage=".length) ?? null;
   mkdirSync(VERIFY_DIR, { recursive: true });
   if (level === "related") return related();
 
@@ -877,7 +887,14 @@ async function main(): Promise<number> {
   const changed = base === null ? null : files;
   if (changed === null) console.log("no main branch found: selecting every test and spec");
   try {
-    const stages = plan(level, changed, flags.includes("--lighthouse"));
+    const levelStages = plan(level, changed, flags.includes("--lighthouse"));
+    const stages =
+      stageOnly === null ? levelStages : levelStages.filter((s) => s.name === stageOnly);
+    if (stages.length === 0) {
+      throw new GateError(
+        `${LEVEL_NAMES[level]} has no stage "${String(stageOnly)}" (stages: ${levelStages.map((s) => s.name).join(", ")})`,
+      );
+    }
     let selected = stages;
     let rerunFailed = new Set<string>();
     if (flags.includes("--last-failed")) {

@@ -1,0 +1,234 @@
+name: Quality gate
+
+# The pull request gate: the same checks as `pnpm verify:full` on the laptop, split into
+# parallel jobs. The check job runs the gate's own check stage (one definition of the
+# static checks, unit, coverage, integration and simulation tests). The production web
+# export is built once and shared by the browser and Lighthouse shards. A pull request
+# that changes only documentation skips the heavy jobs. "Quality gate" is the one result
+# the main branch ruleset requires. Production deploys come from Cloudflare Workers
+# Builds on main, not from here; no job here holds a secret.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_COLOR: "0"
+  WRANGLER_SEND_METRICS: "false"
+  NEXT_TELEMETRY_DISABLED: "1"
+  # The local Worker and Node's fetch must agree on one address family for "localhost",
+  # or the servers' readiness checks are refused inside the Playwright container.
+  NODE_OPTIONS: --dns-result-order=ipv4first
+
+jobs:
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+      playwright: ${{ steps.playwright.outputs.version }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Documentation only?
+        id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          code=false
+          if [ "$EVENT" != pull_request ]; then
+            code=true
+          else
+            # Documentation as the local gate defines it (notDoc in scripts/gate.ts), plus
+            # the pull request template; workflow and action files always run the gate.
+            while IFS= read -r file; do
+              case "$file" in
+                .github/workflows/* | .github/actions/*) code=true ;;
+                *.md | docs/*) ;;
+                *) code=true ;;
+              esac
+            done < <(git diff --name-only "$BASE...$HEAD")
+          fi
+          echo "Code changed: $code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      # The Playwright image must match the installed @playwright/test exactly, so it
+      # follows dependency updates without a workflow change.
+      - name: Installed Playwright version
+        id: playwright
+        run: |
+          set -euo pipefail
+          version=$(grep -A2 "^      '@playwright/test':" pnpm-lock.yaml | sed -n 's/^ *version: \([0-9][0-9.]*\).*/\1/p' | head -1)
+          [ -n "$version" ] || { echo "::error::@playwright/test not found in pnpm-lock.yaml"; exit 1; }
+          echo "Playwright $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  check:
+    name: Static checks, unit, coverage, integration and simulation
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: The check stage of pnpm verify:full
+        run: node scripts/gate.ts full --stage=check
+      - name: Gate summary
+        if: always()
+        run: cat .verify/summary.txt >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload gate logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: check-logs-${{ github.run_id }}
+          path: .verify/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 3
+
+  build:
+    name: Production build
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Web export and Worker bundle
+        run: pnpm build
+      # The e2e and Lighthouse servers run the Worker from source and serve the web
+      # export; the lab-absence spec reads the production Worker bundle.
+      - name: Package the build
+        run: tar -cf build.tar apps/web/out apps/server/dist
+      - name: Upload the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-${{ github.run_id }}
+          path: build.tar
+          compression-level: 1
+          retention-days: 1
+
+  e2e:
+    name: Browser tests (${{ matrix.shard }}/8)
+    needs: [changes, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Browsers and their system libraries come preinstalled, at the installed
+    # @playwright/test version.
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.playwright }}-noble
+      options: --user 1001 --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-${{ github.run_id }}
+      - name: Unpack the build
+        run: tar -xf build.tar && rm build.tar
+      # The e2e and axe stages of pnpm verify:full: every spec on WebKit and Chromium,
+      # @voice on Chromium with a fake microphone, the axe sweep. One worker per shard,
+      # as on the laptop; each shard has its own Worker and local D1.
+      - name: WebKit, Chromium, voice and axe journeys against the production export
+        run: >-
+          pnpm exec playwright test --shard=${{ matrix.shard }}/8
+          --project=webkit-iphone --project=webkit-narrow --project=chromium-pixel
+          --project=chromium-voice --project=a11y
+      - name: Upload browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-failure-${{ github.run_id }}-${{ matrix.shard }}
+          path: |
+            .verify/e2e-report/
+            .verify/e2e-results/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 3
+
+  lighthouse:
+    name: Lighthouse budgets (${{ matrix.shard }}/3)
+    needs: [changes, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.changes.outputs.playwright }}-noble
+      options: --user 1001 --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Download the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-${{ github.run_id }}
+      - name: Unpack the build
+        run: tar -xf build.tar && rm build.tar
+      # The Lighthouse stage of pnpm verify:full (3 runs per page); each shard measures
+      # every third page of tests/lighthouse/pages.json. The runners execute the app's
+      # JavaScript about twice as slowly as the laptop the CPU slowdown (4) was set on, so
+      # they use 2 to emulate the same phone; every threshold is unchanged.
+      - name: Lighthouse on every page
+        run: node scripts/lighthouse.ts --runs=3 --all --shard=${{ matrix.shard }}/3 --cpu-slowdown=2
+      - name: Upload Lighthouse reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-${{ github.run_id }}-${{ matrix.shard }}
+          path: .verify/lighthouse/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 3
+
+  gate:
+    name: Quality gate
+    needs: [changes, check, build, e2e, lighthouse]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Every required check passed
+        env:
+          CODE: ${{ needs.changes.outputs.code }}
+          CHANGES: ${{ needs.changes.result }}
+          CHECK: ${{ needs.check.result }}
+          BUILD: ${{ needs.build.result }}
+          E2E: ${{ needs.e2e.result }}
+          LIGHTHOUSE: ${{ needs.lighthouse.result }}
+        run: |
+          echo "code=$CODE changes=$CHANGES check=$CHECK build=$BUILD e2e=$E2E lighthouse=$LIGHTHOUSE"
+          [ "$CHANGES" = success ] || { echo "::error::Changed-file detection did not pass"; exit 1; }
+          if [ "$CODE" != true ]; then
+            echo "Documentation only: the checks are not needed."
+            exit 0
+          fi
+          for result in "$CHECK" "$BUILD" "$E2E" "$LIGHTHOUSE"; do
+            [ "$result" = success ] || { echo "::error::A check did not pass"; exit 1; }
+          done

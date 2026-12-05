@@ -14,7 +14,7 @@
 
 ## Evidence
 
-<!-- The gate summary line (.verify/summary.txt) and its level (L2/L3). Screenshots for UI work. -->
+<!-- The Quality gate check on this pull request runs L3. Add the local L1 summary line (.verify/summary.txt) and screenshots for UI work. -->
 
 ## Migrations
 
