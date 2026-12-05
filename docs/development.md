@@ -441,7 +441,8 @@ changes ─┬─ check: node scripts/gate.ts full --stage=check
   component test, each coverage area, every integration test and the ledger simulation.
   `--stage=<name>` runs one stage of a level (`check`, `build`, `e2e`, `lighthouse`,
   `axe`).
-- **build** makes the production web export once; the browser jobs download it. Their
+- **build** makes the production web export and Worker bundle once; the browser jobs
+  download them. Their
   Worker runs from source, with the test-only variables and a fresh local D1 each.
 - **e2e** and **lighthouse** run in the `mcr.microsoft.com/playwright` image at the
   `@playwright/test` version in `pnpm-lock.yaml`, so browsers are preinstalled. E2E is

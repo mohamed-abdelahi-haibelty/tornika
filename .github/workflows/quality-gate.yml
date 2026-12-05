@@ -113,10 +113,11 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Web export and Worker bundle
         run: pnpm build
-      # The e2e and Lighthouse servers run the Worker from source and serve this export.
-      - name: Package the web export
-        run: tar -cf build.tar apps/web/out
-      - name: Upload the web export
+      # The e2e and Lighthouse servers run the Worker from source and serve the web
+      # export; the lab-absence spec reads the production Worker bundle.
+      - name: Package the build
+        run: tar -cf build.tar apps/web/out apps/server/dist
+      - name: Upload the build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build-${{ github.run_id }}
@@ -142,11 +143,11 @@ jobs:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - name: Download the web export
+      - name: Download the build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build-${{ github.run_id }}
-      - name: Unpack the web export
+      - name: Unpack the build
         run: tar -xf build.tar && rm build.tar
       # The e2e and axe stages of pnpm verify:full: every spec on WebKit and Chromium,
       # @voice on Chromium with a fake microphone, the axe sweep. One worker per shard,
@@ -184,11 +185,11 @@ jobs:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - name: Download the web export
+      - name: Download the build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build-${{ github.run_id }}
-      - name: Unpack the web export
+      - name: Unpack the build
         run: tar -xf build.tar && rm build.tar
       # The Lighthouse stage of pnpm verify:full (3 runs per page); each shard measures
       # every third page of tests/lighthouse/pages.json.
