@@ -7,7 +7,8 @@ const { en } = messages;
 /**
  * Journey 1, first half: a guest creates a friendly table and shares it; a second guest
  * opens the link, gives a name once, sits and readies; the host starts; both see a hand
- * of five cards. The URL never changes after sitting (Invariant 17).
+ * of five cards, except that an opening Ace makes the first player draw 3 (R1.5). The
+ * URL never changes after sitting (Invariant 17).
  */
 async function journey(browser: Browser): Promise<void> {
   const host = await newPlayer(browser, "en", { name: "Seira", character: "seira", named: true });
@@ -75,11 +76,23 @@ async function journey(browser: Browser): Promise<void> {
   await host.getByRole("button", { name: en.lobby.imReady }).click();
   await host.getByRole("button", { name: en.lobby.start, exact: true }).click();
 
-  for (const page of [host, guest]) {
-    await expect(page.getByRole("group", { name: en.table.hand }).getByRole("button")).toHaveCount(
-      5,
-    );
-  }
+  // The shuffle is random (the deployed site cannot be seeded): read the opening card.
+  const discardPrefix = en.table.discard.split("{card}")[0] ?? "";
+  const discard = host.getByRole("button", { name: discardPrefix });
+  await expect(discard).toBeVisible();
+  const opening = (await discard.getAttribute("aria-label")) ?? "";
+  const ace = `${discardPrefix}${en.cards.name.split("{rank}")[0] ?? ""}${en.cards.ranks["0"]} `;
+  const handSizes = opening.startsWith(ace) ? [5, 8] : [5, 5];
+  await expect
+    .poll(async () => {
+      const counts = await Promise.all(
+        [host, guest].map((page) =>
+          page.getByRole("group", { name: en.table.hand }).getByRole("button").count(),
+        ),
+      );
+      return counts.sort((a, b) => a - b);
+    })
+    .toEqual(handSizes);
   expect(guest.url()).toBe(url);
   expect(await guest.evaluate(() => history.length)).toBe(historyLength);
   await host.context().close();
