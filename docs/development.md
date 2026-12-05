@@ -448,7 +448,8 @@ changes ─┬─ check: node scripts/gate.ts full --stage=check
   `@playwright/test` version in `pnpm-lock.yaml`, so browsers are preinstalled. E2E is
   split with Playwright's `--shard`; Lighthouse with
   `node scripts/lighthouse.ts --all --shard=<index>/<total>`, which measures every
-  third page of `tests/lighthouse/pages.json`.
+  third page of `tests/lighthouse/pages.json`. CI passes `--cpu-slowdown=2` instead of
+  the configured 4 (see Decisions); the thresholds are the same.
 - A pull request that changes only Markdown or `docs/` skips the heavy jobs; a workflow
   or action change always runs them.
 - **Quality gate** passes only when every job passed. The `main` ruleset requires it,

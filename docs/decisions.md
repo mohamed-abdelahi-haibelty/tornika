@@ -25,6 +25,18 @@ the decision, the alternatives considered, and why.
   `pnpm check` stays the local check while coding; `pnpm verify` and `pnpm verify:full`
   stay as the local fallback if the repository becomes private again.
 
+## 2026-12-05 — Lighthouse emulates the same phone on CI with a CPU slowdown of 2
+
+- **Chosen**: CI runs Lighthouse with a CPU slowdown of 2 (`--cpu-slowdown=2`); the
+  laptop keeps 4 from `lighthouserc.json`. Every threshold is unchanged.
+- **Alternatives**: lighten the home page until it passes at 4 on CI; raise the TBT
+  limit on CI; make Lighthouse report-only on CI.
+- **Why**: the slowdown was calibrated on the development laptop. The same tree measured
+  a median total blocking time of 157 ms (`/`) and 149 ms (`/r/TESTCD`) there, and
+  about 330 ms and 235 ms on GitHub's runners, which execute this JavaScript about twice
+  as slowly despite a higher Lighthouse benchmark index. Halving the slowdown keeps the
+  emulated device the same mid-range phone, so the budgets keep their meaning.
+
 ## 2026-12-05 — Patched transitive dependencies through overrides
 
 - **Chosen**: `pnpm-workspace.yaml` overrides `ws` (pinned to 8.21.0 by miniflare) and

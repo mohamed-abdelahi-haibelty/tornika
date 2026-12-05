@@ -192,9 +192,11 @@ jobs:
       - name: Unpack the build
         run: tar -xf build.tar && rm build.tar
       # The Lighthouse stage of pnpm verify:full (3 runs per page); each shard measures
-      # every third page of tests/lighthouse/pages.json.
+      # every third page of tests/lighthouse/pages.json. The runners execute the app's
+      # JavaScript about twice as slowly as the laptop the CPU slowdown (4) was set on, so
+      # they use 2 to emulate the same phone; every threshold is unchanged.
       - name: Lighthouse on every page
-        run: node scripts/lighthouse.ts --runs=3 --all --shard=${{ matrix.shard }}/3
+        run: node scripts/lighthouse.ts --runs=3 --all --shard=${{ matrix.shard }}/3 --cpu-slowdown=2
       - name: Upload Lighthouse reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
