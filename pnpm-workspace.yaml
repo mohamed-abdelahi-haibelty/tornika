@@ -5,3 +5,10 @@ packages:
 onlyBuiltDependencies:
   - esbuild
   - workerd
+
+# Patched transitive versions for advisories the parents have not picked up yet
+# (miniflare pins ws 8.21.0; the lockfile kept cross-spawn 7.0.6 under ESLint's ^7.0.6).
+# Same major, so the API is unchanged.
+overrides:
+  "cross-spawn@>=7.0.0 <7.1.1": ^7.1.2
+  "ws@>=8.0.0 <8.23.0": ^8.23.1
